@@ -55,6 +55,7 @@ describe("B07 actual runtime tree",()=>{
     for(let i=0;i<180;i++)game.advance(STEP_MS);
     expect(game.getSnapshot().staging).toMatchObject({phase:"completed",launchTicks:180});
     expect(game.getSnapshot().tree).toBe(launched.tree);
+    expect(game.getSnapshot().raceTelemetry).toBeNull();
     expect(game.getSnapshot().race.phase).toBe("idle");
   });
   it("red-lights a real early departure and stops without results or rewards",()=>{
@@ -125,6 +126,7 @@ describe("B08 race handoff integration",()=>{
     expect(launched.race.trackId).toBe(trackId);
     expect(launched.race.timing.elapsedMs).toBeCloseTo(start.snapshotElapsedMs-start.departureElapsedMs);
     expect(launched.race.timing.splits).toEqual([]);
+    expect(launched.raceTelemetry).toMatchObject({start,closed:false,samples:[expect.objectContaining({tick:start.snapshotTick,rpm:start.powertrain.engine.rpm})]});
     expect(start.road).toBe(resolveTrack(trackId).road);
     expect(launched.status).toBe("running");
     expect(game.getProgress()).toEqual(progress);
@@ -196,6 +198,20 @@ describe("B08 race handoff integration",()=>{
     }
     expect(end.race.finish.finishSpeedMps).toBe(timing.splits.at(-1)!.crossingSpeedMps);
     expect(end.race.finish.trapSpeedMps).toBe(timing.splits.at(-1)!.trapSpeedMps);
+    const telemetry=end.raceTelemetry;
+    if(!telemetry)throw Error("Missing telemetry");
+    expect(telemetry.closed).toBe(true);
+    expect(telemetry.start).toBe(start);
+    expect(telemetry.samples[0].tick).toBe(start.snapshotTick);
+    expect(telemetry.samples.at(-1)).toBe(telemetry.last);
+    expect(telemetry.last.tick).toBe(end.tick);
+    expect(telemetry.last.speedMps).toBe(end.vehicle.speedMps);
+    expect(telemetry.last.etMs).toBeCloseTo(end.elapsedMs-start.departureElapsedMs);
+    expect(telemetry.samples.length).toBeLessThanOrEqual(1802);
+    expect(telemetry.samples.every((s,i)=>i===0||s.tick>telemetry.samples[i-1].tick)).toBe(true);
+    expect(telemetry.shifts.length).toBeGreaterThan(0);
+    expect(telemetry.peakSpeedMps).toBeGreaterThanOrEqual(end.race.finish.finishSpeedMps-1e-6);
+    expect(telemetry.shifts.every(s=>s.etMs<=timing.elapsedMs+1e-9)).toBe(true);
     expect(racingHud(end,game.input.getSnapshot().held)).toMatchObject({phase:"finished",progressM:distanceM,remainingM:0,etMs:end.race.finish.etMs,rtMs:start.reactionMs,latestSplit:timing.splits.at(-1),pedals:{throttle:0,brake:0,clutch:0}});
     expect(end.race.finish.crossingElapsedMs-start.departureElapsedMs).toBeCloseTo(end.race.finish.etMs);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeGreaterThanOrEqual(-1e-6);
@@ -220,6 +236,7 @@ describe("B08 race handoff integration",()=>{
     const finished=vi.fn();game.on("raceFinished",finished);
     game.pause();game.advance(1000);
     expect(game.getSnapshot().race.phase).toBe("aborted");
+    expect(game.getSnapshot().raceTelemetry?.closed).toBe(true);
     expect("finish" in game.getSnapshot().race).toBe(false);
     expect(finished).not.toHaveBeenCalled();
   });
@@ -232,6 +249,7 @@ describe("B08 race handoff integration",()=>{
     expect(state.raceHandoff).toMatchObject({phase:"invalid",reason:"falseStart",reactionMs:state.tree.reactionMs});
     expect(state.race).toEqual({phase:"invalid",trackId:"professional",distanceId:"quarter",reason:"falseStart",reactionMs:state.tree.reactionMs});
     expect(state.tree.reactionMs).toBeLessThan(0);
+    expect(state.raceTelemetry).toBeNull();
     expect(started).not.toHaveBeenCalled();
     expect(state.status).toBe("paused");
   });
@@ -258,8 +276,8 @@ describe("B08 race handoff integration",()=>{
     expect(game.getSnapshot().raceHandoff.phase).toBe("idle");
     expect(game.getSnapshot().race.phase).toBe("idle");
     expect(game.getProgress()).toEqual(progress);
-    const second=launchRace().game;second.reset();expect(second.getSnapshot().raceHandoff.phase).toBe("idle");expect(second.getSnapshot().race.phase).toBe("idle");
-    const third=launchRace().game;third.restoreProgress(progress);expect(third.getSnapshot().raceHandoff.phase).toBe("idle");expect(third.getSnapshot().race.phase).toBe("idle");
+    const second=launchRace().game;second.reset();expect(second.getSnapshot().raceHandoff.phase).toBe("idle");expect(second.getSnapshot().race.phase).toBe("idle");expect(second.getSnapshot().raceTelemetry).toBeNull();
+    const third=launchRace().game;third.restoreProgress(progress);expect(third.getSnapshot().raceHandoff.phase).toBe("idle");expect(third.getSnapshot().race.phase).toBe("idle");expect(third.getSnapshot().raceTelemetry).toBeNull();
   });
 });
 

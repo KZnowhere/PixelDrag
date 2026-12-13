@@ -110,3 +110,16 @@ html[data-touch-controls="hide"] .driving-grid { display: none; }
 .cockpit-quick-status [data-signal="green"] { background:#46ce80;color:#141414; }
 .cockpit-quick-status [data-signal="amber"] { background:#ffbf32;color:#141414; }
 .cockpit-quick-status [data-signal="red"] { background:#ff6464;color:#141414; }
+
+/* R07 session-only results; functional charts, no chart library. */
+.race-results { min-width:0; }
+.race-result-grid { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); }
+.race-result-grid>div { display:grid; gap:4px; min-width:0; padding:8px; border:1px solid #646c79; border-radius:6px; overflow-wrap:anywhere; }
+.race-result-grid span { font-size:.8rem; }
+.race-result-grid strong { font-variant-numeric:tabular-nums; }
+.race-results-table { overflow-x:auto; max-width:100%; }
+.race-results-table table { border-collapse:collapse; width:100%; }
+.race-results-table th,.race-results-table td { padding:6px; text-align:left; border-bottom:1px solid #646c79; white-space:nowrap; }
+.telemetry-chart { min-width:0; }
+.telemetry-chart svg { display:block; width:100%; max-width:720px; }
+.telemetry-chart select,.telemetry-chart input { width:100%; min-height:44px; font:inherit; }
