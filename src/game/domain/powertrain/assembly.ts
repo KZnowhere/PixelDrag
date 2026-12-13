@@ -27,7 +27,7 @@ export function stepPowertrain(car: Powertrain, state: PowertrainState, input: P
     rpm: state.engine.rpm, wheelOmega, clutchPedal: input.clutch, automatic, shifts: input.shifts,
     shiftRpm: Math.min(controls.ecu?.revLimitRpm ?? car.engine.limiterRpm, car.engine.redlineRpm) * .96,
   }, dt);
-  const free = stepEngine(car.engine, state.engine, { ...controls, throttle: input.throttle, loadNm: 0 }, dt);
+  const free = stepEngine(car.engine, state.engine, { ...controls, throttle: gearbox.shiftRemainingS > 0 && automatic ? 0 : input.throttle, loadNm: 0 }, dt);
   const shaft = transmitTorque(car.transmission, gearbox, state.engine.rpm, wheelOmega, input.clutch);
   // The idle-speed floor must not supply free torque to a stationary driven axle.
   const flywheelReserve = (state.engine.rpm - car.engine.idleRpm) * radiansPerSecondPerRpm * car.engine.inertiaKgM2 / dt;

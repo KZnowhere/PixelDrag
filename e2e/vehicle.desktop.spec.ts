@@ -52,3 +52,16 @@ test("Play samples the throttle into the active engine and reset returns it to i
   await page.getByRole("button", { name: "Reset clock" }).click();
   await expect(rpm).toHaveText("800");
 });
+
+test("a clutch-assisted first gear launch accelerates the selected vehicle", async ({ page }) => {
+  await openGame(page, "/play");
+  await page.getByRole("button", { name: "Start clock" }).click();
+  await page.getByRole("region", { name: "Driving controls" }).focus();
+  await page.keyboard.down("Space");
+  await page.keyboard.press("e");
+  await expect(page.getByLabel("Powertrain readings")).toContainText("Gear 1");
+  await page.keyboard.up("Space");
+  await page.keyboard.down("w");
+  try { await expect.poll(async () => Number(await page.getByLabel("Road speed").textContent())).toBeGreaterThan(5); }
+  finally { await page.keyboard.up("w"); }
+});

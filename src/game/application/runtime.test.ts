@@ -92,8 +92,8 @@ describe("runtime", () => {
     expect(next).toHaveBeenCalledTimes(2);
     expect(game.getSnapshot().tick).toBe(2);
   });
-  it("emits dropped wall time", () => {
-    const game = createGameRuntime();
+  it("emits dropped wall time in explicit legacy drop mode", () => {
+    const game = createGameRuntime(console.error, "drop");
     const fn = vi.fn();
     game.on("timeDropped", fn);
     game.start();
@@ -115,4 +115,21 @@ describe("typed events", () => {
     expect(tick).toHaveBeenCalledExactlyOnceWith(1);
     expect(pause).not.toHaveBeenCalled();
   });
+});
+
+it("retains outstanding fixed steps for race simulation across long render frames", () => {
+  const run = (frames: number[]) => {
+    const clock = new FixedStepClock("retain");
+    let tick = 0, speed = 0, distance = 0;
+    const step = () => {
+      const acceleration = ++tick < 30 ? 3 : -1;
+      speed += acceleration * STEP_MS / 1000;
+      distance += speed * STEP_MS / 1000;
+    };
+    for (const frame of frames) expect(clock.advance(frame, step).droppedMs).toBe(0);
+    while (clock.pendingSteps) clock.advance(0, step);
+    return { tick, distance };
+  };
+  expect(run([1600, 400])).toEqual(run(Array(288).fill(1000/144)));
+  expect(run([2000]).tick).toBe(120);
 });

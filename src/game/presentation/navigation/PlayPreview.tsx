@@ -16,6 +16,6 @@ export function PlayPreview() {
     <GameHost />
     <RuntimeDebugPanel />
     <DrivingControls />
-    <p className="muted">Start the clock to run the engine. Hold the clutch and shift up to apply torque against the stationary axles.</p>
+    <p className="muted">Start the clock to run the engine. Hold the clutch, shift up into first, then release the clutch and apply throttle.</p>
   </>;
 }

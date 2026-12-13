@@ -1,8 +1,9 @@
-import { parkedPowertrain, stepPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
-import type { VehicleSnapshot } from "../domain/vehicle";
+import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
+import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
+import { dryStrip } from "../domain/physics/resistance";
 import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
-import { FixedStepClock, STEP_MS } from "./clock";
+import { FixedStepClock, STEP_MS, type CatchUpPolicy } from "./clock";
 import { EventBus } from "./events";
 import { createInputController, type InputFrame } from "./input/controller";
 import { parseProgress, type SavedProgress } from "./save/schema";
@@ -12,7 +13,7 @@ export interface GameState {
   readonly status: "paused" | "running";
   readonly tick: number;
   readonly elapsedMs: number;
-  readonly vehicle: Readonly<VehicleSnapshot>;
+  readonly vehicle: PhysicsState;
   readonly powertrain: PowertrainState;
   readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
@@ -25,13 +26,14 @@ export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   timeDropped: Readonly<{ droppedMs: number }>;
+  clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
 
 const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
 export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
+    player: null, settings: defaultSettings, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
@@ -48,13 +50,13 @@ export function reduceGameState(state: GameState, action: SimulationAction): Gam
 }
 
 /** Renderer-neutral external store and single-owner simulation runtime. */
-export function createGameRuntime(report: (error: unknown) => void = console.error) {
+export function createGameRuntime(report: (error: unknown) => void = console.error, catchUp: CatchUpPolicy = "retain") {
   const bus = new EventBus<GameEvents>(report);
-  const clock = new FixedStepClock();
+  const clock = new FixedStepClock(catchUp);
   const input = createInputController();
   const listeners = new Set<() => void>();
   let state = initialGameState();
-  let assembly = stockPowertrain(state.selectedVehicleId);
+  let setup = stockPhysics(stockPowertrain(state.selectedVehicleId));
   let busy = false;
   const exclusive = <T>(fn: () => T): T => {
     if (busy) throw new Error("Reentrant runtime command");
@@ -65,12 +67,11 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const previous = state;
     if (previous === current) return;
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
-    if (current.selectedVehicleId !== previous.selectedVehicleId) assembly = stockPowertrain(current.selectedVehicleId);
+    if (current.selectedVehicleId !== previous.selectedVehicleId) setup = stockPhysics(stockPowertrain(current.selectedVehicleId));
     if (inputFrame) {
-      const frontOmega = previous.vehicle.speedMps / assembly.chassis.frontTireRadiusM;
-      const rearOmega = previous.vehicle.speedMps / assembly.chassis.rearTireRadiusM;
-      const powertrain = stepPowertrain(assembly, previous.powertrain, inputFrame, frontOmega, rearOmega, STEP_MS / 1000);
-      current = Object.freeze({ ...current, powertrain });
+      const next = stepVehicle(setup, previous.vehicle, previous.powertrain,
+        { ...inputFrame, automatic: false }, dryStrip, STEP_MS / 1000);
+      current = Object.freeze({ ...current, ...next });
     }
     state = current;
     for (const listener of [...listeners]) {
@@ -123,12 +124,22 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     },
     on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) => bus.on(type, listener),
     start: () => exclusive(() => { if (state.status !== "running") input.clear(); dispatch("start"); }),
-    pause: () => exclusive(() => { input.clear(); dispatch("pause"); }),
+    pause: () => exclusive(() => {
+      const running = state.status === "running";
+      const discardedMs = clock.discard();
+      input.clear(); dispatch("pause");
+      if (running || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "pause", discardedMs, tick: state.tick }));
+    }),
     reset: () => exclusive(() => { clock.reset(); input.clear(); dispatch("reset"); }),
-    discardFrameRemainder: () => exclusive(() => { clock.reset(); input.clear(); }),
+    getClockStatus: () => Object.freeze({ policy: catchUp, pendingSteps: clock.pendingSteps, pendingMs: clock.pendingMs }),
+    discardFrameRemainder: () => exclusive(() => {
+      const discardedMs = clock.discard();
+      input.clear();
+      if (state.status === "running" || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
+    }),
     advance: (deltaMs: number) => exclusive(() => {
       if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError("Invalid frame delta");
-      if (state.status !== "running") return { steps: 0, droppedMs: 0, alpha: 0 };
+      if (state.status !== "running") return { steps: 0, droppedMs: 0, alpha: 0, pendingSteps: clock.pendingSteps, pendingMs: clock.pendingMs };
       const result = clock.advance(deltaMs, () => dispatch("tick"));
       if (result.droppedMs > 0) bus.emit("timeDropped", Object.freeze({ droppedMs: result.droppedMs }));
       return result;

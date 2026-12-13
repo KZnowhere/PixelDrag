@@ -26,7 +26,7 @@ it("limits clutch torque, interrupts shifts and protects against overrev", () =>
 it("automatically selects drive, shifts up and multiplies converter torque at stall", () => {
   const auto = vehicleRegistry.getTransmission("drag-auto-3");
   expect(advanceGearbox(auto, engine, neutralGear, { ...shift, automatic: true }, .02).gear).toBe(1);
-  expect(advanceGearbox(auto, engine, first, { ...shift, rpm: 7100, automatic: true }, .02).gear).toBe(2);
+  expect(advanceGearbox(auto, engine, first, { ...shift, rpm: 7100, wheelOmega: 95, automatic: true }, .02).gear).toBe(2);
   const stall = transmitTorque(auto, first, 3500, 0, 0);
   expect(stall.outputNm).toBeCloseTo(stall.crankLoadNm * ratioInGear(auto, 1) * auto.efficiency * auto.stallMultiplier);
 });
