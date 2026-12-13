@@ -1,24 +1,20 @@
+"use client";
 import Link from "next/link";
-import { destinations } from "@/game/application/navigation";
-import { LocalText } from "@/game/presentation/settings/useSettings";
-import { ProfileSummary } from "@/game/presentation/profile/ProfileSummary";
+import { Wordmark } from "@/game/presentation/ui/Wordmark";
+import { Icon } from "@/game/presentation/ui/Pixel";
+import { Scenery } from "@/game/presentation/art/Scenery";
+import { useTranslation } from "@/game/presentation/settings/useSettings";
+import { useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogPanel";
 
-export default function Home() {
-  return (
-    <main id="main-content" className="game-screen">
-      <p className="muted"><LocalText text="Functional prototype / Phase 01" /></p>
-      <h1>PixelDrag</h1>
-      <p><LocalText text="2D side-view drag racing. Choose a destination." /></p>
-      <ProfileSummary />
-      <div className="menu-grid">
-        {destinations.filter(destination => destination.id !== "home").map(destination => (
-          <Link key={destination.id} href={destination.href} className="menu-card">
-            <strong><LocalText text={destination.label} /></strong>
-            <span><LocalText text={destination.description} /></span>
-          </Link>
-        ))}
-      </div>
-      <p className="muted"><LocalText text="Garage and Shop are development previews. Settings supports session keyboard bindings; other gameplay features arrive in later milestones." /></p>
-    </main>
-  );
+export default function Home(){
+ const vehicle=useSelectedVehicle(),t=useTranslation();
+ return <main id="main-content" className="home">
+  <Scenery/>
+  <h1><Wordmark/></h1>
+  <Link className="feature" href="/garage" aria-label={"Inspect "+vehicle.name}></Link>
+  <nav className="dock" aria-label="Main menu">
+   {([["race","Race","/play"],["garage","Garage","/garage"],["car","Dealership","/shop?tab=cars"],["shop","Store","/shop"]] as const).map(([icon,label,href])=>
+    <Link key={icon} href={href} className={"dock-"+icon}><span><Icon name={icon}/>{t(label)}</span></Link>)}
+  </nav>
+ </main>;
 }

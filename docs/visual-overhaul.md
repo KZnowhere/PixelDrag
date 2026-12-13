@@ -24,3 +24,7 @@ Draw original side-view sprites on a virtual pixel grid. Midnight navy metal, ic
 ### A02 · Fit the game shell to the visual viewport and move profile controls into the profile scene
 
 Local TypeScript and focused tests passed for src/game/presentation src/game/application/navigation.test.ts. Integration and visual gates are recorded in the final matrix.
+
+### A03 · Create the waterfront menu, profile pages and local save loading states
+
+Local TypeScript and focused tests passed for src/game/application/profiles src/game/presentation. Integration and visual gates are recorded in the final matrix.
