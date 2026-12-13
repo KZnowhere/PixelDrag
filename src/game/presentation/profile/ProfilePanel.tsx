@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import {useProfileSession} from "../save/SaveProvider";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "./usePlayerProfile";
 import { MAX_NAME_LENGTH, MIN_NAME_LENGTH, STARTING_CREDITS, type PlayerProfile } from "../../domain/player";
 
 function NameForm({ player }: { player: PlayerProfile | null }) {
   const runtime = useGameRuntime();
+  const session=useProfileSession();
   const [name, setName] = useState(player?.name ?? "");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setMessage("");
@@ -24,7 +26,7 @@ function NameForm({ player }: { player: PlayerProfile | null }) {
         if (!cryptoApi || typeof cryptoApi.randomUUID !== "function") {
           throw new Error("A secure browser context (HTTPS or localhost) is required to create a profile.");
         }
-        runtime.createPlayer(cryptoApi.randomUUID(), name);
+        await session.create(cryptoApi.randomUUID(), name);
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to update profile.");

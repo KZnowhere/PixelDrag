@@ -15,6 +15,7 @@ export interface ProfileSnapshot {
   readonly revision: number;
   readonly profiles: readonly ProfileRecord[];
   readonly legacyMigrated?: true;
+  readonly guest?: Readonly<{current:SaveDocument;backup:SaveDocument|null}>;
 }
 /** Implementations must compare revision and replace the WHOLE document atomically.
  * null denotes a genuinely absent document; read/parse errors must reject instead.
@@ -29,6 +30,7 @@ export interface ProfileRepository {
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
+  saveGuest(expectedRevision:number,document:SaveDocument):Promise<ProfileSnapshot>;
   transact(expectedRevision:number,id:string,request:TransactionRequest,now?:Date):Promise<TransactionCommit>;
 }
 export const emptyProfiles: ProfileSnapshot = Object.freeze({version: PROFILE_REPOSITORY_VERSION, revision: 0, profiles: Object.freeze([])});
@@ -61,7 +63,10 @@ export function parseProfileSnapshot(value:unknown):ProfileSnapshot {
   const profiles=Array.from(raw.profiles,record);
   if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw new Error("Duplicate profile identity");
   if(raw.legacyMigrated!==undefined&&raw.legacyMigrated!==true)throw new Error("Invalid migration marker");
-  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles),...(raw.legacyMigrated===true?{legacyMigrated:true as const}:{})});
+  const guest=raw.guest===undefined?undefined:object(raw.guest);
+  const guestRecord=guest?Object.freeze({current:parseSave(guest.current),backup:guest.backup===null?null:parseSave(guest.backup)}):undefined;
+  if(guestRecord&&(guestRecord.current.progress.player||guestRecord.backup?.progress.player))throw new Error("Guest identity mismatch");
+  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles),...(guestRecord?{guest:guestRecord}:{}),...(raw.legacyMigrated===true?{legacyMigrated:true as const}:{})});
 }
 /** Storage-independent repository. Revision checks are optimistic; the provider
  * must also compare at commit to prevent a race between reading and writing. */
@@ -105,7 +110,16 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     await store.commit(before.revision,next);
     return Object.freeze({snapshot:next,receipt:plan.receipt,replayed:false});
   }
-  return Object.freeze({read,transact,get:async(id:string)=>{
+  async function saveGuest(expectedRevision:number,document:SaveDocument):Promise<ProfileSnapshot>{
+    revision(expectedRevision);const current=parseSave(document);
+    if(current.progress.player)throw new Error("Guest identity mismatch");
+    const before=await read();if(before.revision!==expectedRevision)throw new SaveConflictError();
+    if(before.guest&&JSON.stringify(before.guest.current)===JSON.stringify(current))return before;
+    if(before.revision>=Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
+    const next=Object.freeze({...before,revision:before.revision+1,guest:Object.freeze({current,backup:before.guest?.current??null})});
+    await store.commit(before.revision,next);return next;
+  }
+  return Object.freeze({read,transact,saveGuest,get:async(id:string)=>{
     const target=canonicalId(id);
     return (await read()).profiles.find(p=>p.id===target)??null;
   },create:(expectedRevision:number,document:SaveDocument)=>change(expectedRevision,document),

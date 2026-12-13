@@ -17,17 +17,17 @@ export interface ProfileSessionState {
 }
 /** One active identity per runtime/tab. All operations are serialized, and the
  * outgoing identity is flushed before switching. The repo owns persisted data. */
-export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,now:()=>Date=()=>new Date()){
+export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,now:()=>Date=()=>new Date(),options:{guest?:boolean;preferredId?:()=>string|null;selectSingle?:boolean}={}){
   let snapshot=emptyProfiles,activeId:string|null=null,baseline="",known=false,conflict=false,applying=false;
   let initializing:Promise<void>|undefined,queue=Promise.resolve(),busy=false,connected=false;
   let status=initialSaveStatus;
   let view:ProfileSessionState=Object.freeze({snapshot,activeId,busy:true,error:null});
   const listeners=new Set<()=>void>();
-  const current=()=>snapshot.profiles.find(p=>p.id===activeId);
-  const dirty=()=>activeId!==null&&fingerprint(runtime.getProgress())!==baseline;
+  const current=()=>activeId?snapshot.profiles.find(p=>p.id===activeId):options.guest?snapshot.guest:undefined;
+  const dirty=()=>(activeId!==null||options.guest===true)&&fingerprint(runtime.getProgress())!==baseline;
   const update=(phase:SaveStatus["phase"],error:string|null=null)=>{
     status=Object.freeze({phase,error,dirty:dirty(),lastSavedAt:current()?.current.savedAt??null,
-      hasBackup:!!current()?.backup,canSave:known&&!conflict&&activeId!==null,canRestore:known&&!conflict&&activeId!==null});
+      hasBackup:!!current()?.backup,canSave:known&&!conflict&&(activeId!==null||options.guest===true),canRestore:known&&!conflict&&(activeId!==null||options.guest===true)});
     view=Object.freeze({snapshot,activeId,busy,error});
     for(const fn of [...listeners])fn();
   };
@@ -41,16 +41,19 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     }finally{applying=false;}
   };
   const initialize=()=>initializing??=(async()=>{
-    try{snapshot=await repo.read();known=true;apply(null);busy=false;update("ready");}
+    try{snapshot=await repo.read();known=true;
+      const preferred=options.preferredId?.();
+      const selected=snapshot.profiles.find(p=>p.id===preferred)??(options.selectSingle&&snapshot.profiles.length===1?snapshot.profiles[0]:undefined);
+      apply(selected?.current??(options.guest?snapshot.guest?.current??null:null));busy=false;update("ready");}
     catch(e){busy=false;update("error",e instanceof Error?e.message:String(e));}
   })();
   const requireReady=()=>{if(!known||conflict)throw new Error("Profile storage blocked; export changes and reload.");};
   const flush=async()=>{
     requireReady();
-    if(!activeId||!dirty())return;
+    if((!activeId&&!options.guest)||!dirty())return;
     const doc=makeSave(runtime.getProgress(),now());
-    if(doc.progress.player?.id!==activeId)throw new Error("Active profile identity mismatch");
-    snapshot=await repo.save(snapshot.revision,activeId,doc);
+    if((doc.progress.player?.id??null)!==activeId)throw new Error("Active profile identity mismatch");
+    snapshot=activeId?await repo.save(snapshot.revision,activeId,doc):await repo.saveGuest(snapshot.revision,doc);
     baseline=fingerprint(doc.progress);
   };
   const run=<T>(phase:"saving"|"restoring",op:()=>Promise<T>)=>{
@@ -76,7 +79,8 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     const player=createPlayerProfile(id,name);
     await flush();
     if(dirty())throw new Error("Outgoing profile changed during save; retry creating");
-    const doc=makeSave({player,bindings:defaultBindings,settings:defaultSettings},now());
+    const preferences=options.guest&&!activeId?runtime.getProgress():{bindings:defaultBindings,settings:defaultSettings};
+    const doc=makeSave({player,bindings:preferences.bindings,settings:preferences.settings},now());
     snapshot=await repo.create(snapshot.revision,doc);
     if(dirty())throw new Error("New profile saved; outgoing profile changed. Save and select the new profile.");
     apply(doc);
@@ -84,9 +88,9 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
   const restore=(value:unknown)=>{
     const doc=parseSave(value);
     return run("restoring",async()=>{
-      if(!activeId||doc.progress.player?.id!==activeId)throw new Error("Backup belongs to another profile");
+      if((!activeId&&!options.guest)||(doc.progress.player?.id??null)!==activeId)throw new Error("Backup belongs to another profile");
       const next=makeSave(doc.progress,now());
-      snapshot=await repo.save(snapshot.revision,activeId,next);apply(next);
+      snapshot=activeId?await repo.save(snapshot.revision,activeId,next):await repo.saveGuest(snapshot.revision,next);apply(next);
     });
   };
   const transact=(request:TransactionRequest)=>{
@@ -112,7 +116,7 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     });
   };
   const changed=()=>{
-    if(!known||applying||!activeId)return;
+    if(!known||applying||(!activeId&&!options.guest))return;
     if(dirty()&&!busy&&status.canSave&&status.phase!=="error")void save().catch(()=>{});
   };
   const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};};
