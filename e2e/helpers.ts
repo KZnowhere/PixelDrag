@@ -70,3 +70,12 @@ export async function readSlot(page: Page) {
     } finally { db.close(); }
   });
 }
+
+/** Seed source before the application can write the cutover marker. */
+export async function seedBeforeBoot(page:Page,slot:unknown){
+  await page.route("**/legacy-fixture",route=>route.fulfill({contentType:"text/html",body:"<html><body>Legacy fixture</body></html>"}));
+  await page.goto("/legacy-fixture");await seedSlot(page,slot);
+}
+export async function readProfiles(page:Page){
+  return page.evaluate(()=>JSON.parse(localStorage.getItem("pixeldrag-profiles-v1")!) as {revision:number;legacyMigrated?:true;profiles:{id:string;current:{version:number;progress:{player:{name:string;credits:number}}}}[]});
+}

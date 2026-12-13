@@ -24,7 +24,7 @@ export function SaveProvider({children}:{children:ReactNode}){
   try{await migrateLegacySave(boot.source,boot.destination,backupOnly);setPhase("ready");}
   catch(e){setError(textError(e));setPhase("error");}
  };
- useEffect(()=>{void start();/* one boot per provider */},[]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{void start();},[]);
  if(phase==="loading")return <main id="main-content" aria-busy="true">Loading local save…</main>;
  if(phase==="error")return <main id="main-content"><h1>Save recovery</h1><p role="alert">Save unavailable: {error}</p>
   <p>No data was intentionally overwritten. IndexedDB is retained as a recovery source. Export both sources before recovery.</p>

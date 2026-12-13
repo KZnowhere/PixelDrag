@@ -8,6 +8,7 @@ export async function migrateLegacySave(source:Pick<SaveStorage,"read">,destinat
   const before=parseProfileSnapshot(await destination.read());
   if(before.legacyMigrated)return before;
   const slot=await source.read();
+  if(backupOnly&&!slot)throw new Error("No valid legacy backup");
   let guest=before.guest;
   const records:ProfileRecord[]=[...before.profiles];
   if(slot){
