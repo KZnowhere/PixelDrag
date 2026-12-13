@@ -54,6 +54,7 @@ const views=["Driver","Profiles","Career","Credits"] as const;
 export function ProfilePanel(){
  const player=usePlayerProfile(),query=useSearchParams();
  const [tab,setTab]=useState<typeof views[number]>(views.find(t=>t.toLowerCase()===query.get("tab"))??"Driver");
+ const [prize,setPrize]=useState(0);
  const [record,setRecord]=useState(0);
  const records=player?.progression?.raceHistory??[];
  return <main id="main-content" className="game-screen"><div className="workspace">
@@ -71,8 +72,9 @@ export function ProfilePanel(){
       <h2>LV {player.level} · {player.xp} XP</h2>
       <p>Credits {player.credits.toLocaleString("en-US")} · REP {player.progression?.reputation??0}</p>
       <p>{player.stats.racesCompleted} races · {player.stats.wins} wins · {player.stats.losses} losses</p>
-      <p>Best ¼ mile · {player.stats.bestQuarterMileMs?(player.stats.bestQuarterMileMs/1000).toFixed(3)+" s":"No record"}</p>
+      <p role="region" aria-label="Race statistics">Best ¼ mile · {player.stats.bestQuarterMileMs?(player.stats.bestQuarterMileMs/1000).toFixed(3)+" s":"No record"}</p>
       <p>{(player.stats.totalDistanceM/1000).toFixed(2)} km · {player.progression?.achievements.length??0} achievements</p>
+      {!!player.progression?.achievements.length&&<Pager index={prize} count={player.progression.achievements.length} change={setPrize} label="achievement"><span>{player.progression.achievements[prize]}</span></Pager>}
       {records.length>0&&<Pager index={record} change={setRecord} count={records.length} label="race"><span>{records[record].trackId} · {(records[record].etMs/1000).toFixed(3)} s</span></Pager>}
     </section>:<button onClick={()=>setTab("Driver")}>Create profile</button>)}
     {tab==="Credits"&&<><h2>PixelDrag</h2><p>Original pixel artwork and engine audio · PixelDrag</p><p>Powered by Phaser, Next.js and React.</p><p>Type · Jersey 10, Barlow Condensed, IBM Plex Mono, Noto Sans Thai</p></>}

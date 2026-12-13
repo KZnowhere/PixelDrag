@@ -20,7 +20,7 @@ const channels=[
 const time=(ms:number|null)=>ms===null?"—":(ms/1000).toFixed(3)+" s";
 const speed=(mps:number|null)=>mps===null?"—":(mps*3.6).toFixed(2)+" km/h";
 const gear=(g:number)=>g===0?"N":g===-1?"R":String(g);
-function TelemetryChart({samples,officialEt}:{samples:readonly RaceSample[];officialEt:number}){
+export function TelemetryChart({samples,officialEt}:{samples:readonly RaceSample[];officialEt:number}){
   const [channel,setChannel]=useState("speedMps");
   const [index,setIndex]=useState<number|null>(null);
   const metric=channels.find(c=>c.id===channel)??channels[0];

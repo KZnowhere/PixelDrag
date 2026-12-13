@@ -30,8 +30,8 @@ export class StripScene extends Phaser.Scene {
   if(!width||!height||this.last===s&&this.image.displayWidth===width&&this.image.displayHeight===height)return;
   if(!this.track||s.trackId!==this.last?.trackId)this.track=scenery(s.trackId);
   this.last=s;
-  const ratio=width/height;
-  const w=Math.max(288,Math.min(1200,Math.round(240*ratio))),h=Math.min(800,Math.round(w/ratio));
+  const ratio=width/height,density=s.settings.resolution/100;
+  const w=Math.round(density*Math.max(288,Math.min(1200,240*ratio))),h=Math.min(800,Math.round(w/ratio));
   const ctx=this.target.context;
   if(ctx.canvas.width!==w||ctx.canvas.height!==h){
    this.target.setSize(w,h);
@@ -40,14 +40,15 @@ export class StripScene extends Phaser.Scene {
   this.image.setDisplaySize(width,height);
   ctx.imageSmoothingEnabled=false;
   drawCourse(ctx,s,this.track);
-  const details=s.settings.graphics==="standard",c=camera(s,w,h);
+  const details=s.settings.graphics==="standard"&&!s.settings.reducedMotion,c=camera(s,w,h);
   const m=s.aiMatch;
   if(m){
    const {vehicle,powertrain}=m.launch.participant;
    const origin="start" in m.race?m.race.start.startBeamM:m.launch.staging.originM+STAGE_END_M;
-   this.rival.draw(ctx,m.definition.configuration.vehicleId,{paint:3,stripe:2,wheel:1},vehicle,powertrain,c.start+(vehicle.distanceM-origin)*c.scale,h*.68,c.scale,s.tick,details);
+   this.rival.draw(ctx,m.definition.configuration.vehicleId,{paint:3,stripe:2,wheel:1},vehicle,powertrain,c.start+(vehicle.distanceM-origin)*c.scale,h*.68,c.scale,s.tick,details,s.settings.particles);
   }
-  this.player.draw(ctx,s.selectedVehicleId,appearance(active(s.player?.progression,s.selectedVehicleId)),s.vehicle,s.powertrain,c.nose,h*(m?.925:.88),c.scale,s.tick,details);
+  this.player.draw(ctx,s.selectedVehicleId,appearance(active(s.player?.progression,s.selectedVehicleId)),s.vehicle,s.powertrain,c.nose,h*(m?.925:.88),c.scale,s.tick,details,s.settings.particles);
+  this.image.setPosition(0,details&&s.settings.shake&&s.powertrain.gearbox.shiftRemainingS>0?Math.round(Math.sin(s.tick*3)*2):0);
   this.target.refresh();
  }
 }

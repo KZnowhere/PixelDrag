@@ -50,7 +50,7 @@ export function GameNavigation(){
     <nav className="game-nav menu-dialog" aria-label={t("Game navigation")}>
      {destinations.map(d=><Link key={d.id} href={d.href} onClick={()=>setMenu(false)}>{t(d.id==="play"?"Race":d.label)}</Link>)}
      <Link href="/garage?tab=tune">{t("Tuning")}</Link>
-     <Link href="/profile?tab=credits">{t("Credits")}</Link>
+     <Link href="/play?view=bench">Test bench</Link>
     </nav>
   </PixelDialog>}
  </header>;

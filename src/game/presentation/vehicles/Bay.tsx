@@ -2,6 +2,7 @@
 import {useLayoutEffect,useRef,type ReactNode} from "react";
 import type {VehicleConfiguration} from "../../domain/vehicles/definitions";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
+import {vehiclePlatforms} from "../../domain/vehicles/platform";
 import {workshop} from "../art/workshop";
 import {Car} from "../art/Car";
 import type {Look} from "../art/car";
@@ -20,6 +21,6 @@ export function Specs({config,tires="Street",compare}:{config:VehicleConfigurati
   <h3>{drive.layout} · {engine.name}</h3>
   <small>{transmission.name} · {tires}</small>
   <div className="row"><strong>{hp} HP</strong><strong>{torque} Nm</strong><strong>{massKg} kg</strong></div>
-  <small>{Math.round(hp*1000/massKg)} HP/t {compare&&" · "+(diff>=0?"+":"")+diff+" HP vs current"}</small>
+  <small>{Math.round(hp*1000/massKg)} HP/t {compare&&" · "+(diff>=0?"+":"")+diff+" HP vs current"}{!compare&&" · "+vehiclePlatforms[vehicleRegistry.getVehicle(config.vehicleId).platformId].suspension}</small>
  </div>;
 }

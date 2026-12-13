@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { openGame, nav } from "./helpers";
 
 test("B01 prepare, skip, finish and navigation cancellation", async ({page}) => {
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const panel = page.getByRole("region",{name:"Burnout preparation"});
   const phase = panel.getByLabel("Burnout phase");
   const button = (name: string) => panel.getByRole("button",{name,exact:true});
@@ -31,6 +31,6 @@ test("B01 prepare, skip, finish and navigation cancellation", async ({page}) => 
   await button("Prepare burnout").click();
   await button("Start burnout").click();
   await nav(page,"/garage");
-  await nav(page,"/play");
+  await nav(page,"/play?view=bench");
   await expect(phase).toHaveText("cancelled");
 });

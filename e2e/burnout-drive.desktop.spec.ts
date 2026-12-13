@@ -5,7 +5,7 @@ for(const [id,layout,axle] of [["prototype-fwd","FWD","rear"],["prototype-rwd","
   test("burnout controls use "+layout+" preparation routing",async({page})=>{
     await openGame(page,"/garage");
     await page.getByLabel("Preview vehicle",{exact:true}).selectOption(id);
-    await nav(page,"/play");
+    await nav(page,"/play?view=bench");
     const panel=page.getByRole("region",{name:"Burnout preparation"});
     await expect(panel.getByLabel("Burnout drivetrain")).toHaveText(layout);
     await expect(panel.getByLabel("Burnout brake axles")).toHaveText(axle);

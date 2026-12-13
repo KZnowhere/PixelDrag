@@ -98,3 +98,11 @@ Pointer captures and pressed state remain per physical source. Trigger magnitude
 ### A12 · Mix analog triggers, remapped keys and individual pointers with driving preferences
 
 Local TypeScript and focused tests passed for src/game/application/input src/game/application/assist.test.ts src/game/application/settings.test.ts src/game/application/save. Integration and visual gates are recorded in the final matrix.
+
+### A13 · Results and preferences
+
+The primary results view has timing, checkpoint and telemetry tabs. A finished run records one bounded time slip, distance, quarter-mile PB and any actual match outcome. No new XP, unlock or credit settlement is inferred from provisional multipliers. Older settings default the new fields during parsing. English and Thai navigation, key labels, the original settings and profile Unicode support remain available. Some new controls, service messages and technical names are in English. Mobile layout samples cover profile and settings at the two smallest sizes. Existing engineering regression cases use the explicit test bench entry. Functional assertions remain in place.
+
+### A13 · Show time slips, career records, accessibility and paged preferences
+
+Local TypeScript and focused tests passed for src/game/domain/record.test.ts src/game/application/settings.test.ts src/game/application/profiles src/game/presentation. Integration and visual gates are recorded in the final matrix.

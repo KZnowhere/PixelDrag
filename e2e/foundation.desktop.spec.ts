@@ -10,7 +10,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
     await expect(page.locator(".game-nav a[aria-current=page]")).toHaveAttribute("href", route);
     await expect(page.locator("canvas")).toHaveCount(0);
   }
-  await nav(page, "/play");
+  await nav(page, "/play?view=bench");
   const canvas = page.locator(".game-host canvas");
   await expect(canvas).toHaveCount(1);
   await page.getByRole("button", { name: "Start clock" }).click();
@@ -20,7 +20,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
   await nav(page, "/garage");
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.goBack();
-  await expect(page).toHaveURL(/\/play$/);
+  await expect(page).toHaveURL(/\/play\?view=bench$/);
   await expect(diagnostics).toContainText("Status: paused");
   await expect.poll(async () => Number((await diagnostics.innerText()).match(/Tick: (\d+)/)?.[1] ?? 0)).toBeGreaterThan(1);
   const frozen = await diagnostics.innerText();
@@ -28,7 +28,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
   expect(await diagnostics.innerText()).toBe(frozen);
   for (let i = 0; i < 3; i++) {
     await nav(page, "/garage"); await expect(page.locator("canvas")).toHaveCount(0);
-    await nav(page, "/play"); await expect(canvas).toHaveCount(1);
+    await nav(page, "/play?view=bench"); await expect(canvas).toHaveCount(1);
   }
   await page.getByRole("button", { name: "Reset clock" }).click();
   await expect(diagnostics).toContainText("Tick: 0");
@@ -38,7 +38,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
 });
 
 test("keyboard hold, release, repeat, blur and remap", async ({ page }) => {
-  await openGame(page, "/play");
+  await openGame(page, "/play?view=bench");
   const panel = page.getByRole("region", { name: "Driving controls" });
   const throttle = panel.getByRole("button", { name: /Throttle/ });
   const brake = panel.getByRole("button", { name: /Brake/ });
@@ -53,9 +53,10 @@ test("keyboard hold, release, repeat, blur and remap", async ({ page }) => {
   await expect(brake).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.up("s");
   await nav(page, "/settings");
+  await page.getByLabel("Settings category").selectOption("Keyboard");
   await page.getByLabel("Throttle", { exact: true }).selectOption("ArrowUp");
   await waitSaved(page);
-  await nav(page, "/play");
+  await nav(page, "/play?view=bench");
   await panel.focus();
   await page.keyboard.down("w"); await expect(throttle).toHaveAttribute("aria-pressed", "false"); await page.keyboard.up("w");
   await page.keyboard.down("ArrowUp"); await expect(throttle).toHaveAttribute("aria-pressed", "true");
@@ -68,25 +69,33 @@ test("profile, settings and remapped controls survive reload", async ({ page }) 
   const id = await page.locator(".player-id code").innerText();
   await renameProfile(page, "Racer 73");
   await nav(page, "/settings");
+  await page.getByLabel("Settings category").selectOption("Keyboard");
   await page.getByLabel("Throttle", { exact: true }).selectOption("ArrowUp");
+  await page.getByLabel("Settings category").selectOption("Display");
   await page.getByLabel("FPS limit").selectOption("30");
   await page.getByLabel("Viewport size").selectOption("compact");
+  await page.getByLabel("Settings category").selectOption("Audio");
   await page.getByLabel("Mute", { exact: true }).check();
+  await page.getByLabel("Settings category").selectOption("General");
   await page.getByLabel("Language", { exact: true }).selectOption("th");
   await waitSaved(page);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "th");
   await expect(page.getByLabel("ภาษา", { exact: true })).toHaveValue("th");
+  await page.getByLabel("Settings category").selectOption("Display");
   await expect(page.getByLabel("จำกัด FPS")).toHaveValue("30");
+  await page.getByLabel("Settings category").selectOption("Keyboard");
   await expect(page.getByLabel("คันเร่ง", { exact: true })).toHaveValue("ArrowUp");
+  await page.getByLabel("Settings category").selectOption("Audio");
   await expect(page.getByLabel("ปิดเสียง", { exact: true })).toBeChecked();
-  await nav(page, "/play");
+  await nav(page, "/play?view=bench");
   await expect(page.locator(".game-host canvas")).toHaveCount(1);
   expect(await page.locator(".game-host").evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(641);
   await nav(page, "/settings");
   await page.getByRole("button", { name: "คืนค่าการตั้งค่าเริ่มต้น" }).click();
   await waitSaved(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByLabel("Settings category").selectOption("Keyboard");
   await expect(page.getByLabel("Throttle", { exact: true })).toHaveValue("ArrowUp");
   await nav(page, "/profile");
   await expect(page.locator(".player-id code")).toHaveText(id);
@@ -103,6 +112,7 @@ test("real IndexedDB v1 migration preserves progression and original source", as
   await nav(page, "/profile");
   await expect(page.locator(".player-id code")).toHaveText(fixtureId);
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Seed Racer");
+  await page.getByRole("button",{name:"Career",exact:true}).click();
   await expect(page.getByRole("region", { name: "Progression" })).toContainText("12,345");
   await expect(page.getByRole("region", { name: "Race statistics" })).toContainText("8.400 s");
 });
@@ -112,6 +122,7 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
   await createProfile(page, "Original");
   await renameProfile(page, "Latest");
   await nav(page, "/settings");
+  await page.getByLabel("Settings category").selectOption("Saves");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export JSON backup" }).click();
   const exported = await download;
@@ -132,6 +143,7 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
   await nav(page, "/profile");
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Original");
   await nav(page, "/settings");
+  await page.getByLabel("Settings category").selectOption("Saves");
   page.once("dialog", dialog => dialog.accept());
   await input.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: json });
   await expect(page.getByText("Backup restored.", { exact: true })).toBeVisible();
@@ -181,7 +193,7 @@ test("storage denial exposes recovery and never silently starts a writable save"
 test("pause-on-blur preference, keyboard focus and audio preview smoke", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await openGame(page, "/play");
+  await openGame(page, "/play?view=bench");
   const diagnostics = page.getByRole("region", { name: "Game runtime diagnostics" });
   await page.getByRole("button", { name: "Start clock" }).click();
   await expect(diagnostics).toContainText("Status: running");
@@ -189,11 +201,12 @@ test("pause-on-blur preference, keyboard focus and audio preview smoke", async (
   await expect(diagnostics).toContainText("Status: paused");
   await nav(page, "/settings");
   await page.getByLabel("Pause when focus is lost").uncheck();
+  await page.getByLabel("Settings category").selectOption("Audio");
   await page.getByLabel("Mute", { exact: true }).check();
   await page.getByRole("button", { name: "Test music volume" }).click();
   await page.getByRole("button", { name: "Test effects volume" }).click();
   await waitSaved(page);
-  await nav(page, "/play");
+  await nav(page, "/play?view=bench");
   await page.getByRole("button", { name: "Start clock" }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(diagnostics).toContainText("Status: running");

@@ -271,3 +271,44 @@ dd{text-align:right}
 :root[data-input=touch] .racing-input kbd{display:none}
 .driving-button .pad-key,:root[data-input=gamepad] .driving-button kbd:first-of-type{display:none}
 :root[data-input=gamepad] .driving-button .pad-key{display:block}
+.preferences-panel{max-width:640px}
+.preferences-panel :is(fieldset,.options,.binding-grid,.save-panel){display:grid;gap:var(--gap);border:none;min-width:0;padding:0}
+.preferences-panel legend,.preferences-panel .screen-panel h2{font:23px var(--pixel);text-transform:uppercase;padding-bottom:4px}
+.preferences-panel label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px}
+.preferences-panel label:has([type=checkbox]){justify-content:flex-start}
+.preferences-panel input[type=range]{max-width:40%;flex:1}
+.preferences-panel .screen-panel{background:none;border:none;box-shadow:none}
+.preferences-panel .save-actions,.slip-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.preferences-panel .save-actions button,.slip-actions>*{padding:3px}
+.preferences-panel .pager select{max-width:300px}
+.preferences-panel .binding-grid{margin-bottom:var(--gap)}
+.slip h2{color:var(--aqua)}
+.slip th,.slip td{text-align:center;padding:1px}
+.slip .telemetry-chart{display:grid;gap:4px}
+.slip .telemetry-chart svg{width:100%;height:clamp(140px,35vh,390px)}
+.slip .telemetry-chart label{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:8px}
+.slip .telemetry-chart select{width:60%}
+.slip .telemetry-chart p.muted{font-size:11px}
+.slip .telemetry-chart p:last-child{display:none}
+:root[data-touch-controls=hide] .driving-grid,:root[data-touch-controls=auto][data-touch=false] .driving-grid{display:none}
+@media (max-height:540px) and (orientation:landscape){
+ .preferences-panel{grid-template-columns:125px minmax(0,1fr)}
+ .preferences-panel .pager{display:grid;grid-template-columns:1fr 1fr}
+ .preferences-panel .pager select{grid-area:1/1/2/3;width:100%}
+ .preferences-panel .pager button{justify-self:center}
+ .preferences-panel :is(select,button){min-height:35px}
+ .preferences-panel .binding-grid{grid-template-columns:1fr 1fr}
+ .preferences-panel label{font-size:12px}
+ .preferences-panel .save-actions button{font-size:16px}
+ .preferences-panel .vehicle-data{gap:1px}
+ .preferences-panel .save-panel h2{font-size:17px;padding:0}
+ .slip{grid-template-columns:130px 1fr;grid-template-rows:minmax(0,1fr) auto;max-height:100%}
+ .slip .tabs{display:grid}
+ .slip-actions{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}
+ .slip .telemetry-chart{grid-template-columns:44% minmax(0,1fr);align-items:center}
+ .slip .telemetry-chart svg{grid-area:1/1/4/2;height:auto}
+ .slip .telemetry-chart label{font-size:0;display:block}
+ .slip .telemetry-chart select,.slip .telemetry-chart input{width:100%;font-size:12px}
+ .slip table{font-size:12px;line-height:1.05}
+ .slip .telemetry-chart p{font-size:11px}
+}

@@ -15,6 +15,7 @@ import {canReady,stagingPosition} from "../../domain/burnout/staging";
 import type {TreeMode} from "../../domain/burnout/tree";
 import {isTerminalRace} from "../../domain/ai/matchResult";
 import {PixelDialog,Tabs,PixelIconButton} from "../ui/Pixel";
+import {Slip} from "./Slip";
 import {Dashboard,Ribbon} from "./Dashboard";
 
 export function Strip(){
@@ -45,7 +46,7 @@ function Race(){
  };
  const reset=()=>{setPause(false);r.reset();};
  const begin=()=>{r.skipBurnout();r.beginStaging();};
- const ready=canReady(st,s.vehicle,s.powertrain),inBox=st.phase==="ready";
+ const ready=canReady(st,s.vehicle,s.powertrain);
  const armed=ready&&(!m||m.ready);
  const run=()=>{r.armStaging();r.startTree(mode,"race");};
  const heat=b.phase==="active",temp="F "+Math.round(s.vehicle.front.temperatureC)+"° · R "+Math.round(s.vehicle.rear.temperatureC)+"°";
@@ -53,8 +54,9 @@ function Race(){
  const progress=stagingPosition(st,s.vehicle.distanceM);
  const status=t.phase==="green"?"GO • THROTTLE":t.phase==="countdown"?"WAIT FOR GREEN":t.phase==="launched"?
    (s.race.phase==="finished"?"RIVAL RACING":auto?"AUTO":"MANUAL"):ready?armed?"STAGED":"RIVAL STAGING":assist?"STAGING":"CREEP 0.64 M";
- const auxiliary=details?Math.round(s.powertrain.engine.boostPa/1000)+" kPa • RT "+(t.reactionMs===null?"—":(t.reactionMs/1000).toFixed(3)):temp;
- if(ended&&!setup)return <main id="main-content" className="game-screen"><div className="workspace panel"><h2>{s.race.phase==="finished"?"Finish":t.reason??st.reason??b.reason??"Interrupted"}</h2><button onClick={reset}>Race again</button></div></main>;
+ const spinning=[s.vehicle.front,s.vehicle.rear].some(a=>a.omega>4&&a.slip>.18);
+ const auxiliary=!s.settings.hudDetails?"HUD":spinning?"WHEELSPIN":details?Math.round(s.powertrain.engine.boostPa/1000)+" kPa • RT "+(t.reactionMs===null?"—":(t.reactionMs/1000).toFixed(3)):temp;
+ if(ended&&!setup)return <Slip reset={()=>{reset();select("Track");}} change={()=>{reset();select("Rival");}} again={()=>{reset();if(level)r.configureOpponent({difficulty:level as DifficultyLevel,seed:42,archetype:kind==="any"?undefined:kind});prepare();}}/>;
  return <main id="main-content" className={"game-screen "+(setup?"shop-floor":"race-screen")}>
   <div className="strip"><GameHost/>
    {setup?<div className="nameplate"><small>{track.surface} · {track.road.ambientC} °C</small><h2>{v.name}</h2></div>:<Ribbon/>}
@@ -84,7 +86,7 @@ function Race(){
      t.phase==="idle"?<>
       <button data-launch="" aria-pressed={st.limiterEnabled} onPointerDown={e=>e.preventDefault()} onClick={()=>r.configureLaunch(!st.limiterEnabled,st.targetRpm)}>LC {st.targetRpm}</button>
       <button className="primary" disabled={!armed} onClick={run}>{armed?"Start tree":ready?"Wait for AI":progress.toFixed(2)+" m"}</button>
-     </>:<button className="secondary" onClick={()=>show(!details)}>{auxiliary}</button>}
+     </>:<button className="secondary" onClick={()=>s.settings.hudDetails?show(!details):r.updateSettings({hudDetails:true})}>{auxiliary}</button>}
     <span className={"signal "+t.phase}>{b.phase==="ready"?"Warm tires":heat?"Hold gas":st.phase==="idle"?"Ready":status}</span>
    </div>
    <div className="instruments" data-left={s.settings.leftHanded} style={{"--pad-alpha":s.settings.controlOpacity/100,"--pad-size":s.settings.controlScale/100,"--pad-gap":s.settings.controlSpacing/10+"px"} as React.CSSProperties}><Dashboard/><DrivingControls compact automatic={auto}/></div>

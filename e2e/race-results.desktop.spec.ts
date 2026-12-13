@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 import {openGame,nav} from "./helpers";
 test("R07 results and telemetry are absent before a valid run and reset cleanly",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const result=page.getByRole("region",{name:"Race results",exact:true});
   await expect(result).toHaveCount(0);
   await page.getByRole("button",{name:"Start clock",exact:true}).click();
@@ -13,7 +13,7 @@ test("R07 results and telemetry are absent before a valid run and reset cleanly"
   await page.getByRole("button",{name:"Prepare burnout",exact:true}).click();
   await page.getByRole("button",{name:"Skip burnout",exact:true}).click();
   await page.getByRole("button",{name:"Begin staging",exact:true}).click();
-  await nav(page,"/garage");await nav(page,"/play");
+  await nav(page,"/garage");await nav(page,"/play?view=bench");
   await expect(result).toHaveCount(0);
   await page.getByRole("button",{name:"Reset clock",exact:true}).click();
   await expect(result).toHaveCount(0);

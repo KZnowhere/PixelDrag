@@ -7,6 +7,7 @@ export function SettingsEffects() {
   useEffect(() => {
     const root = document.documentElement;
     root.lang = settings.language;
+    root.dataset.motion=settings.reducedMotion?"reduced":"normal";
     root.dataset.gameDisplay = settings.display;
     root.dataset.touchControls = settings.touchControls;
     return () => {
@@ -14,6 +15,6 @@ export function SettingsEffects() {
       delete root.dataset.gameDisplay;
       delete root.dataset.touchControls;
     };
-  }, [settings.language, settings.display, settings.touchControls]);
+  }, [settings.reducedMotion, settings.language, settings.display, settings.touchControls]);
   return null;
 }

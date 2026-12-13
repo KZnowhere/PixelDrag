@@ -16,7 +16,7 @@ export class CarAnimation {
  step(v:PhysicsState,dt:number){
   for(const axle of ["front","rear"] as const)this.angles[axle]=dt?wheelStep(this.angles[axle],v[axle].omega,dt):0;
  }
- draw(ctx:CanvasRenderingContext2D,id:string,look:Look,v:PhysicsState,p:PowertrainState,x:number,y:number,scale:number,tick:number,details:boolean){
+ draw(ctx:CanvasRenderingContext2D,id:string,look:Look,v:PhysicsState,p:PowertrainState,x:number,y:number,scale:number,tick:number,details:boolean,particles:number){
   const m=manifests[id]??manifests["prototype-rwd"],ratio=scale/ppm;
   const key=id+JSON.stringify(look);
   if(this.lastKey!==key){this.shell=body(m,look);this.wheels.clear();this.lastKey=key;}
@@ -47,7 +47,7 @@ export class CarAnimation {
    const compression=Math.round(Math.max(0,v.pitch.transferTravelM*(name==="rear"?1:-1)*14));
    ctx.drawImage(this.wheels.get(k)!,a.center.x-r,-2*r+compression,r*2+1,2*r+1-compression);
    if(smokeAt(axle)){
-    for(let i=0;i<(details?17:4);i++){
+    for(let i=0;i<Math.round((details?17:4)*particles/100);i++){
      const t=(tick+i*9)%37;
      oval("#e0efff40",a.center.x-r*.55-t*1.6, -t*.85+Math.sin(i*127)*6,4+t*.53,4+t*.39);
     }

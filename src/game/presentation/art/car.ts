@@ -10,7 +10,7 @@ export const paints=[
  ["#f4dcff","#e69aff","#ae67ff","#8231db","#522394","#27154c"]
 ];
 export interface Look {paint?:number;wheel?:number;wing?:number;stripe?:number;kit?:number;pipe?:number;compound?:number;cage?:number;damage?:number;offset?:number}
-const ink="#06091b",shadow="#131933",metal="#4c5981",silver="#adcaef",white="#f6ffff";
+const ink="#06091b",metal="#4c5981",silver="#adcaef",white="#f6ffff";
 export function body(m:Manifest,look:Look){
  const {width:w,height:h,profile,front,rear,belt:b}=m;
  const ctx=surface(w+48,h+16);

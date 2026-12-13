@@ -48,7 +48,7 @@ export function Garage(){
  };
  const field=category==="Engine"?"engineId":category==="Transmission"?"transmissionId":"layout";
  const choices=category==="Engine"?prototypeCatalog.engines:category==="Transmission"?prototypeCatalog.transmissions:["FWD","RWD","AWD"].map(id=>({name:id,id}));
- return <main id="main-content" className="game-screen shop-floor">
+ return <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
   <Bay id={vehicle.id} look={look}>
    <div className="nameplate"><small>{owned?"OWNED":"TEST CAR"} • {vehicle.category}</small><h2>{vehicle.name}</h2></div>
   </Bay>

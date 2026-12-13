@@ -1,3 +1,4 @@
+import {recordFinish} from "../domain/record";
 import {assist,type Assists} from "./assist";
 import {calibrate} from "../domain/tuning";
 import {parseProgression,type PlayerProgression} from "../domain/progression";
@@ -160,6 +161,14 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if(match!==current.aiMatch)current=Object.freeze({...current,aiMatch:match});
     }
     if(!current.aiMatch)matchHost=null;
+    if(current.player&&current.race.phase==="finished"&&current.aiMatch?.phase!=="running"&&
+       (previous.race.phase!=="finished"||previous.aiMatch?.phase==="running")){
+      const finish=current.race.finish;
+      const player=recordFinish(current.player,{id:crypto.randomUUID(),completedAt:new Date().toISOString(),trackId:current.trackId,
+       distanceId:current.raceDistanceId,vehicleId:current.selectedVehicleId,rtMs:finish.reactionMs,etMs:finish.etMs,
+       trapMps:finish.trapSpeedMps??finish.finishSpeedMps},current.aiMatch?.outcome??null);
+      current=Object.freeze({...current,player});
+    }
     state = current;
     for (const listener of [...listeners]) {
       try { listener(); } catch (error) { report(error); }

@@ -6,7 +6,7 @@ test("AI07 actual browser head-to-head quarter-mile through comparative results"
   // Control browser time only. All game state, physics and input use the production UI/runtime.
   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
   const controls=page.getByRole("region",{name:"Driving controls",exact:true});
   const staging=page.getByRole("region",{name:"Staging and launch",exact:true});

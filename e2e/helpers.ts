@@ -13,8 +13,9 @@ export async function openGame(page: Page, path = "/") {
   await expect(page.locator(".app-header")).toBeVisible();
 }
 export async function nav(page: Page, route: string) {
-  await page.locator(".game-nav").locator('a[href="' + route + '"]').click();
-  await expect(page).toHaveURL(new RegExp(route === "/" ? "/$" : route + "$"));
+  await page.getByRole("button",{name:"Open game menu"}).click();
+  await page.locator(".menu-dialog").locator('a[href="' + route + '"]').click();
+  await expect(page).toHaveURL(new RegExp(route.replace("?", "\\?") + "$"));
 }
 export async function waitSaved(page: Page) {
   await expect(page.locator(".save-banner")).toHaveText(/Local save up to date|บันทึกข้อมูลล่าสุดแล้ว/);

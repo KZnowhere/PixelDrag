@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 import {openGame} from "./helpers";
 test("R06 HUD uses actual engine and input, keyboard shift and Escape clear",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
   const controls=page.getByRole("region",{name:"Driving controls",exact:true});
   await expect(hud.getByLabel("HUD gear",{exact:true})).toHaveText("N");

@@ -1,7 +1,7 @@
 import {brush,random,surface} from "./pixels";
 
 export function waterfront(w:number,h:number){
- const ctx=surface(w,h),{rect,line,glow,gradient,poly,oval}=brush(ctx),rng=random(1998);
+ const ctx=surface(w,h),{rect,line,glow,gradient,poly}=brush(ctx),rng=random(1998);
  const water=Math.round(h*.478),rail=Math.round(h*.58);
  const dark="#060f29",sunX=Math.round(w*.716),sunY=Math.round(h*.258),sunR=Math.round(Math.min(w*.107,h*.103));
  gradient(0,water,"#040c26","#0b1d49","#1b4289","#3576bc","#48c7da");
