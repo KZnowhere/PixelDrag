@@ -111,7 +111,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     if(inputFrame && previous.race.phase==="racing" && race.phase==="racing")race=advanceRace(race,previous.vehicle,current.vehicle,previous.powertrain,current.powertrain,current.tick,current.elapsedMs);
     if((race.phase==="finished"||race.phase==="aborted")&&current.raceHandoff.phase==="active"){
       input.clear();
-      current=Object.freeze({...current,status:"paused",raceHandoff:interruptRaceHandoff(current.raceHandoff,"previewStopped"),race});
+      current=Object.freeze({...current,status:"paused",raceHandoff:interruptRaceHandoff(current.raceHandoff,race.phase==="finished"?"raceFinished":"raceTimeout"),race});
     }else if(race!==current.race)current=Object.freeze({...current,race});
     state = current;
     for (const listener of [...listeners]) {

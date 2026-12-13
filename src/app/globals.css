@@ -73,3 +73,13 @@ html[data-touch-controls="hide"] .driving-grid { display: none; }
 .tree-lamp { display: grid; place-items: center; min-height: 2.5rem; border-radius: .4rem; color: #f4f4f5; font-size: .8rem; font-weight: 700; }
 .tree-lamp[data-lit='true'] { color: #141414; }
 .tree-lamp:nth-child(n+3) { grid-column: 1 / -1; }
+
+.race-config { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+.race-config label { display:grid; gap:4px; min-width:0; }
+.race-config select,.race-chart select { width:100%; min-height:44px; font:inherit; }
+.race-hud { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
+.race-hud>div { display:grid; gap:4px; padding:8px; border:1px solid #646c79; border-radius:6px; min-width:0; }
+.race-hud strong { font-size:1.2rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.race-panel progress,.race-hud meter { width:100%; }
+.race-table { overflow-x:auto; } .race-table table { width:100%; border-collapse:collapse; } .race-table th,.race-table td { padding:6px; border-bottom:1px solid #646c79; text-align:left; white-space:nowrap; }
+.race-chart svg { width:100%; max-width:720px; display:block; }

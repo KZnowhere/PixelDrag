@@ -15,6 +15,6 @@ export function RaceHandoffPanel(){
       <p>Distance beyond beam <output aria-label="Distance beyond beam">{(state.vehicle.distanceM-start.startBeamM).toFixed(3)} m</output></p>
     </div>}
     <button type="button" disabled={handoff.phase!=="active"} onClick={runtime.stopRacePreview}>Stop race preview</button>
-    <p className="muted">Choose Race handoff preview in the tree controls. A valid physical departure starts continuous shared physics with no three-second practice cap. Stop, reset or change screens to end the preview. This is the P05 start interface, not a complete race or scored result.</p>
+    <p className="muted">Choose Drag race in the tree controls. A valid physical departure starts continuous shared physics until the selected finish beam. Stop, reset or change screens to abort the run. No ranked result or payout.</p>
   </section>;
 }
