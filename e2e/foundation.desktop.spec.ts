@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createProfile, nav, openGame, renameProfile, waitSaved, seedSlot, readSlot, v1, fixtureId } from "./helpers";
+import { createProfile, nav, openGame, renameProfile, waitSaved, seedBeforeBoot, readSlot, readProfiles, v1, fixtureId } from "./helpers";
 
 test("navigation, invalid routes, canvas lifecycle and no runtime reset", async ({ page }) => {
   const errors: string[] = [];
@@ -93,12 +93,12 @@ test("profile, settings and remapped controls survive reload", async ({ page }) 
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Racer 73");
 });
 
-test("real IndexedDB v1 migration preserves progression and rewrites v2", async ({ page }) => {
+test("real IndexedDB v1 migration preserves progression and original source", async ({ page }) => {
+  await seedBeforeBoot(page, { revision: 1, current: v1(), backup: null });
   await openGame(page);
-  await seedSlot(page, { revision: 1, current: v1(), backup: null });
-  await page.reload();
   await expect(page.locator(".app-header")).toBeVisible();
-  await expect.poll(async () => (await readSlot(page) as { current: { version: number } }).current.version).toBe(2);
+  await expect.poll(async () => (await readProfiles(page)).profiles[0].current.version).toBe(2);
+  expect(await readSlot(page)).toEqual({revision:1,current:v1(),backup:null});
   await waitSaved(page);
   await nav(page, "/profile");
   await expect(page.locator(".player-id code")).toHaveText(fixtureId);
@@ -125,7 +125,7 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
   const input = page.locator('input[type="file"]');
   await input.setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from('{"version":999}') });
   await expect(page.getByText("Unsupported save version", { exact: true })).toBeVisible();
-  await expect.poll(async () => (await readSlot(page) as {current: {progress:{player:{name:string}}}}).current.progress.player.name).toBe("Latest");
+  await expect.poll(async () => (await readProfiles(page)).profiles[0].current.progress.player.name).toBe("Latest");
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Restore previous save" }).click();
   await waitSaved(page);
@@ -141,18 +141,16 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
 });
 
 test("corrupt save is not overwritten and previous save can recover", async ({ page }) => {
-  await openGame(page);
-  await seedSlot(page, { revision: 3, current: { version: 999 }, backup: v1("Recovery") });
-  await page.reload();
-  await expect(page.locator(".save-banner")).toContainText("Save unavailable");
-  await nav(page, "/settings");
-  await expect(page.getByRole("button", { name: "Save now" })).toBeDisabled();
+  await seedBeforeBoot(page, { revision: 3, current: { version: 999 }, backup: v1("Recovery") });
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Save recovery"})).toBeVisible();
   expect(await readSlot(page)).toMatchObject({ revision: 3, current: { version: 999 } });
   page.once("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: "Restore previous save" }).click();
+  await page.getByRole("button", { name: "Recover legacy backup" }).click();
   await waitSaved(page);
   await nav(page, "/profile");
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Recovery");
+  expect(await readSlot(page)).toEqual({revision:3,current:{version:999},backup:v1("Recovery")});
 });
 
 test("two tabs cannot overwrite a newer revision", async ({ page, context }) => {
@@ -165,27 +163,19 @@ test("two tabs cannot overwrite a newer revision", async ({ page, context }) => 
   await second.getByLabel("Player name", { exact: true }).fill("Stale Writer");
   await second.getByRole("button", { name: "Save name" }).click();
   await expect(second.locator(".save-banner")).toContainText("Save changed in another tab");
-  await expect.poll(async () => (await readSlot(page) as {current: {progress:{player:{name:string}}}}).current.progress.player.name).toBe("First Writer");
+  await expect.poll(async () => (await readProfiles(page)).profiles[0].current.progress.player.name).toBe("First Writer");
   await second.close({ runBeforeUnload: false });
 });
 
-test("storage denial exposes export-only session without silent overwrite", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "indexedDB", { get() { throw new DOMException("Storage denied", "SecurityError"); } });
-  });
-  await openGame(page);
-  await expect(page.locator(".save-banner")).toContainText("Save unavailable");
-  await nav(page, "/profile");
-  await page.getByLabel("Player name", { exact: true }).fill("Temporary Racer");
-  await page.getByRole("button", { name: "Create player profile" }).click();
-  await expect(page.locator(".player-id")).toBeVisible();
-  await nav(page, "/settings");
-  await expect(page.getByRole("button", { name: "Save now" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Import JSON backup" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Export JSON backup" })).toBeEnabled();
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export JSON backup" }).click();
-  expect((await download).suggestedFilename()).toMatch(/\.json$/);
+test("storage denial exposes recovery and never silently starts a writable save",async({page})=>{
+  await page.addInitScript(()=>{Object.defineProperty(window,"indexedDB",{get(){throw new DOMException("Storage denied","SecurityError");}});});
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Save recovery"})).toBeVisible();
+  await expect(page.locator("main#main-content").getByRole("alert")).toContainText("Storage denied");
+  const download=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Export local recovery source"}).click();
+  expect((await download).suggestedFilename()).toBe("pixeldrag-local-recovery.json");
+  expect(await page.evaluate(()=>localStorage.getItem("pixeldrag-profiles-v1"))).toBeNull();
 });
 
 test("pause-on-blur preference, keyboard focus and audio preview smoke", async ({ page }) => {

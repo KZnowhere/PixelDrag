@@ -1,5 +1,9 @@
+import type {WalletLedger} from "./economy/ledger";
+import {emptyProgression,type PlayerProgression} from "./progression";
+
 /** Local player identity and progression data; no browser or rendering dependencies. */
-export const STARTING_CREDITS = 10_000;
+import { STARTING_CREDITS } from "./economy/wallet";
+export { STARTING_CREDITS } from "./economy/wallet";
 export const MIN_NAME_LENGTH = 2;
 export const MAX_NAME_LENGTH = 24;
 
@@ -18,6 +22,8 @@ export interface PlayerProfile {
   readonly xp: number;
   readonly credits: number;
   readonly stats: PlayerStats;
+  readonly progression?: PlayerProgression;
+  readonly ledger?: WalletLedger;
 }
 
 export function normalizePlayerName(value: string): string {
@@ -36,6 +42,7 @@ export function createPlayerProfile(id: string, name: string): PlayerProfile {
   }
   return Object.freeze({
     id: id.toLowerCase(), name: normalizePlayerName(name), level: 1, xp: 0, credits: STARTING_CREDITS,
+    progression: emptyProgression(),
     stats: Object.freeze({ racesCompleted: 0, wins: 0, losses: 0, bestQuarterMileMs: null, totalDistanceM: 0 }),
   });
 }

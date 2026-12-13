@@ -92,7 +92,7 @@ AI01 CI passed (372 unit, 31 E2E, one expected skip); AI02 CI passed; AI03–AI0
 
 ## P06.1 — Profile, Persistence & Transaction Foundation
 
-Added dependency phase before ownership. See milestones below.
+Added dependency phase before ownership. F09–E02 implementation verified; F14 default cutover and regression implemented in Draft PR #8; final CI pending. See [profile persistence](profile-persistence.md).
 
 - F09 — Profile Repository
 - F10 — Multiple Local Profiles
@@ -144,7 +144,7 @@ Pending; reuse existing engine/ECU/drivetrain models.
 
 ## P10 — Economy and Progression
 
-E01/E02 scheduled earlier in P06.1, reused here; not implemented yet.
+E01/E02 implemented earlier in P06.1; reuse the wallet and repository transaction service, extend atomically for purchases and rewards.
 
 - E01 — Economy Service
 - E02 — Transaction Processing

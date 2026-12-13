@@ -11,7 +11,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
 | P05 Racing | R01–R08 final CI passed (360 unit, 31 E2E, one expected skip) | PR #6 merged at c158b50d; CI 49092591517 |
 | P06 AI | AI01–AI06 CI passed; AI07–AI08 implemented, verification pending | Draft PR #7; P06 final release gate pending |
-| P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
+| P06.1 Profile and transactions | F09–E02 CI passed; F14 cutover and regression implemented, CI pending | Draft PR #8; final release gate; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
 | P08 Customization | C01–C08 pending | — |
 | P09 Tuning | Engine/ECU foundation exists | T01–T08 pending |
@@ -129,3 +129,5 @@ R08: R07 final CI 49091892732 passed (309 unit, 30 browser, one expected skip). 
 AI01: [driver architecture](ai-driver.md) with deterministic decisions, validated command boundary and isolated same-physics fixed-tick adapter. No live opponent integration yet. Final CI pending.
 
 AI02: AI01 CI 49094084492 passed (372 unit, 31 E2E, one expected skip). Seeded opponent generation, validated stock or explicit candidate configurations, independent participant factory; latest CI pending. No difficulty balancing, live match or economy changes.
+
+F09: storage-independent profile repository with validated v2 save payloads, per-profile backups and optimistic revision contract. Existing production IndexedDB and profile flow unchanged. See [profile persistence](profile-persistence.md).
