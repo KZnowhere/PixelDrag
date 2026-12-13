@@ -4,6 +4,9 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await openGame(page,"/play");
   const tree=page.getByRole("region",{name:"Christmas tree timing"});
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
+  await expect(handoff.getByLabel("Quarter mile length",{exact:true})).toHaveText("402.336 m");
+  await expect(handoff.getByLabel("Quarter mile progress",{exact:true})).toHaveText("0.000 m");
+  await expect(handoff.getByLabel("Quarter mile finish time",{exact:true})).toHaveCount(0);
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
   await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();

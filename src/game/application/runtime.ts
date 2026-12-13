@@ -1,4 +1,5 @@
-import { idleRace, synchronizeRace, type RaceState } from "../domain/racing/session";
+import { idleRace, synchronizeRace, advanceQuarterMile, type RaceState } from "../domain/racing/session";
+import type { QuarterMileFinish } from "../domain/racing/quarterMile";
 import { idleRaceHandoff, beginRaceHandoff, resolveRaceHandoff, interruptRaceHandoff, isRaceHandoffOpen, type RaceHandoff, type RaceStart, type LaunchPurpose, type HandoffReason } from "../domain/burnout/raceHandoff";
 import { idleTree, startTree, stepTree, cancelTree, isTreeWaiting, TREE_MAX_FRAME_MS, type TreeState, type TreeMode, type TreeCancelReason } from "../domain/burnout/tree";
 import { idleStaging, canReady, STAGE_END_M, stagingPosition, beginStaging, configureLaunch, armStaging, releasePractice, cancelStaging, isStagingOpen, stepStaging, stagingDriverInput, type StagingState, type StageReason } from "../domain/burnout/staging";
@@ -37,6 +38,7 @@ export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   raceStarted: RaceStart;
+  raceFinished: QuarterMileFinish;
   timeDropped: Readonly<{ droppedMs: number }>;
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
@@ -103,14 +105,22 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if (ended) input.clear();
       current = Object.freeze({ ...current, ...next, burnout, staging, tree, raceHandoff, status: ended ? "paused" : current.status });
     }
-    const race = synchronizeRace(current.race, current.raceHandoff);
-    if (race !== current.race) current = Object.freeze({ ...current, race });
+    let race = synchronizeRace(current.race, current.raceHandoff);
+    if (inputFrame && previous.race.phase === "racing" && race.phase === "racing") {
+      race = advanceQuarterMile(race, previous.vehicle, current.vehicle, previous.elapsedMs, current.elapsedMs, current.tick);
+    }
+    if (current.raceHandoff.phase === "active" && (race.phase === "finished" || race.phase === "aborted")) {
+      input.clear();
+      current = Object.freeze({ ...current, race, status: "paused",
+        raceHandoff: interruptRaceHandoff(current.raceHandoff, race.phase === "finished" ? "raceFinished" : race.reason) });
+    } else if (race !== current.race) current = Object.freeze({ ...current, race });
     state = current;
     for (const listener of [...listeners]) {
       try { listener(); } catch (error) { report(error); }
     }
     bus.emit("stateChanged", Object.freeze({ previous, current, action }));
     if (previous.raceHandoff.phase!=="active" && current.raceHandoff.phase==="active") bus.emit("raceStarted",current.raceHandoff.start);
+    if (previous.race.phase !== "finished" && current.race.phase === "finished") bus.emit("raceFinished", current.race.finish);
     if (inputFrame) bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs, input: inputFrame }));
   };
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));

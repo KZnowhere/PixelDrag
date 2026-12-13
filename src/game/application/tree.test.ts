@@ -3,6 +3,8 @@ import {createGameRuntime} from "./runtime";
 import {STEP_MS} from "./clock";
 import {canReady,stagingPosition} from "../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../domain/burnout/tree";
+import {vehicleRegistry} from "../domain/vehicles/catalog";
+import {QUARTER_MILE_M} from "../domain/racing/quarterMile";
 
 // Same physical binary pedal approach as verified B06; no injection into runtime state.
 function readyGame(){
@@ -135,6 +137,52 @@ describe("B08 race handoff integration",()=>{
     expect(game.getSnapshot()).toMatchObject({status:"paused",raceHandoff:{phase:"stopped",reason:"previewStopped",start},race:{phase:"aborted",reason:"previewStopped",start}});
     game.start();game.advance(STEP_MS);
     expect(game.getSnapshot().tick).toBe(later.tick);
+  });
+  it("R02 completes a physical quarter-mile run, emits one finish and stops the catch-up batch",()=>{
+    const {game,start,started,progress}=launchRace();
+    const finished=vi.fn(); game.on("raceFinished",finished);
+    const car=vehicleRegistry.resolveConfiguration(start.configuration);
+    let shifting=false;
+    for(let i=0;i<10801 && game.getSnapshot().race.phase==="racing";i++){
+      const {gearbox,engine}=game.getSnapshot().powertrain;
+      if(shifting){
+        if(gearbox.shiftRemainingS===0){game.input.keyUp("Space");game.input.keyDown("KeyW");shifting=false;}
+      }else if(gearbox.gear<car.transmission.forwardRatios.length && engine.rpm>=car.engine.redlineRpm*.95 && gearbox.shiftRemainingS===0){
+        game.input.keyUp("KeyW");game.input.keyDown("Space");game.input.keyDown("KeyE");
+        game.advance(STEP_MS);game.input.keyUp("KeyE");shifting=true;continue;
+      }
+      // Near finish, intentionally request a multi-tick frame. The terminal crossing stops it.
+      const remaining=start.startBeamM+QUARTER_MILE_M-game.getSnapshot().vehicle.distanceM;
+      game.advance(remaining<5?STEP_MS*4:STEP_MS);
+    }
+    const end=game.getSnapshot();
+    expect(end.race.phase).toBe("finished");
+    if(end.race.phase!=="finished")throw Error("Missing quarter-mile finish");
+    expect(end.race.start).toBe(start);
+    expect(end.race.finish.distanceM).toBe(QUARTER_MILE_M);
+    expect(end.race.finish.etMs).toBeGreaterThan(0);
+    expect(end.race.finish.crossingElapsedMs-start.departureElapsedMs).toBeCloseTo(end.race.finish.etMs);
+    expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeGreaterThanOrEqual(-1e-6);
+    expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeLessThanOrEqual(STEP_MS+1e-6);
+    expect(end.vehicle.distanceM-start.startBeamM).toBeGreaterThanOrEqual(QUARTER_MILE_M-1e-9);
+    expect(end.status).toBe("paused");
+    expect(end.raceHandoff).toMatchObject({phase:"stopped",reason:"raceFinished"});
+    expect(game.getClockStatus().pendingMs).toBe(0);
+    expect(game.input.getSnapshot().held.throttle).toBe(false);
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(finished).toHaveBeenCalledExactlyOnceWith(end.race.finish);
+    expect(game.getProgress()).toEqual(progress);
+    game.advance(1000);game.start();game.pause();game.stopRacePreview();
+    expect(game.getSnapshot()).toBe(end);
+    expect(finished).toHaveBeenCalledTimes(1);
+    game.reset();expect(game.getSnapshot().race.phase).toBe("idle");
+  });
+  it("R02 aborted race emits no finish event",()=>{
+    const {game}=launchRace();
+    const finished=vi.fn();game.on("raceFinished",finished);
+    game.pause();game.advance(1000);
+    expect(game.getSnapshot().race.phase).toBe("aborted");
+    expect(finished).not.toHaveBeenCalled();
   });
   it("rejects red light without emitting raceStarted",()=>{
     const game=readyGame(),started=vi.fn();game.on("raceStarted",started);
