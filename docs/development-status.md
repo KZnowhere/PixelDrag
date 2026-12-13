@@ -78,3 +78,7 @@ Compute front and rear normal loads from acceleration and chassis geometry. The 
 ## PH06
 
 Apply atmospheric drag and signed rolling resistance to longitudinal motion. The focused Vitest run passed 1 cases in src/game/domain/physics/resistance.test.ts and strict type checking passed. Next milestone is PH07.
+
+## PH07
+
+Model damped suspension travel and independently proportioned axle brakes. The focused Vitest run passed 1 cases in src/game/domain/physics/suspension.test.ts and strict type checking passed. Next milestone is PH08.
