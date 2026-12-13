@@ -9,6 +9,14 @@ function isInteractive(target: EventTarget | null): boolean {
     Boolean(target.closest("input, select, textarea, button, a, [contenteditable]:not([contenteditable='false']), [role='textbox']"));
 }
 
+function blocksDrivingKey(event: KeyboardEvent): boolean {
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  if (target.closest("input, select, textarea, [contenteditable]:not([contenteditable='false']), [role='textbox']")) return true;
+  // Keep native button/link activation, but allow W/S/Q/E after Start clock receives focus.
+  return (event.code === "Space" || event.code === "Enter") && isInteractive(target);
+}
+
 export function DrivingControls() {
   const { input } = useGameRuntime();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
@@ -16,7 +24,7 @@ export function DrivingControls() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (document.hidden || event.defaultPrevented || event.isComposing ||
-          event.ctrlKey || event.metaKey || event.altKey || isInteractive(event.target)) return;
+          event.ctrlKey || event.metaKey || event.altKey || blocksDrivingKey(event)) return;
       if (input.keyDown(event.code, event.repeat)) event.preventDefault();
     };
     const up = (event: KeyboardEvent) => { input.keyUp(event.code); };
@@ -50,9 +58,9 @@ export function DrivingControls() {
   };
 
   return (
-    <section className="screen-panel input-panel" aria-label="Driving controls">
+    <section className="screen-panel input-panel" tabIndex={0} aria-label="Driving controls">
       <h2>Driving controls</h2>
-      <p className="muted">Hold pedals and tap gears. Keyboard works in Play outside links and form controls. Tap the preview or use Tab to reach the controls. Inputs are diagnostic only until vehicle simulation is implemented.</p>
+      <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs are diagnostic only until vehicle simulation is implemented.</p>
       <div className="driving-grid">
         {actions.map(action => (
           <button key={action} type="button" className="driving-button"
