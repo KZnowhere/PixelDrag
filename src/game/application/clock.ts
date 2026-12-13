@@ -13,13 +13,13 @@ export class FixedStepClock {
   get pendingMs(): number { return this.remainder; }
   reset(): void { this.remainder = 0; }
   discard(): number { const discarded = this.remainder; this.reset(); return discarded; }
-  advance(deltaMs: number, step: () => void) {
+  advance(deltaMs: number, step: () => void, shouldContinue: () => boolean = () => true) {
     if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError("Invalid frame delta");
     const accepted = this.catchUp === "retain" ? deltaMs : Math.min(deltaMs, MAX_FRAME_MS);
     let droppedMs = deltaMs - accepted;
     this.remainder += accepted;
     let steps = 0;
-    while (this.remainder + EPSILON >= STEP_MS && steps < MAX_STEPS) {
+    while (this.remainder + EPSILON >= STEP_MS && steps < MAX_STEPS && shouldContinue()) {
       this.remainder = Math.max(0, this.remainder - STEP_MS);
       steps++;
       step();

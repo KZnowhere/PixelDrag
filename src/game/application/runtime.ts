@@ -1,3 +1,4 @@
+import { canPrepareBurnout, idleBurnout, isBurnoutOpen, transitionBurnout, type BurnoutCommand, type BurnoutState } from "../domain/burnout/session";
 import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { dryStrip } from "../domain/physics/resistance";
@@ -14,6 +15,7 @@ export interface GameState {
   readonly tick: number;
   readonly elapsedMs: number;
   readonly vehicle: PhysicsState;
+  readonly burnout: BurnoutState;
   readonly powertrain: PowertrainState;
   readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
@@ -21,7 +23,7 @@ export interface GameState {
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -33,7 +35,7 @@ const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(veh
 
 export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
+    player: null, settings: defaultSettings, burnout: idleBurnout, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
@@ -71,7 +73,10 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     if (inputFrame) {
       const next = stepVehicle(setup, previous.vehicle, previous.powertrain,
         { ...inputFrame, automatic: false }, dryStrip, STEP_MS / 1000);
-      current = Object.freeze({ ...current, ...next });
+      const burnout = transitionBurnout(previous.burnout, "tick");
+      const ended = previous.burnout.phase === "active" && burnout.phase === "completed";
+      if (ended) input.clear();
+      current = Object.freeze({ ...current, ...next, burnout, status: ended ? "paused" : current.status });
     }
     state = current;
     for (const listener of [...listeners]) {
@@ -81,8 +86,21 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     if (inputFrame) bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs, input: inputFrame }));
   };
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
+  const burnoutCommand = (command: BurnoutCommand) => {
+    if (command === "prepare" && !canPrepareBurnout(state.status, state.burnout, state.vehicle)) return;
+    const burnout = transitionBurnout(state.burnout, command);
+    if (burnout === state.burnout) return;
+    clock.reset();
+    input.clear();
+    publish("burnoutChanged", Object.freeze({ ...state, burnout, status: burnout.phase === "active" ? "running" : "paused" }));
+  };
   return {
     input,
+    prepareBurnout: () => exclusive(() => burnoutCommand("prepare")),
+    beginBurnout: () => exclusive(() => burnoutCommand("begin")),
+    finishBurnout: () => exclusive(() => burnoutCommand("finish")),
+    skipBurnout: () => exclusive(() => burnoutCommand("skip")),
+    cancelBurnout: () => exclusive(() => burnoutCommand("cancel")),
     selectVehicle: (id: string) => exclusive(() => {
       vehicleRegistry.getVehicle(id);
       if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
@@ -123,11 +141,12 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       return () => { listeners.delete(listener); };
     },
     on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) => bus.on(type, listener),
-    start: () => exclusive(() => { if (state.status !== "running") input.clear(); dispatch("start"); }),
+    start: () => exclusive(() => { if (state.burnout.phase !== "idle") return; if (state.status !== "running") input.clear(); dispatch("start"); }),
     pause: () => exclusive(() => {
       const running = state.status === "running";
       const discardedMs = clock.discard();
-      input.clear(); dispatch("pause");
+      input.clear();
+      if (isBurnoutOpen(state.burnout)) burnoutCommand("pause"); else dispatch("pause");
       if (running || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "pause", discardedMs, tick: state.tick }));
     }),
     reset: () => exclusive(() => { clock.reset(); input.clear(); dispatch("reset"); }),
@@ -135,13 +154,17 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     discardFrameRemainder: () => exclusive(() => {
       const discardedMs = clock.discard();
       input.clear();
-      if (state.status === "running" || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
+      const wasRunning = state.status === "running";
+      if (isBurnoutOpen(state.burnout)) burnoutCommand("visibility");
+      if (wasRunning || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
     }),
     advance: (deltaMs: number) => exclusive(() => {
       if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError("Invalid frame delta");
       if (state.status !== "running") return { steps: 0, droppedMs: 0, alpha: 0, pendingSteps: clock.pendingSteps, pendingMs: clock.pendingMs };
-      const result = clock.advance(deltaMs, () => dispatch("tick"));
+      const result = clock.advance(deltaMs, () => dispatch("tick"), () => state.status === "running");
       if (result.droppedMs > 0) bus.emit("timeDropped", Object.freeze({ droppedMs: result.droppedMs }));
+      if (result.droppedMs > 0 && isBurnoutOpen(state.burnout)) burnoutCommand("timeDropped");
+      if (state.status === "paused") { clock.discard(); return Object.freeze({ ...result, alpha: 0, pendingSteps: 0, pendingMs: 0 }); }
       return result;
     }),
   };
