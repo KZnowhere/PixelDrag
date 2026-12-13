@@ -10,7 +10,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
 | P05 Racing | R01–R08 final CI passed (360 unit, 31 E2E, one expected skip) | PR #6 merged at c158b50d; CI 49092591517 |
-| P06 AI | AI01 implemented; verification pending | Draft PR #7; AI02–AI08 pending |
+| P06 AI | AI01 CI passed; AI02 implemented, verification pending | Draft PR #7; AI03–AI08 pending |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
 | P08 Customization | C01–C08 pending | — |
@@ -127,3 +127,5 @@ R07: R06 final CI 49091007045 passed (303 unit, 29 browser, one expected skip). 
 R08: R07 final CI 49091892732 passed (309 unit, 30 browser, one expected skip). Matrix and full browser regression added; see [P05 regression gate](p05-regression.md). Final verification pending. No merge or deployment.
 
 AI01: [driver architecture](ai-driver.md) with deterministic decisions, validated command boundary and isolated same-physics fixed-tick adapter. No live opponent integration yet. Final CI pending.
+
+AI02: AI01 CI 49094084492 passed (372 unit, 31 E2E, one expected skip). Seeded opponent generation, validated stock or explicit candidate configurations, independent participant factory; latest CI pending. No difficulty balancing, live match or economy changes.
