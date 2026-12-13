@@ -74,3 +74,7 @@ Limit tire contact impulse by compound, load, pressure, temperature and wear. Th
 ## PH05
 
 Compute front and rear normal loads from acceleration and chassis geometry. The focused Vitest run passed 1 cases in src/game/domain/physics/loads.test.ts and strict type checking passed. Next milestone is PH06.
+
+## PH06
+
+Apply atmospheric drag and signed rolling resistance to longitudinal motion. The focused Vitest run passed 1 cases in src/game/domain/physics/resistance.test.ts and strict type checking passed. Next milestone is PH07.
