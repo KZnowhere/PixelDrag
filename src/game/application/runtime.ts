@@ -1,6 +1,7 @@
 import type { VehicleSnapshot } from "../domain/vehicle";
 import { FixedStepClock, STEP_MS } from "./clock";
 import { EventBus } from "./events";
+import { createInputController, type InputFrame } from "./input/controller";
 
 export interface GameState {
   readonly status: "paused" | "running";
@@ -12,7 +13,7 @@ export interface GameState {
 export type GameAction = "start" | "pause" | "reset" | "tick";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
-  tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number }>;
+  tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   timeDropped: Readonly<{ droppedMs: number }>;
 }
 
@@ -38,6 +39,7 @@ export function reduceGameState(state: GameState, action: GameAction): GameState
 export function createGameRuntime(report: (error: unknown) => void = console.error) {
   const bus = new EventBus<GameEvents>(report);
   const clock = new FixedStepClock();
+  const input = createInputController();
   const listeners = new Set<() => void>();
   let state = initialGameState();
   let busy = false;
@@ -50,24 +52,26 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const previous = state;
     const current = reduceGameState(previous, action);
     if (previous === current) return;
+    const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
     state = current;
     for (const listener of [...listeners]) {
       try { listener(); } catch (error) { report(error); }
     }
     bus.emit("stateChanged", Object.freeze({ previous, current, action }));
-    if (action === "tick") bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs }));
+    if (inputFrame) bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs, input: inputFrame }));
   };
   return {
+    input,
     getSnapshot: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
     on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) => bus.on(type, listener),
-    start: () => exclusive(() => dispatch("start")),
-    pause: () => exclusive(() => dispatch("pause")),
-    reset: () => exclusive(() => { clock.reset(); dispatch("reset"); }),
-    discardFrameRemainder: () => exclusive(() => clock.reset()),
+    start: () => exclusive(() => { if (state.status !== "running") input.clear(); dispatch("start"); }),
+    pause: () => exclusive(() => { input.clear(); dispatch("pause"); }),
+    reset: () => exclusive(() => { clock.reset(); input.clear(); dispatch("reset"); }),
+    discardFrameRemainder: () => exclusive(() => { clock.reset(); input.clear(); }),
     advance: (deltaMs: number) => exclusive(() => {
       if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError("Invalid frame delta");
       if (state.status !== "running") return { steps: 0, droppedMs: 0, alpha: 0 };
