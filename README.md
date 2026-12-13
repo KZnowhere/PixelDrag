@@ -28,3 +28,5 @@ The integrated preview uses a shared 60 Hz simulation with bounded physics subst
 
 ## Browser regression (F08)
 Run `npm run build`, `npx playwright install chromium webkit`, then `npm run test:e2e`. Tests launch the production build and use isolated browser contexts, including emulated mobile devices. On Linux CI use `npx playwright install --with-deps chromium webkit`.
+
+P04 merged; P05 adds solo drag races on three distances and six fictional tracks in Draft PR #6. See [race engine](docs/drag-racing.md). No AI, payouts or persistent race history yet.
