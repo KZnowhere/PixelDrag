@@ -4,12 +4,13 @@ import {STEP_MS} from "./clock";
 import {canReady,stagingPosition} from "../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../domain/burnout/tree";
 import {vehicleRegistry} from "../domain/vehicles/catalog";
+import {resolveTrack,type TrackId} from "../domain/racing/tracks";
 import {raceDistances,type RaceDistanceId} from "../domain/racing/distances";
 
 // Same physical binary pedal approach as verified B06; no injection into runtime state.
-function readyGame(distanceId:RaceDistanceId="quarter"){
+function readyGame(distanceId:RaceDistanceId="quarter",trackId:TrackId="professional"){
   const game=createGameRuntime();
-  game.configureRaceDistance(distanceId);
+  game.configureRaceDistance(distanceId);game.configureTrack(trackId);
   const advance=()=>game.advance(STEP_MS);
   game.prepareBurnout();game.skipBurnout();game.beginStaging();
   game.input.keyDown("Space");game.input.keyDown("KeyE");advance();game.input.keyUp("KeyE");
@@ -81,8 +82,8 @@ describe("B07 actual runtime tree",()=>{
 });
 
 describe("B08 race handoff integration",()=>{
-  function launchRace(mode:TreeMode="pro",distanceId:RaceDistanceId="quarter"){
-    const game=readyGame(distanceId);
+  function launchRace(mode:TreeMode="pro",distanceId:RaceDistanceId="quarter",trackId:TrackId="professional"){
+    const game=readyGame(distanceId,trackId);
     const started=vi.fn();
     game.on("raceStarted",started);
     const progress=game.getProgress(),before=game.getSnapshot();
@@ -117,6 +118,8 @@ describe("B08 race handoff integration",()=>{
     if(launched.race.phase!=="racing")throw Error("Missing R01 state");
     expect(launched.race.start).toBe(start);
     expect(launched.race.distanceId).toBe(distanceId);
+    expect(launched.race.trackId).toBe(trackId);
+    expect(start.road).toBe(resolveTrack(trackId).road);
     expect(launched.status).toBe("running");
     expect(game.getProgress()).toEqual(progress);
     return {game,start,started,progress};
@@ -140,11 +143,12 @@ describe("B08 race handoff integration",()=>{
     game.start();game.advance(STEP_MS);
     expect(game.getSnapshot().tick).toBe(later.tick);
   });
-  it.each(Object.keys(raceDistances) as RaceDistanceId[])("R02/R03 completes a physical %s run, emits one finish and stops the catch-up batch",distanceId=>{
-    const {game,start,started,progress}=launchRace("pro",distanceId);
+  it.each([["quarter","professional"],["half","professional"],["mile","professional"],["quarter","airport"]] as const)("R02/R03/R04 completes a physical %s run on %s, emits one finish and stops the catch-up batch",(distanceId,trackId)=>{
+    const {game,start,started,progress}=launchRace("pro",distanceId,trackId);
     const distanceM=raceDistances[distanceId];
     const initial=game.getSnapshot();
     game.configureRaceDistance(distanceId==="quarter"?"mile":"quarter");
+    game.configureTrack(trackId==="professional"?"airport":"professional");
     expect(game.getSnapshot()).toBe(initial);
     const finished=vi.fn(); game.on("raceFinished",finished);
     const car=vehicleRegistry.resolveConfiguration(start.configuration);
@@ -166,6 +170,7 @@ describe("B08 race handoff integration",()=>{
     if(end.race.phase!=="finished")throw Error("Missing selected-distance finish");
     expect(end.race.start).toBe(start);
     expect(end.race.distanceId).toBe(distanceId);
+    expect(end.race.trackId).toBe(trackId);
     expect(end.race.finish.distanceM).toBe(distanceM);
     expect(end.race.finish.etMs).toBeGreaterThan(0);
     expect(end.race.finish.crossingElapsedMs-start.departureElapsedMs).toBeCloseTo(end.race.finish.etMs);
@@ -184,6 +189,7 @@ describe("B08 race handoff integration",()=>{
     expect(finished).toHaveBeenCalledTimes(1);
     game.reset();expect(game.getSnapshot().race.phase).toBe("idle");
     expect(game.getSnapshot().raceDistanceId).toBe(distanceId);
+    expect(game.getSnapshot().trackId).toBe(trackId);
   });
   it("R02 aborted race emits no finish event",()=>{
     const {game}=launchRace();

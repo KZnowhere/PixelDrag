@@ -57,3 +57,22 @@ test("R03 selects exact distances and locks selection before burnout until reset
   await selection.selectOption("quarter");
   await expect(length).toHaveText("402.336 m");
 });
+
+test("R04 track selector shows actual surface values and locks independently of distance",async({page})=>{
+  await openGame(page,"/play");
+  const panel=page.getByRole("region",{name:"Race handoff preview"});
+  const track=panel.getByLabel("Race track selection",{exact:true});
+  const distance=panel.getByLabel("Race distance selection",{exact:true});
+  await expect(track.locator("option")).toHaveCount(6);
+  await expect(track).toHaveValue("professional");
+  await track.selectOption("desert");await distance.selectOption("half");
+  await expect(panel.getByLabel("Selected track surface",{exact:true})).toHaveText("Hot asphalt");
+  await expect(panel.getByLabel("Track ambient temperature",{exact:true})).toHaveText("38 °C");
+  await expect(panel.getByLabel("Track surface temperature",{exact:true})).toHaveText("49 °C");
+  await expect(panel.getByLabel("Selected race length",{exact:true})).toHaveText("804.672 m");
+  await page.getByRole("button",{name:"Prepare burnout"}).click();
+  await expect(track).toBeDisabled();await expect(distance).toBeDisabled();
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(track).toBeEnabled();await expect(track).toHaveValue("desert");
+  await expect(distance).toHaveValue("half");
+});
