@@ -25,3 +25,15 @@ button { min-height: 44px; }
 .skip-link { position: absolute; left: 12px; top: -100px; padding: 12px; background: #fff; color: #111; z-index: 10; }
 .skip-link:focus { top: 12px; }
 @media (max-width: 560px) { .menu-grid { grid-template-columns: 1fr; } .app-header, main { padding: 16px; } .game-nav { width: 100%; } .game-nav a { padding: 8px; } }
+
+/* F04 controls: functional layout, no production graphics. */
+.input-panel { margin-top: 16px; }
+.driving-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.driving-button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 84px; gap: 6px; padding: 8px 4px; touch-action: none; user-select: none; color: #eee; background: #303741; border: 1px solid #646c79; border-radius: 6px; }
+.driving-button[aria-pressed="true"] { background: #405c48; border-color: #a7dfaa; }
+.driving-button span { font-size: .8rem; }
+.binding-grid { display: grid; gap: 10px; }
+.binding-grid label { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1fr); align-items: center; gap: 12px; }
+.binding-grid select { min-height: 44px; font: inherit; }
+select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
+@media (max-width: 560px) { .driving-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
