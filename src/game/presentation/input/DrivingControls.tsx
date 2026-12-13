@@ -29,7 +29,7 @@ export function DrivingControls({treeSelection}:{treeSelection?:{mode:TreeMode;p
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
   const hud=treeSelection?racingHud(gameState,snapshot.held):null;
-  const ready=hud?.canStartTree??false;
+  const ready=(hud?.canStartTree??false)&&!(treeSelection?.purpose==="race"&&gameState.aiMatch&&!gameState.aiMatch.ready);
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (document.hidden || event.defaultPrevented || event.isComposing ||

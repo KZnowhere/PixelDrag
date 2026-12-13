@@ -38,7 +38,7 @@ export function createAiLaunchSession(configuration:VehicleConfiguration,trackId
   const initial:AiLaunchState=Object.freeze({phase:perform?"burnout":"staging",participant:participant.initial,burnout,
     staging:perform?idleStaging:beginStaging(burnout,idleStaging,cold.distanceM,car.engine),tree:idleTree,handoff:idleRaceHandoff,
     readyTicks:0,recoveryTicks:0,reason:null});
-  const step=(s:AiLaunchState):AiLaunchState=>{
+  const step=(s:AiLaunchState,hostTick?:number):AiLaunchState=>{
     if(s.phase==="launched"||s.phase==="invalid")return s;
     let context:AiPreparationContext={phase:s.phase==="ready"?"staging":s.phase,treePhase:s.tree.phase,staging:s.staging};
     let recoveryTicks=s.recoveryTicks;
@@ -59,7 +59,7 @@ export function createAiLaunchSession(configuration:VehicleConfiguration,trackId
       }
       if(s.phase==="staging")return stagingPedals(o,offset);
       if(s.phase==="ready")return {...holdPedals,throttle:1};
-      const releaseTick=treeSchedules[mode].greenTick+plan.reactionDelayTicks;
+      const releaseTick=treeSchedules[s.tree.mode].greenTick+plan.reactionDelayTicks;
       return launchPedals(o,s.tree.elapsedTicks-releaseTick,plan);
     },context);
     if(s.phase==="burnout"){
@@ -72,7 +72,7 @@ export function createAiLaunchSession(configuration:VehicleConfiguration,trackId
     if(s.phase==="awaitingLaunch"){
       const tree=stepTree(s.tree,offset,stagingPosition(s.staging,next.vehicle.distanceM),next.powertrain.gearbox.gear===1&&next.powertrain.gearbox.shiftRemainingS===0);
       const handoff=resolveRaceHandoff(s.handoff,tree,{configuration,road,burnout:s.burnout,staging:s.staging,
-        tick:next.driver.tick,vehicle:next.vehicle,powertrain:next.powertrain});
+        tick:hostTick??next.driver.tick,vehicle:next.vehicle,powertrain:next.powertrain});
       if(handoff.phase==="active")return Object.freeze({...s,participant:next,tree,handoff,phase:"launched",staging:Object.freeze({...s.staging,phase:"handedOff",launchTicks:0})});
       if(handoff.phase==="invalid")return Object.freeze({...s,participant:next,tree,handoff,phase:"invalid",reason:handoff.reason,staging:cancelStaging(s.staging,"cancelled")});
       return Object.freeze({...s,participant:next,tree,handoff});
@@ -85,11 +85,16 @@ export function createAiLaunchSession(configuration:VehicleConfiguration,trackId
     }
     if(s.phase==="ready"){
       const readyTicks=s.readyTicks+1;
-      if(readyTicks>=90&&canReady(staging,next.vehicle,next.powertrain))
+      if(hostTick===undefined&&readyTicks>=90&&canReady(staging,next.vehicle,next.powertrain))
         return Object.freeze({...s,participant:next,staging,readyTicks,phase:"awaitingLaunch",tree:startTree(mode),handoff:beginRaceHandoff(s.handoff)});
       return Object.freeze({...s,participant:next,staging,readyTicks});
     }
     return Object.freeze({...s,participant:next,staging});
   };
-  return Object.freeze({initial,plan,step});
+  const ready=(s:AiLaunchState)=>s.phase==="ready"&&s.readyTicks>=90&&canReady(s.staging,s.participant.vehicle,s.participant.powertrain);
+  const begin=(s:AiLaunchState,treeMode:TreeMode):AiLaunchState=>{
+    if(!ready(s))throw new Error("AI not staged");
+    return Object.freeze({...s,phase:"awaitingLaunch",tree:startTree(treeMode),handoff:beginRaceHandoff(s.handoff)});
+  };
+  return Object.freeze({initial,plan,step,ready,begin});
 }
