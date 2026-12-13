@@ -1,0 +1,22 @@
+# PixelDrag visual and interaction overhaul
+
+## A01 baseline audit
+
+Base 9dc1495 includes merged PRs #1–#8. Earlier local staging experiments are preserved on feat/burnout-launch. This work stays on feat/pixel-art-graphics-overhaul because the repository triggers preview deployments on pushes. PR #8 still reports the Vercel integration. Local verification uses Node 22 and Chromium 156.
+
+Before edits the production build, lint, type checking, 558 Vitest cases and all 33 Chromium desktop/mobile cases passed. On the local 390 × 844 viewport a scripted requestAnimationFrame sampler measured 53 callbacks per second and 17.5 ms median to the first frame showing pressed state over 80 keyboard presses. This measures browser feedback scheduling, not hardware latency.
+
+| Original screen | Height at 390 × 844 | Finding |
+| --- | ---: | --- |
+| Menu | 1752 | Global profile form, header and duplicated profile actions push links offscreen |
+| Profile | 1206 | Identity and stats compete with global creation form |
+| Settings | 3247 | Display, audio, input and recovery stacked |
+| Garage | 1580 | Stock spec list, no vehicle art |
+| Shop | 940 | Unavailable placeholder |
+| Play | 7537 | Phaser rectangles, repeated instrumentation, configuration, burnout, staging and results on one page |
+
+The underlying fixed-step physics, both lanes, six roads, all three distances, seven AI difficulties, profile migration and wallet are functional. Stock-only Play, inventory schema without a shop, and the absence of settled race rewards are gaps in the starting checkout. Input already uses independent pointer sources. Interactive focus clears the whole input map, which can interrupt held controls. Scene transitions and overlays must clear transient inputs deliberately.
+
+## Art direction
+
+Draw original side-view sprites on a virtual pixel grid. Midnight navy metal, ice white type, cyan active surfaces, violet shadows, coral rear lights and amber markers are shared across the game. Reuse the selected vehicle in the waterfront, workshop and race. Keep the lanes independent of the camera. Pixel assets are generated or bundled locally. Fonts are distributed with their licenses under public/fonts.
