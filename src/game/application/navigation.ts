@@ -4,6 +4,7 @@ export const destinations = [
   { id: "play", href: "/play", label: "Play", description: "Open the functional track preview." },
   { id: "garage", href: "/garage", label: "Garage", description: "View the prototype vehicle." },
   { id: "shop", href: "/shop", label: "Shop", description: "Open the future parts and vehicle shop." },
+  { id: "profile", href: "/profile", label: "Profile", description: "Create or view your local player profile." },
   { id: "settings", href: "/settings", label: "Settings", description: "Open the future settings screen." },
 ] as const;
 export type Destination = typeof destinations[number];

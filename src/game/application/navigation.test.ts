@@ -5,9 +5,9 @@ import { STEP_MS } from "./clock";
 
 describe("navigation", () => {
   it("defines distinct stable screen IDs and URLs", () => {
-    expect(new Set(destinations.map(x => x.id)).size).toBe(5);
-    expect(new Set(destinations.map(x => x.href)).size).toBe(5);
-    expect(destinations.map(x => x.id)).toEqual(["home", "play", "garage", "shop", "settings"]);
+    expect(new Set(destinations.map(x => x.id)).size).toBe(6);
+    expect(new Set(destinations.map(x => x.href)).size).toBe(6);
+    expect(destinations.map(x => x.id)).toEqual(["home", "play", "garage", "shop", "profile", "settings"]);
   });
   it.each(destinations)("resolves $href", destination => {
     expect(resolveScreen(destination.href)).toBe(destination);

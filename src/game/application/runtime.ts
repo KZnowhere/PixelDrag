@@ -1,4 +1,5 @@
 import type { VehicleSnapshot } from "../domain/vehicle";
+import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
 import { FixedStepClock, STEP_MS } from "./clock";
 import { EventBus } from "./events";
 import { createInputController, type InputFrame } from "./input/controller";
@@ -8,9 +9,11 @@ export interface GameState {
   readonly tick: number;
   readonly elapsedMs: number;
   readonly vehicle: Readonly<VehicleSnapshot>;
+  readonly player: PlayerProfile | null;
 }
 
-export type GameAction = "start" | "pause" | "reset" | "tick";
+export type SimulationAction = "start" | "pause" | "reset" | "tick";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -19,14 +22,14 @@ export interface GameEvents {
 
 export function initialGameState(): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
+    player: null, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
 }
 
-export function reduceGameState(state: GameState, action: GameAction): GameState {
+export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start": return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause": return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
-    case "reset": return initialGameState();
+    case "reset": return Object.freeze({ ...initialGameState(), player: state.player });
     case "tick": {
       if (state.status !== "running") return state;
       const tick = state.tick + 1;
@@ -48,9 +51,8 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     busy = true;
     try { return fn(); } finally { busy = false; }
   };
-  const dispatch = (action: GameAction) => {
+  const publish = (action: GameAction, current: GameState) => {
     const previous = state;
-    const current = reduceGameState(previous, action);
     if (previous === current) return;
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
     state = current;
@@ -60,8 +62,21 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     bus.emit("stateChanged", Object.freeze({ previous, current, action }));
     if (inputFrame) bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs, input: inputFrame }));
   };
+  const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
   return {
     input,
+    createPlayer: (id: string, name: string) => exclusive(() => {
+      if (state.player) throw new Error("A player profile already exists in this session");
+      const player = createPlayerProfile(id, name);
+      publish("profileCreated", Object.freeze({ ...state, player }));
+      return player;
+    }),
+    renamePlayer: (name: string) => exclusive(() => {
+      if (!state.player) throw new Error("Create a player profile first");
+      const player = renamePlayer(state.player, name);
+      if (player !== state.player) publish("profileRenamed", Object.freeze({ ...state, player }));
+      return player;
+    }),
     getSnapshot: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
