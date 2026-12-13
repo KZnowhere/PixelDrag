@@ -1,0 +1,43 @@
+import {test,expect} from "@playwright/test";
+import {openGame,createProfile,nav,waitSaved} from "./helpers";
+test("F11 local profiles persist independently and legacy save is not migrated",async({page})=>{
+  await openGame(page);await createProfile(page,"Legacy Racer");
+  await page.getByRole("button",{name:"Open multiple profiles",exact:true}).click();
+  const workspace=page.getByRole("region",{name:"Local profiles",exact:true});
+  await expect(workspace).toBeVisible();
+  const create=async(name:string)=>{
+    await workspace.getByLabel("New profile name").fill(name);
+    await workspace.getByRole("button",{name:"Create local profile",exact:true}).click();
+    await expect(workspace.getByRole("button",{name:new RegExp("Play as "+name+".*active")})).toBeDisabled();
+  };
+  await create("Alpha");await nav(page,"/profile");
+  await expect(page.getByLabel("Player name",{exact:true})).toHaveValue("Alpha");
+  await create("Beta");await expect(page.getByLabel("Player name",{exact:true})).toHaveValue("Beta");
+  await workspace.getByRole("button",{name:/Play as Alpha/}).click();
+  await expect(page.getByLabel("Player name",{exact:true})).toHaveValue("Alpha");
+  await page.reload();
+  await expect(workspace.getByRole("button",{name:/Play as Beta/})).toBeVisible();
+  await workspace.getByRole("button",{name:/Play as Beta/}).click();
+  await expect(page.getByLabel("Player name",{exact:true})).toHaveValue("Beta");
+  await workspace.getByRole("button",{name:"Return to legacy save",exact:true}).click();
+  await expect(page.getByLabel("Player name",{exact:true})).toHaveValue("Legacy Racer");await waitSaved(page);
+});
+test("F11 real browser tabs reject stale writes without overwriting a newer profile",async({page,context})=>{
+  await openGame(page);await page.getByRole("button",{name:"Open multiple profiles"}).click();
+  const local=page.getByRole("region",{name:"Local profiles",exact:true});
+  await local.getByLabel("New profile name").fill("First");
+  await local.getByRole("button",{name:"Create local profile"}).click();
+  await expect(local.getByRole("button",{name:/Play as First.*active/})).toBeDisabled();
+  const other=await context.newPage();await openGame(other);
+  await other.getByRole("button",{name:"Open multiple profiles"}).click();
+  const second=other.getByRole("region",{name:"Local profiles",exact:true});
+  await expect(second.getByRole("button",{name:/Play as First/})).toBeVisible();
+  await local.getByLabel("New profile name").fill("Winner");
+  await local.getByRole("button",{name:"Create local profile"}).click();
+  await expect(local.getByRole("button",{name:/Play as Winner.*active/})).toBeDisabled();
+  await second.getByLabel("New profile name").fill("Stale");
+  await second.getByRole("button",{name:"Create local profile"}).click();
+  await expect(second.getByText(/Save changed in another tab/).first()).toBeVisible();
+  const names=await page.evaluate(()=>JSON.parse(localStorage.getItem("pixeldrag-profiles-v1")!).profiles.map((p:{current:{progress:{player:{name:string}}}})=>p.current.progress.player.name));
+  expect(names).toEqual(["First","Winner"]);
+});

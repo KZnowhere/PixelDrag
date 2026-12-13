@@ -18,7 +18,7 @@ export interface ProfileSessionState {
  * outgoing identity is flushed before switching. The repo owns persisted data. */
 export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,now:()=>Date=()=>new Date()){
   let snapshot=emptyProfiles,activeId:string|null=null,baseline="",known=false,conflict=false,applying=false;
-  let initializing:Promise<void>|undefined,queue=Promise.resolve(),busy=false;
+  let initializing:Promise<void>|undefined,queue=Promise.resolve(),busy=false,connected=false;
   let status=initialSaveStatus;
   let view:ProfileSessionState=Object.freeze({snapshot,activeId,busy:true,error:null});
   const listeners=new Set<()=>void>();
@@ -55,7 +55,7 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
   const run=(phase:"saving"|"restoring",op:()=>Promise<void>)=>{
     const result=queue.then(async()=>{
       await initialize();busy=true;update(phase);
-      try{requireReady();await op();busy=false;update("ready");}
+      try{requireReady();await op();busy=false;update("ready");if(dirty()&&connected)void save().catch(()=>{});}
       catch(e){if(e instanceof SaveConflictError)conflict=true;busy=false;update("error",e instanceof Error?e.message:String(e));throw e;}
     });
     queue=result.catch(()=>{});
@@ -66,13 +66,18 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     if(id===activeId)return;
     if(!snapshot.profiles.some(p=>p.id===id))throw new Error("Profile not found");
     await flush();
+    if(dirty())throw new Error("Outgoing profile changed during save; retry switching");
+    if((await repo.read()).revision!==snapshot.revision)throw new SaveConflictError();
+    if(dirty())throw new Error("Outgoing profile changed during switch; retry");
     apply(snapshot.profiles.find(p=>p.id===id)!.current);
   });
   const create=(id:string,name:string)=>run("restoring",async()=>{
     const player=createPlayerProfile(id,name);
     await flush();
+    if(dirty())throw new Error("Outgoing profile changed during save; retry creating");
     const doc=makeSave({player,bindings:defaultBindings,settings:defaultSettings},now());
     snapshot=await repo.create(snapshot.revision,doc);
+    if(dirty())throw new Error("New profile saved; outgoing profile changed. Save and select the new profile.");
     apply(doc);
   });
   const restore=(value:unknown)=>{
@@ -93,12 +98,13 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     exportCurrent:()=>makeSave(runtime.getProgress(),now()),
     getSnapshot:()=>status,getProfileSnapshot:()=>view,subscribe,
     connect:()=>{
+      connected=true;
       let bindings=runtime.input.getSnapshot().bindings;
       const a=runtime.on("stateChanged",({previous,current})=>{
         if(previous.player!==current.player||previous.settings!==current.settings)changed();
       });
       const b=runtime.input.subscribe(()=>{const next=runtime.input.getSnapshot().bindings;if(next!==bindings){bindings=next;changed();}});
-      return()=>{a();b();};
+      return()=>{connected=false;a();b();};
     }};
 }
 export type ProfileSession=ReturnType<typeof createProfileSession>;

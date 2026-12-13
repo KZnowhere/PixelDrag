@@ -11,7 +11,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
 | P05 Racing | R01–R08 final CI passed (360 unit, 31 E2E, one expected skip) | PR #6 merged at c158b50d; CI 49092591517 |
 | P06 AI | AI01–AI06 CI passed; AI07–AI08 implemented, verification pending | Draft PR #7; P06 final release gate pending |
-| P06.1 Profile and transactions | F09 implemented; CI pending | Draft PR #8; F10–F14/E01–E02 pending; retain legacy saves |
+| P06.1 Profile and transactions | F09 passed; F10–F11 implemented; CI pending | Draft PR #8; F12–F14/E01–E02 pending; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
 | P08 Customization | C01–C08 pending | — |
 | P09 Tuning | Engine/ECU foundation exists | T01–T08 pending |
