@@ -1,3 +1,4 @@
+import {validateBalance} from "../../domain/economy/wallet";
 import {parseProgression} from "../../domain/progression";
 import { createPlayerProfile, type PlayerProfile } from "../../domain/player";
 import { actions, validateBindings, type KeyBindings } from "../input/bindings";
@@ -44,7 +45,7 @@ function parsePlayer(value: unknown): PlayerProfile | null {
   if (wins > racesCompleted || losses > racesCompleted - wins) throw new Error("Invalid race totals");
   const bestQuarterMileMs = s.bestQuarterMileMs === null ? null : nonnegative(s.bestQuarterMileMs);
   if (bestQuarterMileMs !== null && (bestQuarterMileMs === 0 || racesCompleted === 0)) throw new Error("Invalid race record");
-  return Object.freeze({ ...identity, level: integer(p.level, 1), xp: integer(p.xp), credits: integer(p.credits),
+  return Object.freeze({ ...identity, level: integer(p.level, 1), xp: integer(p.xp), credits: validateBalance(p.credits),
     progression: parseProgression(p.progression),
     stats: Object.freeze({ racesCompleted, wins, losses, bestQuarterMileMs, totalDistanceM: nonnegative(s.totalDistanceM) }) });
 }

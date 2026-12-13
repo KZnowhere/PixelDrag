@@ -1,7 +1,8 @@
 import {emptyProgression,type PlayerProgression} from "./progression";
 
 /** Local player identity and progression data; no browser or rendering dependencies. */
-export const STARTING_CREDITS = 10_000;
+import { STARTING_CREDITS } from "./economy/wallet";
+export { STARTING_CREDITS } from "./economy/wallet";
 export const MIN_NAME_LENGTH = 2;
 export const MAX_NAME_LENGTH = 24;
 

@@ -19,3 +19,6 @@ F11 CI 49099944937 passed (510 unit, 34 E2E, one expected skip). Explicit worksp
 
 ## F13 — Player progression schema
 Add versioned progression payload to existing player data, preserving v2 save compatibility and old balances/stats. Missing legacy fields default to empty inventory, null avatar/dates/active vehicle and zero reputation; no fabricated ownership or achievements. Owned vehicle configurations resolve existing fitment; active vehicle, builds and presets reference owned IDs; historical race records retain historical vehicle IDs. Parts and tuning values are structural placeholders until P08/P09 registries. Bounded collections, unique IDs, finite numbers and immutable parsed data. No automatic rewards, purchase or transaction handling. CI pending.
+
+## E01 — Economy Service
+F13 CI 49102239346 passed (528 unit, 34 E2E, one expected skip). Integer in-game credits only. New profiles receive 15,000; save parsing preserves every valid legacy balance. Shared wallet functions validate amount/balance, affordability, credit/debit, exact spending, insufficient funds and safe integer overflow; return immutable before/after receipt. Pure calculation only, no live balance mutation, payout, purchase or transaction persistence until E02. CI pending.
