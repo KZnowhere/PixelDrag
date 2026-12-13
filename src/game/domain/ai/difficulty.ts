@@ -49,7 +49,7 @@ export function difficultyPlan(level:DifficultyLevel,seed:number,redlineRpm:numb
 export function difficultyConstraints(level:DifficultyLevel,c:OpponentConstraints={}):OpponentConstraints{
   const p=resolveDifficulty(level);
   // Preserve invalid supplied IDs for the authoritative validator; do not silently sanitize.
-  if(c.vehicleIds?.some(id=>!high.includes(id)))throw new RangeError("Invalid opponent vehicle IDs");
+  if(c.vehicleIds!==undefined&&(!Array.isArray(c.vehicleIds)||!Array.from(c.vehicleIds).every(id=>high.includes(id))))throw new RangeError("Invalid opponent vehicle IDs");
   if(c.maxConversionCost!==undefined&&(!Number.isSafeInteger(c.maxConversionCost)||c.maxConversionCost<0))throw new RangeError("Invalid opponent conversion limit");
   return Object.freeze({...c,vehicleIds:Object.freeze(p.vehicleIds.filter(id=>c.vehicleIds===undefined||c.vehicleIds.includes(id))),
     maxConversionCost:Math.min(p.conversionBudget,c.maxConversionCost??Infinity)});
