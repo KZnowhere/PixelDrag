@@ -307,6 +307,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
         return Object.freeze({steps:0,droppedMs:0,alpha:0,pendingSteps:0,pendingMs:0});
       }
       const result = clock.advance(deltaMs, () => dispatch("tick"), () => state.status === "running");
+      if(state.aiMatch?.phase==="running"&&result.pendingSteps>0)interruptMatch("frameDelay");
       if (result.droppedMs > 0) bus.emit("timeDropped", Object.freeze({ droppedMs: result.droppedMs }));
       if(result.droppedMs>0&&state.aiMatch?.phase==="running")interruptMatch("timeDropped");
       if (result.droppedMs > 0 && isBurnoutOpen(state.burnout)) burnoutCommand("timeDropped");
