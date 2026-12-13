@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { createGameRuntime } from "./runtime";
 import { STEP_MS } from "./clock";
+import { vehicleRegistry } from "../domain/vehicles/catalog";
+import { stockPhysics, stepVehicle } from "../domain/physics/vehicle";
+import { dryStrip } from "../domain/physics/resistance";
+import { burnoutDriverInput } from "../domain/burnout/drivePolicy";
 import { BURNOUT_MAX_TICKS } from "../domain/burnout/session";
 const start = () => { const game = createGameRuntime(); game.prepareBurnout(); game.beginBurnout(); return game; };
 describe("B01 runtime integration", () => {
@@ -71,5 +75,38 @@ describe("B01 runtime integration", () => {
     game.prepareBurnout();game.restoreProgress(progress);
     expect(game.getSnapshot().burnout.phase).toBe("idle");
     expect(game.getProgress()).toEqual(progress);
+  });
+});
+
+describe("B02–B04 runtime routing", () => {
+  it.each(["prototype-fwd","prototype-rwd","prototype-awd-diesel"])("uses the correct active brake route for %s and preserves actual physics on completion", id => {
+    const game=createGameRuntime();
+    game.selectVehicle(id);game.prepareBurnout();game.beginBurnout();
+    game.input.keyDown("Space");game.input.keyDown("KeyE");game.advance(STEP_MS);
+    game.input.keyUp("KeyE");
+    for(let i=0;i<60;i++)game.advance(STEP_MS);
+    game.input.keyUp("Space");game.input.keyDown("KeyS");game.input.keyDown("KeyW");
+    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
+    const before=game.getSnapshot();
+    const expected=stepVehicle(stockPhysics(car),before.vehicle,before.powertrain,burnoutDriverInput(car.drive,{throttle:1,brake:1,clutch:0,shifts:[],automatic:false}),dryStrip,STEP_MS/1000);
+    game.advance(STEP_MS);
+    expect(game.getSnapshot().vehicle).toEqual(expected.vehicle);
+    expect(game.getSnapshot().powertrain).toEqual(expected.powertrain);
+    const terminal=game.getSnapshot();game.finishBurnout();
+    expect(game.getSnapshot().vehicle).toBe(terminal.vehicle);
+    expect(game.getSnapshot().powertrain).toBe(terminal.powertrain);
+    expect(game.input.getSnapshot().held.brake).toBe(false);
+  });
+  it("keeps ordinary free-driving brake distribution unchanged",()=>{
+    const game=createGameRuntime();game.start();
+    game.input.keyDown("Space");game.input.keyDown("KeyE");game.advance(STEP_MS);game.input.keyUp("KeyE");
+    for(let i=0;i<60;i++)game.advance(STEP_MS);
+    game.input.keyUp("Space");game.input.keyDown("KeyW");game.input.keyDown("KeyS");
+    const before=game.getSnapshot();
+    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(before.selectedVehicleId));
+    const expected=stepVehicle(stockPhysics(car),before.vehicle,before.powertrain,{throttle:1,brake:1,clutch:0,shifts:[],automatic:false},dryStrip,STEP_MS/1000);
+    game.advance(STEP_MS);
+    expect(game.getSnapshot().vehicle).toEqual(expected.vehicle);
+    expect(game.getSnapshot().powertrain).toEqual(expected.powertrain);
   });
 });

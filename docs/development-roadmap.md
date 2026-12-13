@@ -53,7 +53,7 @@ Added reconciliation phase; I01–I05 implemented, final CI 49082130013 passed; 
 
 ## P04 — Burnout and Launch
 
-PR #5 B01 implemented; verification pending. B02–B08 remain pending. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
+PR #5 B01 verified; B02–B04 implemented, verification pending. B05–B08 remain pending. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
 
 - B01 — Burnout State Machine
 - B02 — FWD Burnout

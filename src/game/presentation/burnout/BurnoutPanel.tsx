@@ -1,18 +1,25 @@
 "use client";
 import { BURNOUT_MAX_TICKS, canPrepareBurnout } from "../../domain/burnout/session";
+import { burnoutBrakeAxles } from "../../domain/burnout/drivePolicy";
+import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { STEP_MS } from "../../application/clock";
 import { useGameRuntime, useGameState } from "../GameProvider";
 
 export function BurnoutPanel() {
   const runtime = useGameRuntime();
   const state = useGameState();
-  const { burnout, vehicle } = state;
+  const { burnout, vehicle, powertrain } = state;
+  const drive = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)).drive;
+  const axles = burnoutBrakeAxles(drive);
   return (
     <section className="screen-panel" aria-label="Burnout preparation">
       <h2>Burnout preparation</h2>
       <p>State: <output aria-label="Burnout phase">{burnout.phase}</output>{burnout.reason && " (" + burnout.reason + ")"}</p>
       <p>Duration: <output aria-label="Burnout duration">{(burnout.elapsedTicks * STEP_MS / 1000).toFixed(2)}</output> / {BURNOUT_MAX_TICKS * STEP_MS / 1000} s</p>
       <p>Front tire <output aria-label="Front tire temperature">{vehicle.front.temperatureC.toFixed(1)}</output> °C · Rear tire <output aria-label="Rear tire temperature">{vehicle.rear.temperatureC.toFixed(1)}</output> °C</p>
+      <p>Drivetrain: <output aria-label="Burnout drivetrain">{drive.layout}</output> · Preparation brake: <output aria-label="Burnout brake axles">{axles}</output></p>
+      <p>Front torque <output aria-label="Burnout front torque">{powertrain.frontNm.toFixed(1)}</output> N·m · Rear torque <output aria-label="Burnout rear torque">{powertrain.rearNm.toFixed(1)}</output> N·m</p>
+      <p>Front slip <output aria-label="Front tire slip">{(vehicle.front.slip * 100).toFixed(1)}</output>% · Rear slip <output aria-label="Rear tire slip">{(vehicle.rear.slip * 100).toFixed(1)}</output>%</p>
       <div className="save-actions">
         <button type="button" disabled={!canPrepareBurnout(state.status, burnout, vehicle)} onClick={runtime.prepareBurnout}>Prepare burnout</button>
         <button type="button" disabled={burnout.phase !== "ready"} onClick={runtime.beginBurnout}>Start burnout</button>
@@ -20,7 +27,7 @@ export function BurnoutPanel() {
         <button type="button" disabled={burnout.phase !== "ready"} onClick={runtime.skipBurnout}>Skip burnout</button>
         <button type="button" disabled={burnout.phase !== "ready" && burnout.phase !== "active"} onClick={runtime.cancelBurnout}>Cancel burnout</button>
       </div>
-      <p className="muted">B01 lifecycle preview. Prepare at rest with the clock paused, then use the existing driving controls. No axle holding assist yet; the car may move. Finish or skip freezes the current vehicle state. Reset clock clears the session; staging is not yet available.</p>
+      <p className="muted">Prepare at rest with the clock paused. While active, Brake uses the indicated axle(s); throttle, clutch and shifts still use the normal physics. FWD uses rear holding, RWD uses front holding, AWD retains normal brake distribution. Holding is not guaranteed; the car may move. AWD rear-only conversion is unavailable without compatible hardware. Finish or skip freezes the current state; reset clears it. Staging is not yet available.</p>
     </section>
   );
 }
