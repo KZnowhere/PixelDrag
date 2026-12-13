@@ -66,7 +66,7 @@ PR #5 B01–B08 CI passed and merged at 764ab63d. Reuse P03 tire/thermal state a
 
 ## P05 — Drag Racing Engine
 
-R01–R07 CI passed; R08 regression added, verification pending in Draft PR #6. final release gate pending for sequential implementation. See [race development](drag-racing.md). Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
+R01–R08 final CI 49092591517 passed (360 unit, 31 E2E, one expected skip); PR #6 merged at c158b50d. See [race development](drag-racing.md). Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
 
 - R01 — Race Lifecycle
 - R02 — Quarter-Mile Racing
@@ -79,7 +79,7 @@ R01–R07 CI passed; R08 regression added, verification pending in Draft PR #6. 
 
 ## P06 — AI Opponents
 
-Pending. AI uses same physics and rules as player.
+AI01 driver architecture implemented; final CI pending in Draft PR #7. AI02–AI08 pending. AI uses same physics and rules as player. See [AI architecture](ai-driver.md).
 
 - AI01 — AI Driver Architecture
 - AI02 — Opponent Vehicle Generation
