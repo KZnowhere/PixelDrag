@@ -1,5 +1,7 @@
 "use client";
 import { BURNOUT_MAX_TICKS, canPrepareBurnout } from "../../domain/burnout/session";
+import { tirePreparation } from "../../domain/burnout/tirePreparation";
+import { stockPhysics } from "../../domain/physics/vehicle";
 import { burnoutBrakeAxles } from "../../domain/burnout/drivePolicy";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { STEP_MS } from "../../application/clock";
@@ -9,7 +11,8 @@ export function BurnoutPanel() {
   const runtime = useGameRuntime();
   const state = useGameState();
   const { burnout, vehicle, powertrain } = state;
-  const drive = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)).drive;
+  const setup = stockPhysics(vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)));
+  const drive = setup.powertrain.drive;
   const axles = burnoutBrakeAxles(drive);
   return (
     <section className="screen-panel" aria-label="Burnout preparation">
@@ -20,6 +23,14 @@ export function BurnoutPanel() {
       <p>Drivetrain: <output aria-label="Burnout drivetrain">{drive.layout}</output> · Preparation brake: <output aria-label="Burnout brake axles">{axles}</output></p>
       <p>Front torque <output aria-label="Burnout front torque">{powertrain.frontNm.toFixed(1)}</output> N·m · Rear torque <output aria-label="Burnout rear torque">{powertrain.rearNm.toFixed(1)}</output> N·m</p>
       <p>Front slip <output aria-label="Front tire slip">{(vehicle.front.slip * 100).toFixed(1)}</output>% · Rear slip <output aria-label="Rear tire slip">{(vehicle.rear.slip * 100).toFixed(1)}</output>%</p>
+      {(["front", "rear"] as const).map(axle => {
+        const prep = tirePreparation(axle === "front" ? setup.frontTire : setup.rearTire, vehicle[axle]);
+        return <div key={axle}>
+          <p>{axle} · {prep.compound} · <output aria-label={axle + " tire readiness"}>{prep.status}</output>
+            {" · Target "}{prep.optimumC} °C · Wear {(vehicle[axle].wear * 100).toFixed(3)}%</p>
+          <p>Preparation grip {(prep.preparationGrip * 100).toFixed(1)}% · Smoke feedback <output aria-label={axle + " smoke intensity"}>{(burnout.phase === "active" ? prep.smokeIntensity * 100 : 0).toFixed(0)}</output>%</p>
+        </div>;
+      })}
       <div className="save-actions">
         <button type="button" disabled={!canPrepareBurnout(state.status, burnout, vehicle)} onClick={runtime.prepareBurnout}>Prepare burnout</button>
         <button type="button" disabled={burnout.phase !== "ready"} onClick={runtime.beginBurnout}>Start burnout</button>
