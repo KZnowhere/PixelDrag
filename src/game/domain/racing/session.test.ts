@@ -51,7 +51,7 @@ describe("R01 race lifecycle", () => {
   });
   it.each(["pause", "visibility", "frameDelay", "cancelled"] as const)("invalidates prelaunch on %s", reason => {
     const invalid = synchronizeRace(ready, interruptRaceHandoff(waiting, reason));
-    expect(invalid).toEqual({ phase: "invalid", reason, reactionMs: null });
+    expect(invalid).toEqual({ phase: "invalid", trackId: "professional", distanceId: "quarter", reason, reactionMs: null });
   });
   it("aborts a launched run while retaining its exact immutable start", () => {
     const active = launch(60);

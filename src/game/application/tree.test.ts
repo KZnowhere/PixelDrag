@@ -199,7 +199,7 @@ describe("B08 race handoff integration",()=>{
     for(let i=0;i<120&&game.getSnapshot().tree.phase==="countdown";i++)game.advance(STEP_MS);
     const state=game.getSnapshot();
     expect(state.raceHandoff).toMatchObject({phase:"invalid",reason:"falseStart",reactionMs:state.tree.reactionMs});
-    expect(state.race).toEqual({phase:"invalid",reason:"falseStart",reactionMs:state.tree.reactionMs});
+    expect(state.race).toEqual({phase:"invalid",trackId:"professional",distanceId:"quarter",reason:"falseStart",reactionMs:state.tree.reactionMs});
     expect(state.tree.reactionMs).toBeLessThan(0);
     expect(started).not.toHaveBeenCalled();
     expect(state.status).toBe("paused");

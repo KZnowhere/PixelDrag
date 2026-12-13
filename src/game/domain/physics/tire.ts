@@ -37,7 +37,7 @@ export function gripCoefficient(tire: Tire, state: AxleState, loadN: number) {
 
 /** Contact impulse required to match tread and road speeds, bounded by axle grip. */
 export function contactPatch(state: AxleState, tire: Tire, speedMps: number, massKg: number, inertiaKgM2: number,
-    driveNm: number, brakeNm: number, gripN: number, ambientC: number, dt: number) {
+    driveNm: number, brakeNm: number, gripN: number, ambientC: number, dt: number, surfaceC = ambientC) {
   const radius = radiusM(tire);
   const free = advanceWheel(state.omega, driveNm, 0, brakeNm, inertiaKgM2, dt);
   const locked = brakeNm > 0 && free === 0;
@@ -47,7 +47,10 @@ export function contactPatch(state: AxleState, tire: Tire, speedMps: number, mas
   const omega = advanceWheel(state.omega, driveNm, forceN * radius, brakeNm, inertiaKgM2, dt);
   const slip = longitudinalSlip(omega, radius, speedMps + forceN * dt / massKg);
   const slipPowerW = Math.abs((omega * radius - speedMps - forceN * dt / massKg) * forceN);
-  const temperatureC = state.temperatureC + dt * (slipPowerW / 18000 - (state.temperatureC - ambientC) * (.012 + .0006 * Math.abs(speedMps)));
+  // Prototype blended thermal sink: ambient air dominates, contact surface contributes 20%.
+  // Equal surface/ambient retains the original model and does not change slip work or wear.
+  const thermalSinkC = ambientC + .2 * (surfaceC - ambientC);
+  const temperatureC = state.temperatureC + dt * (slipPowerW / 18000 - (state.temperatureC - thermalSinkC) * (.012 + .0006 * Math.abs(speedMps)));
   const wear = clamp(state.wear + dt * slipPowerW * compounds[tire.compound].wearRate / 2.5e8, 0, 1);
   return { forceN, axle: { omega, slip, temperatureC, wear, slipPowerW } };
 }

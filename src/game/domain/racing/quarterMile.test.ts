@@ -14,7 +14,7 @@ const start:RaceStart=Object.freeze({configuration,road:dryStrip,burnout:transit
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,snapshotTick:73,snapshotElapsedMs:73*1000/60,
   startBeamM:5,distanceAfterBeamM:.5,vehicle:{...parkedVehicle(20),distanceM:5.5},
   powertrain:parkedPowertrain(vehicleRegistry.resolveConfiguration(configuration))});
-const race:RaceState=Object.freeze({phase:"racing",distanceId:"quarter",start});
+const race:RaceState=Object.freeze({phase:"racing",distanceId:"quarter",trackId:"professional",start});
 const beam=start.startBeamM+QUARTER_MILE_M;
 const motion=(distanceM:number)=>({distanceM,speedMps:40,accelerationMps2:0});
 
