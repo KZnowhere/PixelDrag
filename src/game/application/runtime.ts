@@ -1,3 +1,4 @@
+import { beginTelemetry, advanceTelemetry, closeTelemetry, type RaceTelemetry } from "../domain/racing/telemetry";
 import type { TimedRaceFinish } from "../domain/racing/timing";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
 import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
@@ -27,6 +28,7 @@ export interface GameState {
   readonly tree: TreeState;
   readonly raceHandoff: RaceHandoff;
   readonly race: RaceState;
+  readonly raceTelemetry: RaceTelemetry | null;
   readonly raceDistanceId: RaceDistanceId;
   readonly trackId: TrackId;
   readonly powertrain: PowertrainState;
@@ -56,7 +58,7 @@ const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(veh
 export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID, raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE, trackId: TrackId = DEFAULT_TRACK_ID): GameState {
   const road = resolveTrack(trackId).road;
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, burnout: idleBurnout, staging: idleStaging, tree: idleTree, raceHandoff: idleRaceHandoff, race: idleRace, raceDistanceId, trackId, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId), road.ambientC), vehicle: parkedVehicle(road.ambientC) });
+    player: null, settings: defaultSettings, burnout: idleBurnout, staging: idleStaging, tree: idleTree, raceHandoff: idleRaceHandoff, race: idleRace, raceTelemetry: null, raceDistanceId, trackId, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId), road.ambientC), vehicle: parkedVehicle(road.ambientC) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
@@ -119,6 +121,15 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     if (inputFrame && previous.race.phase === "racing" && race.phase === "racing") {
       race = advanceRaceDistance(race, previous.vehicle, current.vehicle, previous.elapsedMs, current.elapsedMs, current.tick);
     }
+    let telemetry=current.raceTelemetry;
+    if (race.phase==="racing" && previous.race.phase==="awaitingLaunch" && inputFrame) {
+      telemetry=beginTelemetry(race.start,inputFrame,setup.powertrain.drive.frontFraction);
+    } else if (telemetry && previous.race.phase==="racing") {
+      if (inputFrame && "timing" in race)
+        telemetry=advanceTelemetry(telemetry,current.tick,current.elapsedMs,current.vehicle,current.powertrain,inputFrame,race.timing.elapsedMs,race.phase!=="racing");
+      else if (race.phase==="aborted") telemetry=closeTelemetry(telemetry);
+    }
+    if(telemetry!==current.raceTelemetry)current=Object.freeze({...current,raceTelemetry:telemetry});
     if (current.raceHandoff.phase === "active" && (race.phase === "finished" || race.phase === "aborted")) {
       input.clear();
       current = Object.freeze({ ...current, race, status: "paused",

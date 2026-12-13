@@ -7,7 +7,7 @@ import { treeLights } from "../../domain/burnout/tree";
 import { canReady, stagingPosition, PRE_STAGE_M, STAGE_M, STAGE_END_M } from "../../domain/burnout/staging";
 
 export const SHIFT_WARNING_FRACTION = .95;
-export const WHEELSPIN_THRESHOLD = .15;
+import { WHEELSPIN_THRESHOLD } from "../../domain/racing/telemetry";
 
 /** Read-only presentation projection. No clock, input mutation or new physics. */
 export function racingHud(state: GameState, held: HeldActions) {
