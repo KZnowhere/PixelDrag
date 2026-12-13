@@ -4,7 +4,7 @@ import { STEP_MS } from "../clock";
 import { defaultBindings } from "../input/bindings";
 import { createPlayerProfile } from "../../domain/player";
 import { makeSave, parseBackup, parseSave, type SaveDocument } from "./schema";
-import { SaveConflictError, type SaveSlot, type SaveStorage } from "./storage";
+import { parseSlot, SaveConflictError, type SaveSlot, type SaveStorage } from "./storage";
 import { createSaveManager } from "./manager";
 
 const id = "123e4567-e89b-42d3-a456-426614174000";
@@ -54,6 +54,28 @@ describe("save schema", () => {
 });
 
 describe("save manager", () => {
+  it("rewrites migrated v0 data once without changing identity", async () => {
+    const saved = document();
+    const db = memory({ revision: 1, current: { version: 0, savedAt: saved.savedAt, ...saved.progress }, backup: null });
+    const game = createGameRuntime(), manager = createSaveManager(game, db.storage, now);
+    await manager.initialize();
+    await manager.save();
+    expect(db.storage.commit).toHaveBeenCalledOnce();
+    expect(db.slot()?.current).toEqual(saved);
+    expect(game.getSnapshot().player?.id).toBe(id);
+  });
+  it("does not treat a corrupt null database record as empty", () => {
+    expect(parseSlot(undefined)).toBeNull();
+    expect(() => parseSlot(null)).toThrow();
+    expect(() => parseSlot({ revision: 0 })).toThrow();
+  });
+  it("validates runtime restoration before changing state", () => {
+    const game = createGameRuntime();
+    game.createPlayer(id, "Driver");
+    const before = game.getSnapshot();
+    expect(() => game.restoreProgress({ player: null, bindings: {} })).toThrow();
+    expect(game.getSnapshot()).toBe(before);
+  });
   it("hydrates once, keeps UUID and starts simulation paused", async () => {
     const saved = document();
     const db = memory({ revision: 1, current: saved, backup: null });

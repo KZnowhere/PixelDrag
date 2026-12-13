@@ -11,7 +11,7 @@ export interface SaveStorage {
   commit(expectedRevision: number, current: SaveDocument, backup: SaveDocument | null): Promise<SaveSlot>;
 }
 export function parseSlot(value: unknown): SaveSlot | null {
-  if (value === undefined || value === null) return null;
+  if (value === undefined) return null;
   const slot = object(value);
   if (typeof slot.revision !== "number" || !Number.isSafeInteger(slot.revision) || slot.revision < 1) {
     throw new Error("Invalid save slot revision");

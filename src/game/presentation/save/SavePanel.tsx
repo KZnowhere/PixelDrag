@@ -15,7 +15,7 @@ export function SavePanel() {
 
   const run = async (operation: () => Promise<void>, success: string) => {
     setMessage(""); setError(""); setWorking(true);
-    try { await operation(); setMessage(success); }
+    try { await operation(); if (success) setMessage(success); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Save operation failed"); }
     finally { setWorking(false); }
   };

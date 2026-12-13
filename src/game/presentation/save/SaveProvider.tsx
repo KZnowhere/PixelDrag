@@ -18,6 +18,16 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     return disconnect;
   }, [manager]);
 
+  useEffect(() => {
+    if (!status.dirty && status.phase !== "saving" && status.phase !== "restoring") return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [status.dirty, status.phase]);
+
   if (status.phase === "loading") {
     return <main id="main-content" aria-busy="true"><h1>PixelDrag</h1><p role="status">Loading local save…</p></main>;
   }

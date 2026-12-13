@@ -43,7 +43,7 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
     try { runtime.restoreProgress(document.progress); }
     finally { applying = false; }
   };
-  const initialize = () => initialization ??= (async () => {
+  const initialize = (): Promise<void> => initialization ??= (async () => {
     try {
       const slot = await storage.read();
       known = true;
@@ -83,7 +83,7 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
     needsMigration = false;
     baseline = fingerprint(next.progress);
   };
-  const save = () => serialize(async () => {
+  const save = (): Promise<void> => serialize(async () => {
     await initialize();
     if (!known || corrupt || conflict) throw new Error("Saving is blocked. Export your data or recover a valid backup.");
     const progress = runtime.getProgress();
