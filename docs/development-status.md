@@ -9,7 +9,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
-| P05 Racing | R01–R06 CI passed; R07 implemented, verification pending | Draft PR #6; R08 pending |
+| P05 Racing | R01–R07 CI passed; R08 regression added, verification pending | Draft PR #6; final release gate pending |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
@@ -123,3 +123,5 @@ R05: R04 final CI 49088998286 passed (287 unit, 25 browser, one expected skip). 
 R06: R05 final CI 49089535036 passed (297 unit, 26 browser, one expected skip). Runtime-backed functional cockpit, shared keyboard/touch control owner, quick tree start and pause/abort, responsive diagnostics. Current-head verification pending; R07–R08 not started.
 
 R07: R06 final CI 49091007045 passed (303 unit, 29 browser, one expected skip). Session-only race results and bounded fixed-tick telemetry; current-head verification pending. R08 not started.
+
+R08: R07 final CI 49091892732 passed (309 unit, 30 browser, one expected skip). Matrix and full browser regression added; see [P05 regression gate](p05-regression.md). Final verification pending. No merge or deployment.
