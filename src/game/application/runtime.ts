@@ -4,6 +4,7 @@ import { FixedStepClock, STEP_MS } from "./clock";
 import { EventBus } from "./events";
 import { createInputController, type InputFrame } from "./input/controller";
 import { parseProgress, type SavedProgress } from "./save/schema";
+import { defaultSettings, parseSettings, type GameSettings } from "./settings";
 
 export interface GameState {
   readonly status: "paused" | "running";
@@ -11,10 +12,11 @@ export interface GameState {
   readonly elapsedMs: number;
   readonly vehicle: Readonly<VehicleSnapshot>;
   readonly player: PlayerProfile | null;
+  readonly settings: GameSettings;
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -23,14 +25,14 @@ export interface GameEvents {
 
 export function initialGameState(): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
+    player: null, settings: defaultSettings, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start": return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause": return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
-    case "reset": return Object.freeze({ ...initialGameState(), player: state.player });
+    case "reset": return Object.freeze({ ...initialGameState(), player: state.player, settings: state.settings });
     case "tick": {
       if (state.status !== "running") return state;
       const tick = state.tick + 1;
@@ -66,12 +68,19 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
   return {
     input,
-    getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings }),
+    getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {
       const progress = parseProgress(value);
       clock.reset();
       input.setBindings(progress.bindings);
-      publish("progressRestored", Object.freeze({ ...initialGameState(), player: progress.player }));
+      publish("progressRestored", Object.freeze({ ...initialGameState(), player: progress.player, settings: progress.settings }));
+    }),
+    updateSettings: (patch: Partial<GameSettings>) => exclusive(() => {
+      const settings = parseSettings({ ...state.settings, ...patch });
+      if (JSON.stringify(settings) !== JSON.stringify(state.settings)) publish("settingsChanged", Object.freeze({ ...state, settings }));
+    }),
+    resetSettings: () => exclusive(() => {
+      if (JSON.stringify(state.settings) !== JSON.stringify(defaultSettings)) publish("settingsChanged", Object.freeze({ ...state, settings: defaultSettings }));
     }),
     createPlayer: (id: string, name: string) => exclusive(() => {
       if (state.player) throw new Error("A player profile already exists in this session");

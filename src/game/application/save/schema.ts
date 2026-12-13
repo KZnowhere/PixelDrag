@@ -1,14 +1,17 @@
 import { createPlayerProfile, type PlayerProfile } from "../../domain/player";
 import { actions, validateBindings, type KeyBindings } from "../input/bindings";
 
-export const SAVE_VERSION = 1;
+import { defaultSettings, parseSettings, type GameSettings } from "../settings";
+
+export const SAVE_VERSION = 2;
 export const MAX_BACKUP_BYTES = 1024 * 1024;
 export interface SavedProgress {
   readonly player: PlayerProfile | null;
   readonly bindings: KeyBindings;
+  readonly settings: GameSettings;
 }
 export interface SaveDocument {
-  readonly version: 1;
+  readonly version: 2;
   readonly savedAt: string;
   readonly progress: SavedProgress;
 }
@@ -48,12 +51,13 @@ export function parseProgress(value: unknown): SavedProgress {
   const b = object(p.bindings);
   const bindings = Object.freeze(Object.fromEntries(actions.map(action => [action, string(b[action])])) as KeyBindings);
   validateBindings(bindings);
-  return Object.freeze({ player: parsePlayer(p.player), bindings });
+  return Object.freeze({ player: parsePlayer(p.player), bindings, settings: parseSettings(p.settings) });
 }
 export function parseSave(value: unknown): SaveDocument {
   const raw = object(value);
   // Explicit migration contract for the pre-release flat v0 fixture. No production v0 saves existed.
-  const progress = raw.version === 0 ? { player: raw.player, bindings: raw.bindings } :
+  const progress = raw.version === 0 ? { player: raw.player, bindings: raw.bindings, settings: defaultSettings } :
+    raw.version === 1 ? { ...object(raw.progress), settings: defaultSettings } :
     raw.version === SAVE_VERSION ? raw.progress : undefined;
   if (progress === undefined) throw new Error("Unsupported save version");
   const savedAt = string(raw.savedAt);

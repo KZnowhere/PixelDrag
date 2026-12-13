@@ -1,5 +1,5 @@
 import type { GameRuntime } from "../runtime";
-import { makeSave, parseSave, type SaveDocument, type SavedProgress } from "./schema";
+import { makeSave, parseSave, SAVE_VERSION, type SaveDocument, type SavedProgress } from "./schema";
 import { SaveConflictError, type SaveStorage } from "./storage";
 
 export interface SaveStatus {
@@ -52,7 +52,7 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
         try { backup = slot.backup == null ? null : parseSave(slot.backup); } catch { backup = null; }
         try { current = parseSave(slot.current); }
         catch (error) { corrupt = true; throw error; }
-        needsMigration = (slot.current as { version?: unknown }).version === 0;
+        needsMigration = (slot.current as { version?: unknown }).version !== SAVE_VERSION;
         apply(current);
       }
       baseline = fingerprint(runtime.getProgress());
@@ -127,7 +127,7 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
     connect: () => {
       let bindings = runtime.input.getSnapshot().bindings;
       const offState = runtime.on("stateChanged", ({ previous, current }) => {
-        if (previous.player !== current.player) changed();
+        if (previous.player !== current.player || previous.settings !== current.settings) changed();
       });
       const offInput = runtime.input.subscribe(() => {
         const next = runtime.input.getSnapshot().bindings;

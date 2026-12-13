@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createGameRuntime } from "../runtime";
 import { STEP_MS } from "../clock";
 import { defaultBindings } from "../input/bindings";
+import { defaultSettings } from "../settings";
 import { createPlayerProfile } from "../../domain/player";
 import { makeSave, parseBackup, parseSave, type SaveDocument } from "./schema";
 import { parseSlot, SaveConflictError, type SaveSlot, type SaveStorage } from "./storage";
@@ -9,7 +10,7 @@ import { createSaveManager } from "./manager";
 
 const id = "123e4567-e89b-42d3-a456-426614174000";
 const now = () => new Date("2026-01-01T00:00:00.000Z");
-const document = (name = "Driver") => makeSave({ player: createPlayerProfile(id, name), bindings: defaultBindings }, now());
+const document = (name = "Driver") => makeSave({ player: createPlayerProfile(id, name), bindings: defaultBindings, settings: defaultSettings }, now());
 function memory(initial: SaveSlot | null = null) {
   let slot = initial;
   const storage: SaveStorage = {
