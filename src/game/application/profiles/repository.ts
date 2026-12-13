@@ -1,0 +1,89 @@
+import { object, parseSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
+import { SaveConflictError } from "../save/storage";
+import { createPlayerProfile } from "../../domain/player";
+
+/** Repository envelope version is independent from the existing v2 save payload. */
+export const PROFILE_REPOSITORY_VERSION = 1;
+export interface ProfileRecord {
+  readonly id: string;
+  readonly current: SaveDocument;
+  readonly backup: SaveDocument | null;
+}
+export interface ProfileSnapshot {
+  readonly version: typeof PROFILE_REPOSITORY_VERSION;
+  readonly revision: number;
+  readonly profiles: readonly ProfileRecord[];
+}
+/** Implementations must compare revision and replace the WHOLE document atomically.
+ * null denotes a genuinely absent document; read/parse errors must reject instead.
+ * Browser persistence and cross-tab coordination are F11, not this contract. */
+export interface ProfileStore {
+  read(): Promise<unknown>;
+  commit(expectedRevision: number, next: ProfileSnapshot): Promise<void>;
+}
+export interface ProfileRepository {
+  read(): Promise<ProfileSnapshot>;
+  get(id: string): Promise<ProfileRecord | null>;
+  create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
+  save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
+}
+export const emptyProfiles: ProfileSnapshot = Object.freeze({version: PROFILE_REPOSITORY_VERSION, revision: 0, profiles: Object.freeze([])});
+function canonicalId(id: unknown): string {
+  if(typeof id!=="string")throw new RangeError("Invalid profile ID");
+  return createPlayerProfile(id,"Profile").id;
+}
+function revision(value: unknown): number {
+  if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw new RangeError("Invalid repository revision");
+  return value;
+}
+function profileSave(value:unknown):SaveDocument {
+  if(object(value).version!==SAVE_VERSION)throw new Error("Legacy profile save requires migration");
+  const save=parseSave(value);
+  if(!save.progress.player)throw new Error("Profile save requires player identity");
+  return save;
+}
+function record(value:unknown):ProfileRecord {
+  const raw=object(value),id=canonicalId(raw.id),current=profileSave(raw.current);
+  const backup=raw.backup===null?null:profileSave(raw.backup);
+  if(current.progress.player!.id!==id||(backup&&backup.progress.player!.id!==id))throw new Error("Profile identity mismatch");
+  return Object.freeze({id,current,backup});
+}
+export function parseProfileSnapshot(value:unknown):ProfileSnapshot {
+  if(value===null)return emptyProfiles;
+  const raw=object(value);
+  if(raw.version!==PROFILE_REPOSITORY_VERSION)throw new Error("Unsupported profile repository version");
+  const rev=revision(raw.revision);
+  if(rev===0||!Array.isArray(raw.profiles))throw new Error("Invalid stored repository");
+  const profiles=Array.from(raw.profiles,record);
+  if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw new Error("Duplicate profile identity");
+  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles)});
+}
+/** Storage-independent repository. Revision checks are optimistic; the provider
+ * must also compare at commit to prevent a race between reading and writing. */
+export function createProfileRepository(store:ProfileStore):ProfileRepository {
+  const read=async()=>parseProfileSnapshot(await store.read());
+  async function change(expectedRevision:number,document:SaveDocument,id?:string):Promise<ProfileSnapshot>{
+    revision(expectedRevision);
+    const save=profileSave(document);
+    const playerId=save.progress.player!.id;
+    const target=id===undefined?playerId:canonicalId(id);
+    if(target!==playerId)throw new Error("Profile identity mismatch");
+    const before=await read();
+    if(before.revision!==expectedRevision)throw new SaveConflictError();
+    const existing=before.profiles.find(p=>p.id===target);
+    if(id===undefined&&existing)throw new Error("Profile already exists");
+    if(id!==undefined&&!existing)throw new Error("Profile not found");
+    if(existing&&JSON.stringify(existing.current)===JSON.stringify(save))return before;
+    if(before.revision===Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
+    const nextRecord=Object.freeze({id:target,current:save,backup:existing?.current??null});
+    const profiles=existing?before.profiles.map(p=>p.id===target?nextRecord:p):[...before.profiles,nextRecord];
+    const next=Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:before.revision+1,profiles:Object.freeze(profiles)});
+    await store.commit(before.revision,next);
+    return next;
+  }
+  return Object.freeze({read,get:async(id:string)=>{
+    const target=canonicalId(id);
+    return (await read()).profiles.find(p=>p.id===target)??null;
+  },create:(expectedRevision:number,document:SaveDocument)=>change(expectedRevision,document),
+    save:(expectedRevision:number,id:string,document:SaveDocument)=>change(expectedRevision,document,id)});
+}
