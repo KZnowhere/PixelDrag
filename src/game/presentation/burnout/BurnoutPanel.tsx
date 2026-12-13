@@ -38,7 +38,7 @@ export function BurnoutPanel() {
         <button type="button" disabled={burnout.phase !== "ready"} onClick={runtime.skipBurnout}>Skip burnout</button>
         <button type="button" disabled={burnout.phase !== "ready" && burnout.phase !== "active"} onClick={runtime.cancelBurnout}>Cancel burnout</button>
       </div>
-      <p className="muted">Prepare at rest with the clock paused. While active, Brake uses the indicated axle(s); throttle, clutch and shifts still use the normal physics. FWD uses rear holding, RWD uses front holding, AWD retains normal brake distribution. Holding is not guaranteed; the car may move. AWD rear-only conversion is unavailable without compatible hardware. Finish or skip freezes the current state; reset clears it. Staging is not yet available.</p>
+      <p className="muted">Prepare at rest with the clock paused. While active, Brake uses the indicated axle(s); throttle, clutch and shifts still use the normal physics. FWD uses rear holding, RWD uses front holding, AWD retains normal brake distribution. Holding is not guaranteed; the car may move. AWD rear-only conversion is unavailable without compatible hardware. Finish or skip freezes the current state; reset clears it. Use Begin staging after completion or skip to retain the tire and engine state.</p>
     </section>
   );
 }

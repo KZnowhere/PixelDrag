@@ -8,7 +8,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
-| P04 Burnout and launch | B01 CI passed; B02–B04 implemented, verification pending | B05–B08 pending; PR #5 |
+| P04 Burnout and launch | B01–B04 CI passed; B05–B06 implemented, verification pending | B07–B08 pending; PR #5 |
 | P05 Racing | R01–R08 pending | No race timing/results yet |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
@@ -103,3 +103,5 @@ Files changed include the physics modules under src/game/domain/physics, the clo
 Implemented on feat/burnout-launch. Six immutable states (idle, ready, active, completed, skipped, cancelled); prepare only while paused at near-rest (speed <= 0.1 m/s and axle omega <= 0.5 rad/s), active uses existing stepVehicle and input. Provisional 600-tick / 10-second cap; manual completion, skip before start, cancellation, interruption and reset handling. Clock can stop mid-batch at terminal transition; terminal snapshot remains frozen until explicit reset or vehicle change/restore. No new heating math, axle assist or race staging. Save v2 unchanged. Unit/runtime and browser tests added; latest CI must pass before marking B01 verified.
 
 B02–B04: active burnout uses rated axle brake routing from resolved drive assembly; FWD rear, RWD front, AWD both. No rear-only AWD mode without compatible parts, no independent tire heat model. B01 CI 49082616870 passed; latest regression pending.
+
+B05/B06: compound-specific readiness and slip-power smoke feedback, physical staging zones, optional ECU two-step and bounded practice launch. B02–B04 CI 49083076320 passed; latest full regression pending. Stock tires only in preview; actual race tree and handoff pending.

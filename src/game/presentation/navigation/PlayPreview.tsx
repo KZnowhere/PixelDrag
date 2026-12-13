@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { GameHost } from "../GameHost";
 import { useGameRuntime } from "../GameProvider";
 import { RuntimeDebugPanel } from "../RuntimeDebugPanel";
+import { StagingPanel } from "../burnout/StagingPanel";
 import { BurnoutPanel } from "../burnout/BurnoutPanel";
 import { DrivingControls } from "../input/DrivingControls";
 import { useSelectedVehicle } from "../vehicles/VehicleCatalogPanel";
@@ -17,6 +18,7 @@ export function PlayPreview() {
     <GameHost />
     <RuntimeDebugPanel />
     <BurnoutPanel />
+    <StagingPanel />
     <DrivingControls />
     <p className="muted">Start the clock to run the engine. Hold the clutch, shift up into first, then release the clutch and apply throttle.</p>
   </>;
