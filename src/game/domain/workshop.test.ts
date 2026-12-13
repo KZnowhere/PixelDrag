@@ -19,3 +19,13 @@ it("samples power at real torque points",()=>{
  expect(result.hp).toBeGreaterThan(100);
  expect(result.curve[2].hp).toBeCloseTo(result.curve[2].torque*result.curve[2].rpm/7120.91,1);
 });
+it("calibrates actual pressure, torque ceiling and gearing and refuses invalid ECU maps",async()=>{
+ const {parseTune,calibrate}=await import("./tuning");
+ const setup=fitted(configuration.vehicleId);
+ const after=calibrate(setup,parseTune(configuration,{rear:155,cap:100,final:4.2}));
+ expect(after.rearTire.pressureKpa).toEqual(155);
+ expect(after.powertrain.transmission.finalDriveRatio).toEqual(4.2);
+ expect(dyno(after.powertrain.engine,after.ecu).torque).toBe(100);
+ expect(()=>parseTune(configuration,{boost:10000})).toThrow();
+ expect(()=>parseTune(configuration,{split:40})).toThrow();
+});

@@ -42,7 +42,7 @@ export function Garage(){
   setError("");lock(true);
   try{
    if(tab==="Style")runtime.updateGarage(replace(p,{...owned,style:{...owned.style,...draft}}));
-   else await session.transact({id:crypto.randomUUID(),kind:"service",reference:owned.id,amount:cost},garage=>replace(garage,{...owned,configuration:toFit}));
+   else await session.transact({id:crypto.randomUUID(),kind:"service",reference:owned.id,amount:cost},garage=>replace(garage,{...owned,tune:undefined,configuration:toFit}));
    swap({});edit({});
   }catch(e){setError((e as Error).message);}finally{lock(false);}
  };

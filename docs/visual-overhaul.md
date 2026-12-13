@@ -58,3 +58,11 @@ No base catalog prices or installed parts existed. This branch supplies fictiona
 ### A07 · Add paginated dealerships, parts and fitted inventory with atomic purchases
 
 Local TypeScript and focused tests passed for src/game/application/profiles src/game/domain/workshop.test.ts src/game/application/save. Integration and visual gates are recorded in the final matrix.
+
+### A08 · Calibration
+
+Tuning stores a validated map per owned chassis with one named quick preset. Changes use the simulation ECU, tire, suspension, differential and gearing models. Conversions clear the applied map to avoid engine-incompatible values. The dyno estimates steady-state crank power and torque over 81 RPM samples, without transient spool or losses. Sampled both compact orientations.
+
+### A08 · Apply vehicle tuning and compare calibrated torque and power curves
+
+Local TypeScript and focused tests passed for src/game/domain/workshop.test.ts src/game/domain/powertrain src/game/application/runtime.test.ts. Integration and visual gates are recorded in the final matrix.

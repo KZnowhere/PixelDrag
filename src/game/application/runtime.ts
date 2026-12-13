@@ -1,3 +1,4 @@
+import {calibrate} from "../domain/tuning";
 import {parseProgression,type PlayerProgression} from "../domain/progression";
 import {active,fitted} from "../domain/workshop";
 import {createMatchHost,cancelMatch,type AiMatch,type MatchSelection} from "./ai/match";
@@ -88,7 +89,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   const input = createInputController();
   const listeners = new Set<() => void>();
   let state = initialGameState();
-  let setup = stockPhysics(stockPowertrain(state.selectedVehicleId));
+  let setup = calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
   let matchHost:ReturnType<typeof createMatchHost>|null=null;
   let busy = false;
   const exclusive = <T>(fn: () => T): T => {
@@ -100,11 +101,11 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const previous = state;
     if (previous === current) return;
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
-    if (current.selectedVehicleId !== previous.selectedVehicleId || current.player?.progression!==previous.player?.progression) setup = fitted(current.selectedVehicleId,current.player?.progression);
+    if (current.selectedVehicleId !== previous.selectedVehicleId || current.player?.progression!==previous.player?.progression) setup = calibrate(fitted(current.selectedVehicleId,current.player?.progression),active(current.player?.progression,current.selectedVehicleId)?.tune);
     if(current.tick===0&&current.status==="paused"&&active(current.player?.progression,current.selectedVehicleId)&&["walletCommitted","progressRestored","vehicleSelected","reset","trackChanged"].includes(action))
       current=Object.freeze({...current,powertrain:parkedPowertrain(setup.powertrain,resolveTrack(current.trackId).road.ambientC)});
     if (inputFrame && !(previous.aiMatch?.phase==="running" && isTerminalRace(previous.race))) {
-      const pedals = { ...inputFrame, automatic: false };
+      const pedals = { ...inputFrame, automatic: false,engineControls:{ecu:setup.ecu} };
       const driver = previous.burnout.phase === "active" ? burnoutDriverInput(setup.powertrain.drive, pedals) : stagingDriverInput(previous.tree.phase === "green" ? {...previous.staging,limiterEnabled:false} : previous.staging, setup.powertrain.engine, pedals);
       const road = resolveTrack(previous.trackId).road;
       const next = stepVehicle(setup, previous.vehicle, previous.powertrain, driver, road, STEP_MS / 1000);
@@ -227,7 +228,8 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     stopRacePreview: () => exclusive(() => {if(state.aiMatch?.phase==="running")interruptMatch("previewStopped");else stopRaceHandoff("previewStopped");}),
     beginStaging: () => exclusive(() => {
       if(state.status!=="paused")return;
-      publishStaging(beginStaging(state.burnout,state.staging,state.vehicle.distanceM,setup.powertrain.engine),"running");
+      const stage=beginStaging(state.burnout,state.staging,state.vehicle.distanceM,setup.powertrain.engine);
+      publishStaging(setup.launch?configureLaunch(stage,setup.powertrain.engine,true,setup.launch):stage,"running");
     }),
     configureLaunch: (enabled: boolean, rpm: number) => exclusive(() => { if(state.tree.phase==="idle")publishStaging(configureLaunch(state.staging,setup.powertrain.engine,enabled,rpm),state.status); }),
     armStaging: () => exclusive(() => publishStaging(armStaging(state.staging,state.vehicle,state.powertrain),state.status)),

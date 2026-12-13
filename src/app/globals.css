@@ -174,3 +174,10 @@ dd{text-align:right}
 .store .tabs button{padding-inline:3px}
 .store .tabs button:last-child{flex:1.35}
 @media(max-height:660px){.store{gap:5px}.store .tabs button{font-size:16px}}
+.dyno{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:4px;background:#060f21}
+.dyno>svg{width:100%;height:100%}
+.dyno span{color:var(--gold)}
+.dyno strong,.tune h2{color:var(--aqua)}
+.work-links button.button{flex:1}
+.tune input{flex:1}
+@media(max-height:480px){.dyno{padding:4px}.dyno button{min-height:34px}.dyno>.row:last-child{font-size:11px}.tune h2{font-size:22px}}
