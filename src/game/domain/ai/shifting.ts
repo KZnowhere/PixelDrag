@@ -41,16 +41,22 @@ export function calculateShiftPoints(engine:EngineDefinition,box:TransmissionDef
 export interface ShiftSettings {
   /** Provisional policy knob for future skill presets; no physical power multiplier. */
   readonly targetOffsetRpm?:number;
+  readonly driveThrottle?:number;
+  readonly slipThreshold?:number;
+  readonly slipThrottle?:number;
+  readonly mistakeProbability?:number;
 }
 export function createShiftStrategy(configuration:VehicleConfiguration,settings:ShiftSettings={}){
   const car=vehicleRegistry.resolveConfiguration(configuration),engine=car.engine,box=car.transmission;
   const offset=settings.targetOffsetRpm??0;
   if(!Number.isFinite(offset)||Math.abs(offset)>engine.redlineRpm*.25)throw new RangeError("Invalid shift RPM offset");
+  const throttle=settings.driveThrottle??1,slipThreshold=settings.slipThreshold??1,slipThrottle=settings.slipThrottle??1,mistake=settings.mistakeProbability??0;
+  if(![throttle,slipThreshold,slipThrottle,mistake].every(n=>Number.isFinite(n)&&n>=0&&n<=1))throw new RangeError("Invalid AI shift settings");
   const points=calculateShiftPoints(engine,box).map(p=>{
     const targetRpm=clamp(Math.round(p.targetRpm+offset),Math.ceil(engine.idleRpm+100),Math.floor(engine.redlineRpm));
     return Object.freeze({...p,targetRpm,projectedNextRpm:targetRpm*ratioInGear(box,p.gear+1)/ratioInGear(box,p.gear)});
   });
-  const policy:DriverPolicy=o=>{
+  const policy:DriverPolicy=(o,random)=>{
     if(o.phase!=="racing"&&o.phase!=="freeDrive")return holdPedals;
     if(o.gear<0||o.speedMps<-.1)return holdPedals;
     if(o.shiftRemainingS>0)return {throttle:0,brake:0,clutch:1,shifts:[]};
@@ -65,7 +71,9 @@ export function createShiftStrategy(configuration:VehicleConfiguration,settings:
       if(currentShaftRpm>=point.targetRpm*.65&&nextShaftRpm>=engine.idleRpm*1.05&&nextShaftRpm<=engine.limiterRpm)
         return {throttle:0,brake:0,clutch:1,shifts:["shiftUp"]};
     }
-    return {throttle:1,brake:0,clutch:0,shifts:[]};
+    const slip=Math.max(o.frontDriveFraction>0?o.frontSlip:0,o.frontDriveFraction<1?o.rearSlip:0);
+    // A seeded one-tick hesitation affects only commanded throttle, not gearbox state.
+    return {throttle:throttle*(slip>slipThreshold?slipThrottle:1)*(random<mistake?.25:1),brake:0,clutch:0,shifts:[]};
   };
   return Object.freeze({points:Object.freeze(points),policy});
 }

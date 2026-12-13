@@ -60,7 +60,7 @@ export function createAiLaunchSession(configuration:VehicleConfiguration,trackId
       if(s.phase==="staging")return stagingPedals(o,offset);
       if(s.phase==="ready")return {...holdPedals,throttle:1};
       const releaseTick=treeSchedules[mode].greenTick+plan.reactionDelayTicks;
-      return launchPedals(o,s.tree.elapsedTicks-releaseTick);
+      return launchPedals(o,s.tree.elapsedTicks-releaseTick,plan);
     },context);
     if(s.phase==="burnout"){
       let b=transitionBurnout(s.burnout,"tick");

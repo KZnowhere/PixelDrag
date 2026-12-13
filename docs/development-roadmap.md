@@ -79,7 +79,7 @@ R01–R08 final CI 49092591517 passed (360 unit, 31 E2E, one expected skip); PR 
 
 ## P06 — AI Opponents
 
-AI01 CI passed (372 unit, 31 E2E, one expected skip); AI02 CI passed; AI03 launch and AI04 shifting implemented, final CI pending in Draft PR #7. AI05–AI08 pending. AI uses same physics and rules as player. See [AI architecture](ai-driver.md).
+AI01 CI passed (372 unit, 31 E2E, one expected skip); AI02 CI passed; AI03–AI04 CI passed; AI05 difficulty implemented, final CI pending in Draft PR #7. AI06–AI08 pending. AI uses same physics and rules as player. See [AI architecture](ai-driver.md).
 
 - AI01 — AI Driver Architecture
 - AI02 — Opponent Vehicle Generation
