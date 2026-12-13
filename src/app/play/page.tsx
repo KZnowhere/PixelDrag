@@ -1,6 +1,4 @@
-import { PlayPreview } from "@/game/presentation/navigation/PlayPreview";
-import { ScreenShell } from "@/game/presentation/navigation/ScreenShell";
-export const metadata = { title: "Play | PixelDrag" };
-export default function PlayPage() {
-  return <ScreenShell title="Play" description="Prototype track and simulation diagnostics."><PlayPreview /></ScreenShell>;
-}
+import {Suspense} from "react";
+import {Strip} from "@/game/presentation/racing/Strip";
+export const metadata = { title: "Race | PixelDrag" };
+export default function PlayPage(){return <Suspense><Strip/></Suspense>;}

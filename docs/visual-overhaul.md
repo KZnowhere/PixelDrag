@@ -82,3 +82,11 @@ The Phaser scene owns one low-resolution output texture. Both lanes accumulate i
 ### A10 · Animate both racing lanes from axle and suspension telemetry
 
 Local TypeScript and focused tests passed for src/game/presentation src/game/domain/physics src/game/application/runtime.test.ts. Integration and visual gates are recorded in the final matrix.
+
+### A11 · Racing cockpit
+
+The Race scene uses a full-width strip, adaptive gauges, independent pedals, track, opponent and drive tabs. The optional test bench retains detailed engineering instrumentation and free driving. With staging assistance enabled, first gear and braking use physical inputs. Pressing gas before green can still cause a red light. All 11 catalog cars completed the quarter in fixed-step automatic tests. Inspected 320 × 568, 568 × 320 and 844 × 390 with the loaded scene.
+
+### A11 · Drive the tree, burnout and cockpit through the real race lifecycle
+
+Local TypeScript and focused tests passed for src/game/application/assist.test.ts src/game/application/ai src/game/domain/burnout src/game/presentation/racing. Integration and visual gates are recorded in the final matrix.
