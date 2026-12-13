@@ -5,8 +5,8 @@ The master roadmap supplies the milestone IDs below. PR #2 originally called the
 | Phase | Completed | Partial | Pending | Blocked verification |
 | --- | --- | --- | --- | --- |
 | P01 Foundation | F01–F08 within the scope merged in PR #1 | Expanded menu, multi-profile LocalStorage and advanced settings from the master brief | Gameplay-dependent menu actions and control bindings | Physical-device checks require devices |
-| P02 Vehicle and engine | V01–V07 | — | V08 | — |
-| P03 Physics | — | PH01 diagnostic fixed-step clock | PH02–PH08 and race clock integration | — |
+| P02 Vehicle and engine | V01–V08 (PR #2, CI 49079065737) | — | — | — |
+| P03 Physics | PH01–PH07 | PH08 integration implemented, browser CI pending | — | — |
 | P04 Burnout and launch | — | — | B01–B08 | — |
 | P05 Racing | — | — | R01–R08 | — |
 | P06 AI | — | — | AI01–AI08 | — |
@@ -82,3 +82,9 @@ Apply atmospheric drag and signed rolling resistance to longitudinal motion. The
 ## PH07
 
 Model damped suspension travel and independently proportioned axle brakes. The focused Vitest run passed 1 cases in src/game/domain/physics/suspension.test.ts and strict type checking passed. Next milestone is PH08.
+
+## PH08 calibration and regression
+
+Play samples the same controls into a coupled engine, clutch, wheel, contact patch and chassis simulation. Controlled tests fix chassis mass, gear ratios, engine, driveline efficiency, inertia and tires while switching the driven axles and surface grip. They cover acceleration, braking and neutral rest. Calibration exposed rapid automatic upshifts during wheelspin. Bounding the physics substep to 1/240 s, cutting throttle during automatic shifts and checking shaft speed before an upshift corrected the behavior. The stock turbo RWD simulation crossed 402 m between 15 and 16 s on a dry strip with automatic shifts.
+
+Files changed include the physics modules under src/game/domain/physics, the clock, Play runtime, engine/transmission coupling, HUD, placeholder renderer, tests and the browser launch scenario. Strict type checking, lint and 158 unit tests passed. Physical coefficients describe fictional vehicles. The next phase is P04 burnout and launch.
