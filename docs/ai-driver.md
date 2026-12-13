@@ -28,3 +28,6 @@ Six canonical archetypes: FWD sleeper, AWD launch specialist, RWD muscle, diesel
 
 ## AI07 — Live match integration
 AI06 final CI 49096772802 passed (461 unit, 31 browser, one expected skip). Optional opponent selected before preparation; track/distance changes or reset clear selection. AI prepares on existing player staging ticks and waits ready; shared tree start command starts both lane timers at one host tick. Lane-specific physical beam outcomes; each lane uses P05 timing and telemetry on global tick. Finished/invalid lane frozen while the other continues. Winner first valid finish from shared green (not ET alone); both DNF = no contest; explicit interruptions cancel match. Tie tolerance 0.001 ms. Solo/practice retained. Placeholder side-view second lane and overview, comparative results. No rewards/history. Actual device performance unverified. CI pending.
+
+## AI08 — Fairness and difficulty calibration
+See [AI08 calibration gate](ai-calibration.md). Same-car controlled trials use production launch/shift policies and timing; aggregate only valid finishes. Expanded all-catalog identical-input parity, dual-lane deterministic frame grouping, comparator boundaries and cancellation after terminal lane. Provisional difficulty calibration; no claims of real-world validation or all-seed monotonic performance. Latest CI pending.

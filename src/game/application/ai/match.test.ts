@@ -116,3 +116,39 @@ describe("AI07 shared clock head-to-head",()=>{
     game.reset();game.configureOpponent({difficulty:1,seed:0});game.configureTrack("airport");expect(game.getSnapshot().aiMatch).toBeNull();
   });
 });
+
+describe("AI08 match fairness boundaries",()=>{
+  it("produces identical lane state under different permitted frame grouping",()=>{
+    const a=readyGame(),b=readyGame();
+    a.startTree("pro","race");b.startTree("pro","race");
+    for(let i=0;i<54;i++)a.advance(STEP_MS);
+    for(let i=0;i<18;i++)b.advance(STEP_MS*3);
+    expect(a.getSnapshot()).toEqual(b.getSnapshot());
+    for(const game of [a,b]){game.input.keyUp("Space");game.input.keyUp("KeyS");}
+    for(let i=0;i<180;i++)a.advance(STEP_MS);
+    for(let i=0;i<60;i++)b.advance(STEP_MS*3);
+    expect(a.getSnapshot()).toEqual(b.getSnapshot());
+  });
+  it("compares actual crossing time rather than ET and treats simultaneous finish as tie",()=>{
+    const end=drive(readyGame(),"pro");
+    if(end.race.phase!=="finished"||end.aiMatch?.race.phase!=="finished")throw Error("Missing physical results");
+    const player=end.race,other=end.aiMatch.race;
+    expect(matchOutcome(player,player)).toBe("tie");
+    const slower={...other,finish:{...other.finish,etMs:player.finish.etMs-100,crossingElapsedMs:player.finish.crossingElapsedMs+100}};
+    // Synthetic comparator-only edge case; never injected into gameplay.
+    expect(matchOutcome(player,slower)).toBe("player");
+    expect(matchOutcome(slower,player)).toBe("opponent");
+    expect(matchOutcome(player,{...other,start:{...other.start,greenElapsedMs:other.start.greenElapsedMs+100}})).toBe("noContest");
+  },30000);
+  it("cancels the match even after the player's lane is terminal",()=>{
+    const game=readyGame(),progress=game.getProgress();game.startTree("sportsman","race");
+    game.input.keyUp("Space");game.input.keyUp("KeyS");
+    for(let i=0;i<1500&&game.getSnapshot().race.phase!=="invalid";i++)game.advance(STEP_MS);
+    const before=game.getSnapshot();
+    expect(before.race.phase).toBe("invalid");
+    expect(before.aiMatch?.phase).toBe("running");
+    game.pause();
+    expect(game.getSnapshot().aiMatch).toMatchObject({phase:"cancelled",outcome:"noContest"});
+    expect(game.getProgress()).toEqual(progress);
+  });
+});
