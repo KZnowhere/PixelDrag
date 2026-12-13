@@ -134,7 +134,7 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
   await nav(page, "/settings");
   page.once("dialog", dialog => dialog.accept());
   await input.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: json });
-  await expect(page.getByRole("status")).toContainText("Backup restored.");
+  await expect(page.getByText("Backup restored.", { exact: true })).toBeVisible();
   await waitSaved(page);
   await nav(page, "/profile");
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Latest");
@@ -167,4 +167,48 @@ test("two tabs cannot overwrite a newer revision", async ({ page, context }) => 
   await expect(second.locator(".save-banner")).toContainText("Save changed in another tab");
   await expect.poll(async () => (await readSlot(page) as {current: {progress:{player:{name:string}}}}).current.progress.player.name).toBe("First Writer");
   await second.close({ runBeforeUnload: false });
+});
+
+test("storage denial exposes export-only session without silent overwrite", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", { get() { throw new DOMException("Storage denied", "SecurityError"); } });
+  });
+  await openGame(page);
+  await expect(page.locator(".save-banner")).toContainText("Save unavailable");
+  await nav(page, "/profile");
+  await page.getByLabel("Player name", { exact: true }).fill("Temporary Racer");
+  await page.getByRole("button", { name: "Create player profile" }).click();
+  await expect(page.locator(".player-id")).toBeVisible();
+  await nav(page, "/settings");
+  await expect(page.getByRole("button", { name: "Save now" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Import JSON backup" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Export JSON backup" })).toBeEnabled();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON backup" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.json$/);
+});
+
+test("pause-on-blur preference, keyboard focus and audio preview smoke", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await openGame(page, "/play");
+  const diagnostics = page.getByRole("region", { name: "Game runtime diagnostics" });
+  await page.getByRole("button", { name: "Start clock" }).click();
+  await expect(diagnostics).toContainText("Status: running");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(diagnostics).toContainText("Status: paused");
+  await nav(page, "/settings");
+  await page.getByLabel("Pause when focus is lost").uncheck();
+  await page.getByLabel("Mute", { exact: true }).check();
+  await page.getByRole("button", { name: "Test music volume" }).click();
+  await page.getByRole("button", { name: "Test effects volume" }).click();
+  await waitSaved(page);
+  await nav(page, "/play");
+  await page.getByRole("button", { name: "Start clock" }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(diagnostics).toContainText("Status: running");
+  await page.getByRole("button", { name: "Pause clock" }).click();
+  await page.getByRole("region", { name: "Driving controls" }).focus();
+  await expect(page.getByRole("region", { name: "Driving controls" })).toBeFocused();
+  expect(errors).toEqual([]);
 });
