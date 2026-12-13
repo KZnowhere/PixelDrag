@@ -66,3 +66,7 @@ Integrate longitudinal motion from signed net force and configured mass. The foc
 ## PH03
 
 Integrate axle angular speed, braking torque and signed wheel slip. The focused Vitest run passed 1 cases in src/game/domain/physics/wheel.test.ts and strict type checking passed. Next milestone is PH04.
+
+## PH04
+
+Limit tire contact impulse by compound, load, pressure, temperature and wear. The focused Vitest run passed 1 cases in src/game/domain/physics/tire.test.ts and strict type checking passed. Next milestone is PH05.
