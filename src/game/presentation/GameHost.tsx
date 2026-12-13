@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useGameRuntime } from "./GameProvider";
 
 export function GameHost() {
+  const runtime = useGameRuntime();
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,7 +17,7 @@ export function GameHost() {
     void import("./phaser/createGame")
       .then(({ createGame }) => {
         if (disposed) return;
-        const game = createGame(parent);
+        const game = createGame(parent, runtime);
         destroy = () => game.destroy(true);
       })
       .catch((reason: unknown) => {
@@ -25,7 +27,7 @@ export function GameHost() {
       disposed = true;
       destroy?.();
     };
-  }, []);
+  }, [runtime]);
 
   return <>
     <div className="game-host" ref={host} aria-label="PixelDrag 2D preview" />

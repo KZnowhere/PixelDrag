@@ -1,7 +1,8 @@
 import Phaser from "phaser";
+import type { GameRuntime } from "../../application/runtime";
 import { PlaceholderScene } from "./PlaceholderScene";
 
-export function createGame(parent: HTMLElement): Phaser.Game {
+export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Game {
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -11,7 +12,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [PlaceholderScene],
+    scene: [new PlaceholderScene(runtime)],
     audio: { noAudio: true },
   });
 }

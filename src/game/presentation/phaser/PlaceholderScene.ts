@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { GameRuntime } from "../../application/runtime";
 import { prototypeVehicle, validateVehicle } from "../../domain/vehicle";
 import { toVisualState, type VehicleRenderer, type VehicleVisualState } from "../contracts";
 import { projectVehicle } from "../placeholderGeometry";
@@ -21,16 +22,33 @@ class PlaceholderVehicleRenderer implements VehicleRenderer {
 }
 
 export class PlaceholderScene extends Phaser.Scene {
-  constructor() { super("architecture-preview"); }
+  private renderer?: VehicleRenderer;
+  private diagnostics?: Phaser.GameObjects.Text;
+  private lastTick = -1;
+  private lastStatus = "";
+
+  constructor(private readonly runtime: GameRuntime) { super("architecture-preview"); }
 
   create(): void {
     const track = this.add.graphics();
     track.fillStyle(0x353a42).fillRect(0, 326, 960, 214);
     track.lineStyle(2, 0x9ca3af).lineBetween(0, 326, 960, 326);
-    this.add.text(24, 24, "PIXELDRAG / F01", { fontSize: "20px", color: "#e5e7eb" });
+    this.add.text(24, 24, "PIXELDRAG / F02", { fontSize: "20px", color: "#e5e7eb" });
     this.add.text(24, 54, "Side-view renderer smoke scene", { fontSize: "14px", color: "#a1a1aa" });
     validateVehicle(prototypeVehicle);
-    const renderer = new PlaceholderVehicleRenderer(this.add.graphics());
-    renderer.render(toVisualState(prototypeVehicle, { distanceM: 0, speedMps: 0 }));
+    this.renderer = new PlaceholderVehicleRenderer(this.add.graphics());
+    this.diagnostics = this.add.text(24, 80, "", { fontSize: "14px", color: "#e5e7eb" });
+    this.lastTick = -1;
+    this.lastStatus = "";
+    this.update();
+  }
+
+  update(): void {
+    const state = this.runtime.getSnapshot();
+    if (this.lastTick === state.tick && this.lastStatus === state.status) return;
+    this.lastTick = state.tick;
+    this.lastStatus = state.status;
+    this.renderer?.render(toVisualState(prototypeVehicle, state.vehicle));
+    this.diagnostics?.setText(state.status + " | tick " + state.tick);
   }
 }
