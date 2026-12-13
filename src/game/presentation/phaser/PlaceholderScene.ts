@@ -22,7 +22,7 @@ class PlaceholderVehicleRenderer implements VehicleRenderer {
 }
 
 export class PlaceholderScene extends Phaser.Scene {
-  private renderer?: VehicleRenderer;
+  private vehicleRenderer?: VehicleRenderer;
   private diagnostics?: Phaser.GameObjects.Text;
   private lastTick = -1;
   private lastStatus = "";
@@ -36,7 +36,7 @@ export class PlaceholderScene extends Phaser.Scene {
     this.add.text(24, 24, "PIXELDRAG / F02", { fontSize: "20px", color: "#e5e7eb" });
     this.add.text(24, 54, "Side-view renderer smoke scene", { fontSize: "14px", color: "#a1a1aa" });
     validateVehicle(prototypeVehicle);
-    this.renderer = new PlaceholderVehicleRenderer(this.add.graphics());
+    this.vehicleRenderer = new PlaceholderVehicleRenderer(this.add.graphics());
     this.diagnostics = this.add.text(24, 80, "", { fontSize: "14px", color: "#e5e7eb" });
     this.lastTick = -1;
     this.lastStatus = "";
@@ -48,7 +48,7 @@ export class PlaceholderScene extends Phaser.Scene {
     if (this.lastTick === state.tick && this.lastStatus === state.status) return;
     this.lastTick = state.tick;
     this.lastStatus = state.status;
-    this.renderer?.render(toVisualState(prototypeVehicle, state.vehicle));
+    this.vehicleRenderer?.render(toVisualState(prototypeVehicle, state.vehicle));
     this.diagnostics?.setText(state.status + " | tick " + state.tick);
   }
 }
