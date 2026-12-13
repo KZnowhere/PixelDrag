@@ -3,6 +3,7 @@ import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain
 import { FixedStepClock, STEP_MS } from "./clock";
 import { EventBus } from "./events";
 import { createInputController, type InputFrame } from "./input/controller";
+import { parseProgress, type SavedProgress } from "./save/schema";
 
 export interface GameState {
   readonly status: "paused" | "running";
@@ -13,7 +14,7 @@ export interface GameState {
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -65,6 +66,13 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
   return {
     input,
+    getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings }),
+    restoreProgress: (value: unknown) => exclusive(() => {
+      const progress = parseProgress(value);
+      clock.reset();
+      input.setBindings(progress.bindings);
+      publish("progressRestored", Object.freeze({ ...initialGameState(), player: progress.player }));
+    }),
     createPlayer: (id: string, name: string) => exclusive(() => {
       if (state.player) throw new Error("A player profile already exists in this session");
       const player = createPlayerProfile(id, name);
