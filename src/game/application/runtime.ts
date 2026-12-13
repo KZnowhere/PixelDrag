@@ -113,7 +113,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     }
     let race = synchronizeRace(current.race, current.raceHandoff, current.raceDistanceId);
     if (inputFrame && previous.race.phase === "racing" && race.phase === "racing") {
-      race = advanceQuarterMile(race, previous.vehicle, current.vehicle, previous.elapsedMs, current.elapsedMs, current.tick);
+      race = advanceRaceDistance(race, previous.vehicle, current.vehicle, previous.elapsedMs, current.elapsedMs, current.tick);
     }
     if (current.raceHandoff.phase === "active" && (race.phase === "finished" || race.phase === "aborted")) {
       input.clear();
