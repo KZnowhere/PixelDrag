@@ -55,3 +55,14 @@ select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
 .save-panel { margin-top: 16px; }
 .save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .save-actions button { padding: 8px 12px; }
+
+/* F07 preferences and functional display modes. */
+.preferences-panel { margin: 16px 0; }
+.preferences-panel fieldset { display: grid; gap: 12px; border: 1px solid #646c79; min-width: 0; }
+.preferences-panel label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.preferences-panel select { min-height: 44px; font: inherit; }
+.preferences-panel input[type="range"] { width: 100%; }
+.preferences-panel .preference-check { justify-content: flex-start; }
+html[data-game-display="compact"] .game-host { max-width: 640px; margin-inline: auto; }
+html[data-touch-controls="hide"] .driving-grid { display: none; }
+@media (pointer: fine) { html[data-touch-controls="auto"] .driving-grid { display: none; } }

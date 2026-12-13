@@ -5,7 +5,7 @@ import { toVisualState, type VehicleRenderer, type VehicleVisualState } from "..
 import { projectVehicle } from "../placeholderGeometry";
 
 class PlaceholderVehicleRenderer implements VehicleRenderer {
-  constructor(private readonly graphics: Phaser.GameObjects.Graphics) {}
+  constructor(private readonly graphics: Phaser.GameObjects.Graphics, private readonly detailed: boolean) {}
 
   render(state: VehicleVisualState): void {
     const g = this.graphics;
@@ -13,10 +13,10 @@ class PlaceholderVehicleRenderer implements VehicleRenderer {
     g.clear();
     g.fillStyle(0x75869a).fillRect(x, 282, length, 31);
     g.fillStyle(0x75869a).fillRect(x + length * .24, 263, length * .48, 19);
-    g.fillStyle(0xb5c4d1).fillRect(x + length * .29, 266, length * .36, 13);
+    if (this.detailed) g.fillStyle(0xb5c4d1).fillRect(x + length * .29, 266, length * .36, 13);
     for (const axleX of [rearAxleX, frontAxleX]) {
       g.fillStyle(0x151719).fillCircle(axleX, 311, 15);
-      g.fillStyle(0x9099a2).fillCircle(axleX, 311, 7);
+      if (this.detailed) g.fillStyle(0x9099a2).fillCircle(axleX, 311, 7);
     }
   }
 }
@@ -36,7 +36,7 @@ export class PlaceholderScene extends Phaser.Scene {
     this.add.text(24, 24, "PIXELDRAG / F02", { fontSize: "20px", color: "#e5e7eb" });
     this.add.text(24, 54, "Side-view renderer smoke scene", { fontSize: "14px", color: "#a1a1aa" });
     validateVehicle(prototypeVehicle);
-    this.vehicleRenderer = new PlaceholderVehicleRenderer(this.add.graphics());
+    this.vehicleRenderer = new PlaceholderVehicleRenderer(this.add.graphics(), this.runtime.getSnapshot().settings.graphics === "standard");
     this.diagnostics = this.add.text(24, 80, "", { fontSize: "14px", color: "#e5e7eb" });
     this.lastTick = -1;
     this.lastStatus = "";

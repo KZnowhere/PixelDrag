@@ -21,19 +21,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       frameId = requestAnimationFrame(frame);
     };
+    const onBlur = () => { if (runtime.getSnapshot().settings.pauseOnBlur) runtime.pause(); };
     const onVisibility = () => {
       previous = null;
       runtime.discardFrameRemainder();
+      if (document.hidden) onBlur();
     };
     const off = runtime.on("stateChanged", ({ action }) => {
       if (action !== "tick") previous = null;
     });
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
     frameId = requestAnimationFrame(frame);
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
       off();
     };
   }, [runtime]);

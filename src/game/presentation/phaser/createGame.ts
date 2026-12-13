@@ -9,6 +9,7 @@ export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Ga
     width: 960,
     height: 540,
     backgroundColor: "#242830",
+    fps: { limit: runtime.getSnapshot().settings.fpsLimit },
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
