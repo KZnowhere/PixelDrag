@@ -36,3 +36,9 @@ The original catalog has placeholder asset strings and authoritative SI dimensio
 ### A04 · Define chassis-specific pixel proportions and accessory mounts
 
 Local TypeScript and focused tests passed for src/game/presentation/art. Integration and visual gates are recorded in the final matrix.
+
+The A05 shared rasterizer composites the chassis and independently phased wheels. Cosmetic choices select palette, spokes, paint stripe, wing, pipe, cage and aero. No paint parameter enters physics. Damage and drag hardware are optional rendering hooks. The showroom reflection and driver are separate from racing.
+
+### A05 · Compose painted side elevations with independently mounted running gear
+
+Local TypeScript and focused tests passed for src/game/presentation/art src/game/domain/vehicles. Integration and visual gates are recorded in the final matrix.

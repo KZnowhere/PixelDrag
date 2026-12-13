@@ -125,3 +125,8 @@ dd{text-align:right}
  .profile-form>p,.profile-form>label{grid-column:1/-1}
  .profile-form>button{grid-column:2;grid-row:2}
 }
+.sprite-car{image-rendering:pixelated;position:absolute;background-size:100% 100%;pointer-events:none}
+.feature{width:min(46vw,84vh);left:47%;bottom:29%}
+.home{overflow:clip}
+@media(orientation:portrait){.feature{left:44%;width:78%;bottom:32%}}
+@media(max-width:430px){.driver{font-size:12px}.driver b{letter-spacing:0}.driver small{font-size:10px}.home-header .utilities{gap:4px}.driver svg{max-width:26px}.driver{gap:4px}}

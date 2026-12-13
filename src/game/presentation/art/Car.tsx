@@ -1,0 +1,13 @@
+"use client";
+import {useLayoutEffect,useRef} from "react";
+import {showcase,type Look} from "./car";
+import {manifests} from "./manifest";
+
+export function Car({id,look,driver=false}:{id:string;look?:Look;driver?:boolean}){
+ const ref=useRef<HTMLSpanElement>(null);
+ const m=manifests[id]??manifests["prototype-rwd"];
+ useLayoutEffect(()=>{
+  ref.current!.style.backgroundImage="url("+showcase(m,look??{},driver).toDataURL()+")";
+ },[m,look,driver]);
+ return <span ref={ref} className="sprite-car" data-sprite={m.assetId} aria-hidden="true" style={{aspectRatio:(m.width+90)/(m.height+78),width:100*(m.width+90)/m.width+"%",bottom:-12600/m.width+"%",left:-4000/m.width+"%"}}/>;
+}
