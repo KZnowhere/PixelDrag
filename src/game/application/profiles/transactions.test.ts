@@ -112,3 +112,23 @@ describe("E02 atomic transaction processing",()=>{
   expect(()=>planTransaction(15000,undefined,{...buy,amount:-1},time.toISOString())).toThrow();
  });
 });
+
+describe("F14 wallet recovery boundaries",()=>{
+ it("preserves legacy opening balance across multiple payments and profile reload",async()=>{
+  const {repo,store}=fixture();
+  await repo.create(0,makeSave({...doc().progress,player:{...doc().progress.player!,credits:12345}},time));
+  await repo.transact(1,a,reward,time);
+  const result=await repo.transact(2,a,buy,time);
+  expect(result.receipt.after).toBe(3845);
+  const restored=(await createProfileRepository(store).get(a))!.current.progress.player!;
+  expect(restored.ledger?.openingBalance).toBe(12345);
+  expect(restored.ledger?.entries).toHaveLength(2);
+  expect(restored.credits).toBe(3845);
+ });
+ it("rejects transaction before an active profile is selected",async()=>{
+  const {repo,store}=fixture(),session=createProfileSession(createGameRuntime(),repo);
+  await session.initialize();
+  await expect(session.transact(reward)).rejects.toThrow("Active profile changed");
+  expect(store.commit).not.toHaveBeenCalled();
+ });
+});

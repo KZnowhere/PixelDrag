@@ -163,7 +163,7 @@ test("two tabs cannot overwrite a newer revision", async ({ page, context }) => 
   await second.getByLabel("Player name", { exact: true }).fill("Stale Writer");
   await second.getByRole("button", { name: "Save name" }).click();
   await expect(second.locator(".save-banner")).toContainText("Save changed in another tab");
-  await expect.poll(async () => (await readSlot(page) as {current: {progress:{player:{name:string}}}}).current.progress.player.name).toBe("First Writer");
+  await expect.poll(async () => (await readProfiles(page)).profiles[0].current.progress.player.name).toBe("First Writer");
   await second.close({ runBeforeUnload: false });
 });
 

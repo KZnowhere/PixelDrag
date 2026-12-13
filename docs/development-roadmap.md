@@ -92,7 +92,7 @@ AI01 CI passed (372 unit, 31 E2E, one expected skip); AI02 CI passed; AI03–AI0
 
 ## P06.1 — Profile, Persistence & Transaction Foundation
 
-Added dependency phase before ownership. F09–F13 CI passed; E01–E02 implemented in Draft PR #8, final CI pending; F14 and default provider cutover outstanding. See [profile persistence](profile-persistence.md).
+Added dependency phase before ownership. F09–E02 implementation verified; F14 default cutover and regression implemented in Draft PR #8; final CI pending. See [profile persistence](profile-persistence.md).
 
 - F09 — Profile Repository
 - F10 — Multiple Local Profiles

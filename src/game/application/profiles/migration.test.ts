@@ -52,3 +52,36 @@ describe("F12 legacy migration",()=>{
   expect((await migrateLegacySave(f.source,f.destination)).profiles).toHaveLength(1);
  });
 });
+
+describe("F14 migration cutover safety",()=>{
+ it("migrates guest settings and a different named backup without merging identities",async()=>{
+  const guest=makeSave({player:null,settings:{...defaultSettings,masterVolume:23},bindings:defaultBindings});
+  const f=fixture(guest,doc());
+  const result=await migrateLegacySave(f.source,f.destination);
+  expect(result.guest?.current).toEqual(guest);
+  expect(result.profiles[0].current).toEqual(doc());
+  expect(result.legacyMigrated).toBe(true);
+ });
+ it("recovers explicitly from valid legacy backup without changing the original",async()=>{
+  const f=fixture({version:999},doc("Recovery"));
+  await expect(migrateLegacySave(f.source,f.destination)).rejects.toThrow();
+  const result=await migrateLegacySave(f.source,f.destination,true);
+  expect(result.profiles[0].current).toEqual(doc("Recovery"));
+  expect(await f.source.read()).toEqual({revision:3,current:{version:999},backup:doc("Recovery")});
+ });
+ it("allows two concurrent boots to converge on one migration marker",async()=>{
+  const f=fixture();
+  const [a,b]=await Promise.all([migrateLegacySave(f.source,f.destination),migrateLegacySave(f.source,f.destination)]);
+  expect(a).toEqual(b);expect(a.revision).toBe(1);expect(a.profiles).toHaveLength(1);
+  expect((await createProfileRepository(f.destination).read()).legacyMigrated).toBe(true);
+ });
+ it("fails closed for a missing backup or guest conflict",async()=>{
+  const f=fixture();
+  await expect(migrateLegacySave(f.source,f.destination,true)).rejects.toThrow("No valid legacy backup");
+  const guest=makeSave({player:null,settings:defaultSettings,bindings:defaultBindings});
+  const g=fixture(guest),repo=createProfileRepository(g.destination);
+  await repo.saveGuest(0,makeSave({...guest.progress,settings:{...defaultSettings,masterVolume:23}}));
+  await expect(migrateLegacySave(g.source,g.destination)).rejects.toThrow("guest settings conflict");
+  expect((await repo.read()).legacyMigrated).toBeUndefined();
+ });
+});

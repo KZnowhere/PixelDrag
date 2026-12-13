@@ -75,3 +75,36 @@ describe("F10 local profile sessions",()=>{
     expect(game.getSnapshot().player?.id).toBe(a);
   });
 });
+
+describe("F14 default guest and active profile persistence",()=>{
+ it("persists guest preferences without creating a profile and inherits them on first create",async()=>{
+  const {game,repo}=setup();
+  const session=createProfileSession(game,repo,()=>new Date(),{guest:true});
+  await session.initialize();
+  game.updateSettings({masterVolume:23});
+  game.input.setBindings({...defaultBindings,throttle:"ArrowUp"});
+  await session.save();
+  expect((await repo.read()).guest?.current.progress.player).toBeNull();
+  const fresh=createGameRuntime(),next=createProfileSession(fresh,repo,()=>new Date(),{guest:true});
+  await next.initialize();
+  expect(fresh.getSnapshot().settings.masterVolume).toBe(23);
+  expect(fresh.input.getSnapshot().bindings.throttle).toBe("ArrowUp");
+  await next.create(a,"Alpha");
+  expect(fresh.getSnapshot().player?.credits).toBe(15000);
+  expect(fresh.getSnapshot().settings.masterVolume).toBe(23);
+ });
+ it("restores only preferred existing identity or the sole profile if configured",async()=>{
+  const {session,repo}=setup();
+  await session.create(a,"Alpha");
+  const one=createGameRuntime();
+  await createProfileSession(one,repo,()=>new Date(),{guest:true,selectSingle:true}).initialize();
+  expect(one.getSnapshot().player?.id).toBe(a);
+  await session.create(b,"Beta");
+  const preferred=createGameRuntime();
+  await createProfileSession(preferred,repo,()=>new Date(),{guest:true,selectSingle:true,preferredId:()=>b}).initialize();
+  expect(preferred.getSnapshot().player?.id).toBe(b);
+  const unknown=createGameRuntime();
+  await createProfileSession(unknown,repo,()=>new Date(),{guest:true,selectSingle:true,preferredId:()=>"missing"}).initialize();
+  expect(unknown.getSnapshot().player).toBeNull();
+ });
+});
