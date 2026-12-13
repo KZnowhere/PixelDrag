@@ -15,7 +15,7 @@ export function RuntimeDebugPanel() {
         {" · "}Front {state.powertrain.frontNm.toFixed(0)} N·m / Rear {state.powertrain.rearNm.toFixed(0)} N·m
         {state.powertrain.gearbox.missed && " · Shift missed"}
       </p>
-      <button type="button" onClick={() => runtime.start()} disabled={state.status === "running"}>Start clock</button>{" "}
+      <button type="button" onClick={() => runtime.start()} disabled={state.status === "running" || state.burnout.phase !== "idle"}>Start clock</button>{" "}
       <button type="button" onClick={() => runtime.pause()} disabled={state.status === "paused"}>Pause clock</button>{" "}
       <button type="button" onClick={() => runtime.reset()}>Reset clock</button>
     </section>

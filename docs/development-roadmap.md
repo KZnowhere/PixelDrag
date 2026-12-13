@@ -30,7 +30,7 @@ Merged; V01–V08 verified within existing scope.
 
 ## P03 — Physics and Traction
 
-Implemented and CI-verified in PR #4 integration branch; not yet in main.
+Implemented and CI-verified; integrated into main through PR #4.
 
 - PH01 — Fixed-Timestep Simulation
 - PH02 — Vehicle Longitudinal Dynamics
@@ -43,7 +43,7 @@ Implemented and CI-verified in PR #4 integration branch; not yet in main.
 
 ## P03.1 — Physics Integration & Foundation Reconciliation
 
-Added reconciliation phase; I01–I04 verified; I05 documentation update in this commit; latest-head CI and main integration pending.
+Added reconciliation phase; I01–I05 implemented, final CI 49082130013 passed; PR #4 merged.
 
 - I01 — Branch Reconciliation
 - I02 — Architecture Audit
@@ -53,7 +53,7 @@ Added reconciliation phase; I01–I04 verified; I05 documentation update in this
 
 ## P04 — Burnout and Launch
 
-Next after PR #4 gate and integration. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
+PR #5 B01–B07 CI passed; B08 handoff preview implemented, final P04 regression and merge review pending. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
 
 - B01 — Burnout State Machine
 - B02 — FWD Burnout
@@ -66,7 +66,7 @@ Next after PR #4 gate and integration. Reuse P03 tire/thermal state and shared p
 
 ## P05 — Drag Racing Engine
 
-Pending. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
+Pending. Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
 
 - R01 — Race Lifecycle
 - R02 — Quarter-Mile Racing

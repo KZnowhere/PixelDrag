@@ -1,0 +1,24 @@
+import {test,expect} from "@playwright/test";
+import {openGame,nav} from "./helpers";
+test("B08 race preview selection, handoff guards and reset",async({page})=>{
+  await openGame(page,"/play");
+  const tree=page.getByRole("region",{name:"Christmas tree timing"});
+  const handoff=page.getByRole("region",{name:"Race handoff preview"});
+  await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
+  await expect(tree.getByLabel("Launch purpose")).toHaveValue("practice");
+  await tree.getByLabel("Launch purpose").selectOption("race");
+  await expect(tree.getByLabel("Launch purpose")).toHaveValue("race");
+  await expect(tree.getByRole("button",{name:"Start tree"})).toBeDisabled();
+  const burn=page.getByRole("region",{name:"Burnout preparation"});
+  await burn.getByRole("button",{name:"Prepare burnout"}).click();
+  await burn.getByRole("button",{name:"Skip burnout"}).click();
+  await page.getByRole("button",{name:"Begin staging"}).click();
+  await expect(tree.getByRole("button",{name:"Start tree"})).toBeDisabled();
+  await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await nav(page,"/garage");await nav(page,"/play");
+  await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
+});

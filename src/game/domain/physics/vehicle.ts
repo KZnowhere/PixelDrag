@@ -33,6 +33,7 @@ export interface DriverInput extends Pedals {
   readonly automatic: boolean;
   readonly handling?: "arcade" | "simulation";
   readonly holdAxle?: "front" | "rear";
+  readonly brakeAxles?: "front" | "rear" | "both";
   readonly engineControls?: Omit<EngineInput, "throttle" | "loadNm">;
 }
 
@@ -42,7 +43,7 @@ function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: 
   const loads = axleLoads(car.massKg, car.frontMassFraction, car.chassis.wheelbaseM, car.chassis.centerOfGravityHeightM, vehicle.accelerationMps2);
   const powertrain = stepPowertrain(car, previous, input, vehicle.front.omega, vehicle.rear.omega,
     dt, input.automatic, { ambientC: road.ambientC, ...input.engineControls });
-  const brakes = axleBrakes(setup.suspension, input.brake);
+  const brakes = axleBrakes(setup.suspension, input.brake, input.brakeAxles);
   const axle = (wheel: "front" | "rear", loadN: number, torqueNm: number) => {
     const front = wheel === "front";
     const tire = front ? setup.frontTire : setup.rearTire;

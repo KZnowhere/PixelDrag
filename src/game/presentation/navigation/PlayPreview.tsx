@@ -4,6 +4,10 @@ import { useEffect } from "react";
 import { GameHost } from "../GameHost";
 import { useGameRuntime } from "../GameProvider";
 import { RuntimeDebugPanel } from "../RuntimeDebugPanel";
+import { RaceHandoffPanel } from "../burnout/RaceHandoffPanel";
+import { ChristmasTree } from "../burnout/ChristmasTree";
+import { StagingPanel } from "../burnout/StagingPanel";
+import { BurnoutPanel } from "../burnout/BurnoutPanel";
 import { DrivingControls } from "../input/DrivingControls";
 import { useSelectedVehicle } from "../vehicles/VehicleCatalogPanel";
 
@@ -15,6 +19,10 @@ export function PlayPreview() {
     <p>Active preview: {vehicle.name}</p>
     <GameHost />
     <RuntimeDebugPanel />
+    <BurnoutPanel />
+    <StagingPanel />
+    <ChristmasTree />
+    <RaceHandoffPanel />
     <DrivingControls />
     <p className="muted">Start the clock to run the engine. Hold the clutch, shift up into first, then release the clutch and apply throttle.</p>
   </>;

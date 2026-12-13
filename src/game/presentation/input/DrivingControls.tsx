@@ -62,7 +62,7 @@ export function DrivingControls() {
   return (
     <section className="screen-panel input-panel" tabIndex={0} aria-label={t("Driving controls")}>
       <h2>{t("Driving controls")}</h2>
-      <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs are diagnostic only until vehicle simulation is implemented.</p>
+      <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs drive the shared vehicle simulation.</p>
       <div className="driving-grid">
         {actions.map(action => (
           <button key={action} type="button" className="driving-button"

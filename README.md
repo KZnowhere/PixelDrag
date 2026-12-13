@@ -15,7 +15,7 @@ npm run build
 Open http://localhost:3000 to view the main menu, then select Play for the placeholder scene and runtime diagnostics. No external assets or backend required.
 
 ## Roadmap
-P01 and P02 are merged. P03 Physics and Traction is CI-verified on the P03.1 integration branch (Draft PR #4), not yet merged to main. Next: P04 Burnout and Launch after the integration gate.
+P01 and P02 are merged. P03 Physics and Traction was integrated into main through PR #4; final CI passed. P04 Burnout and Launch begins in PR #5 with B01 lifecycle.
 
 - [Development status](docs/development-status.md)
 - [Master-aligned P01–P16 roadmap](docs/development-roadmap.md)

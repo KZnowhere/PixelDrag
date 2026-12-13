@@ -6,10 +6,10 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | --- | --- | --- |
 | P01 Foundation | F01–F08 baseline passed | PR #1 merged; expanded menus, controls, multiple profiles, LocalStorage and settings remain |
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
-| P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 merged into P02 feature branch; reconciled in PR #4, not main yet |
-| P03.1 Integration | I01–I04 verified; I05 docs implemented | Draft PR #4; latest-head CI and merge review pending |
-| P04 Burnout and launch | B01–B08 pending | Next after integration |
-| P05 Racing | R01–R08 pending | No race timing/results yet |
+| P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
+| P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
+| P04 Burnout and launch | B01–B07 CI passed; B08 implemented, verification pending | Draft PR #5; merge review pending |
+| P05 Racing | R01–R08 pending | B08 start interface only; race ET/results pending |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
@@ -25,11 +25,11 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 
 ## Verified integration baseline
 
-Main: 93145453206e1020dc7931a6c4532970549255e5. I01 two-parent integration dd3f9f67 preserved P03 source contents. I01 CI 49081456550 passed. I02 audit 53b2d726 records ten findings. I03 code commit 6c3fbc13378b387965ca0e5b36be151b1008faf0 passed CI 49081761564 (165 Vitest tests in 25 files; 16 Playwright passed, 1 expected WebKit CDP skip, zero failures). I04 verified completed logs; [regression report](integration-regression.md). I05 synchronizes this document, README and roadmap. This is documentation-only relative to tested code; latest PR head still requires CI confirmation. PR #4 remains Draft; main unchanged.
+Main: 93145453206e1020dc7931a6c4532970549255e5. I01 two-parent integration dd3f9f67 preserved P03 source contents. I01 CI 49081456550 passed. I02 audit 53b2d726 records ten findings. I03 code commit 6c3fbc13378b387965ca0e5b36be151b1008faf0 passed CI 49081761564 (165 Vitest tests in 25 files; 16 Playwright passed, 1 expected WebKit CDP skip, zero failures). I04 verified completed logs; [regression report](integration-regression.md). I05 synchronizes this document, README and roadmap. This is documentation-only relative to tested code; latest PR head still requires CI confirmation. Historical integration checkpoint; PR #4 subsequently merged at 9fd172ea after CI 49082130013 passed.
 
 ## Current runtime and outstanding requirements
 
-Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay, race eligibility and timing interpolation are not implemented. See [clock policy](simulation-clock-policy.md).
+Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay and race eligibility are not implemented; B07 adds prototype stage-beam crossing interpolation for practice reaction timing only. See [clock policy](simulation-clock-policy.md).
 Existing persistence remains single-profile IndexedDB v2, 10,000 starting credits. Multi-profile LocalStorage provider and 15,000 new-profile starting balance are scheduled for P06.1, not implemented now. Existing player balances must survive migration. Physical device verification and calibration remain outstanding.
 
 ## Historical milestone notes
@@ -97,3 +97,15 @@ Model damped suspension travel and independently proportioned axle brakes. The f
 Play samples the same controls into a coupled engine, clutch, wheel, contact patch and chassis simulation. Controlled tests fix chassis mass, gear ratios, engine, driveline efficiency, inertia and tires while switching the driven axles and surface grip. They cover acceleration, braking and neutral rest. Calibration exposed rapid automatic upshifts during wheelspin. Bounding the physics substep to 1/240 s, cutting throttle during automatic shifts and checking shaft speed before an upshift corrected the behavior. The stock turbo RWD simulation crossed 402 m between 15 and 16 s on a dry strip with automatic shifts.
 
 Files changed include the physics modules under src/game/domain/physics, the clock, Play runtime, engine/transmission coupling, HUD, placeholder renderer, tests and the browser launch scenario. Strict type checking, lint and 158 unit tests passed. Physical coefficients describe fictional vehicles. The next phase is P04 burnout and launch.
+
+## B01 — Burnout State Machine
+
+Implemented on feat/burnout-launch. Six immutable states (idle, ready, active, completed, skipped, cancelled); prepare only while paused at near-rest (speed <= 0.1 m/s and axle omega <= 0.5 rad/s), active uses existing stepVehicle and input. Provisional 600-tick / 10-second cap; manual completion, skip before start, cancellation, interruption and reset handling. Clock can stop mid-batch at terminal transition; terminal snapshot remains frozen until explicit reset or vehicle change/restore. No new heating math, axle assist or race staging. Save v2 unchanged. Unit/runtime and browser tests added; latest CI must pass before marking B01 verified.
+
+B02–B04: active burnout uses rated axle brake routing from resolved drive assembly; FWD rear, RWD front, AWD both. No rear-only AWD mode without compatible parts, no independent tire heat model. B01 CI 49082616870 passed; latest regression pending.
+
+B05/B06: compound-specific readiness and slip-power smoke feedback, physical staging zones, optional ECU two-step and bounded practice launch. B02–B04 CI 49083076320 passed; latest full regression pending. Stock tires only in preview; actual race tree and handoff pending.
+
+B07: Sportsman and Pro tree, physical departure RT, red light, cancellation and bounded practice launch; B06 final CI 49083831160 passed. B07 full regression pending. No race ET, ranked results or rewards.
+
+B08: explicit race handoff preview consumes valid B07 crossing, preserves complete immutable launch state and continues shared physics without practice limit. Red light/interruption cannot produce a valid start. B07 final CI 49085340679 passed (233 unit, 22 E2E, one skip). P04 final regression pending. P05 owns actual race lifecycle, track geometry, ET/checkpoints and results.

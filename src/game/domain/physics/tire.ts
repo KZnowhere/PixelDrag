@@ -15,19 +15,24 @@ export interface Tire {
   readonly rimInches: number;
   readonly pressureKpa: number;
 }
-export interface AxleState { readonly omega: number; readonly slip: number; readonly temperatureC: number; readonly wear: number; }
-export const coldAxle = (ambientC: number): AxleState => ({ omega: 0, slip: 0, temperatureC: ambientC, wear: 0 });
+export interface AxleState { readonly omega: number; readonly slip: number; readonly temperatureC: number; readonly wear: number; readonly slipPowerW?: number; }
+export const coldAxle = (ambientC: number): AxleState => ({ omega: 0, slip: 0, temperatureC: ambientC, wear: 0, slipPowerW: 0 });
 export function radiusM(tire: Tire) {
   if (![tire.widthMm, tire.aspectRatio, tire.rimInches, tire.pressureKpa].every(n => Number.isFinite(n) && n > 0) ||
       tire.aspectRatio > 1 || !(tire.compound in compounds)) throw new RangeError("Invalid tire specification");
   return tire.rimInches * .0254 / 2 + tire.widthMm / 1000 * tire.aspectRatio;
 }
+export function thermalGripFactor(tire: Tire, temperatureC: number) {
+  const { optimumC } = compounds[tire.compound];
+  return clamp(1 - Math.abs(temperatureC - optimumC) * (temperatureC > optimumC ? .012 : .005), .38, 1);
+}
+export function wearGripFactor(wear: number) { return 1 - .55 * clamp(wear, 0, 1); }
 export function gripCoefficient(tire: Tire, state: AxleState, loadN: number) {
-  const { mu, optimumC } = compounds[tire.compound];
-  const thermal = clamp(1 - Math.abs(state.temperatureC - optimumC) * (state.temperatureC > optimumC ? .012 : .005), .38, 1);
+  const { mu } = compounds[tire.compound];
+  const thermal = thermalGripFactor(tire, state.temperatureC);
   const pressure = clamp(1 - Math.abs(tire.pressureKpa - 205) * .0018, .55, 1);
   const loadFactor = clamp((Math.max(1, loadN) / (8000 * tire.widthMm / 235)) ** -.09, .82, 1.12);
-  return mu * thermal * pressure * loadFactor * (1 - .55 * clamp(state.wear, 0, 1));
+  return mu * thermal * pressure * loadFactor * wearGripFactor(state.wear);
 }
 
 /** Contact impulse required to match tread and road speeds, bounded by axle grip. */
@@ -44,5 +49,5 @@ export function contactPatch(state: AxleState, tire: Tire, speedMps: number, mas
   const slipPowerW = Math.abs((omega * radius - speedMps - forceN * dt / massKg) * forceN);
   const temperatureC = state.temperatureC + dt * (slipPowerW / 18000 - (state.temperatureC - ambientC) * (.012 + .0006 * Math.abs(speedMps)));
   const wear = clamp(state.wear + dt * slipPowerW * compounds[tire.compound].wearRate / 2.5e8, 0, 1);
-  return { forceN, axle: { omega, slip, temperatureC, wear } };
+  return { forceN, axle: { omega, slip, temperatureC, wear, slipPowerW } };
 }

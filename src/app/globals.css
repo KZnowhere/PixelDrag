@@ -68,3 +68,8 @@ html[data-touch-controls="hide"] .driving-grid { display: none; }
 @media (pointer: fine) { html[data-touch-controls="auto"] .driving-grid { display: none; } }
 
 #preview-vehicle { min-height: 44px; font: inherit; max-width: 100%; }
+
+.christmas-tree { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; max-width: 18rem; background: #20242b; border-radius: .65rem; padding: .65rem; margin: .75rem 0; }
+.tree-lamp { display: grid; place-items: center; min-height: 2.5rem; border-radius: .4rem; color: #f4f4f5; font-size: .8rem; font-weight: 700; }
+.tree-lamp[data-lit='true'] { color: #141414; }
+.tree-lamp:nth-child(n+3) { grid-column: 1 / -1; }

@@ -1,3 +1,8 @@
+import { idleRaceHandoff, beginRaceHandoff, resolveRaceHandoff, interruptRaceHandoff, isRaceHandoffOpen, type RaceHandoff, type RaceStart, type LaunchPurpose, type HandoffReason } from "../domain/burnout/raceHandoff";
+import { idleTree, startTree, stepTree, cancelTree, isTreeWaiting, TREE_MAX_FRAME_MS, type TreeState, type TreeMode, type TreeCancelReason } from "../domain/burnout/tree";
+import { idleStaging, canReady, STAGE_END_M, stagingPosition, beginStaging, configureLaunch, armStaging, releasePractice, cancelStaging, isStagingOpen, stepStaging, stagingDriverInput, type StagingState, type StageReason } from "../domain/burnout/staging";
+import { canPrepareBurnout, idleBurnout, isBurnoutOpen, transitionBurnout, type BurnoutCommand, type BurnoutState } from "../domain/burnout/session";
+import { burnoutDriverInput } from "../domain/burnout/drivePolicy";
 import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { dryStrip } from "../domain/physics/resistance";
@@ -14,6 +19,10 @@ export interface GameState {
   readonly tick: number;
   readonly elapsedMs: number;
   readonly vehicle: PhysicsState;
+  readonly burnout: BurnoutState;
+  readonly staging: StagingState;
+  readonly tree: TreeState;
+  readonly raceHandoff: RaceHandoff;
   readonly powertrain: PowertrainState;
   readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
@@ -21,10 +30,11 @@ export interface GameState {
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged" | "stagingChanged" | "treeChanged" | "raceHandoffChanged";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
+  raceStarted: RaceStart;
   timeDropped: Readonly<{ droppedMs: number }>;
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
@@ -33,7 +43,7 @@ const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(veh
 
 export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
+    player: null, settings: defaultSettings, burnout: idleBurnout, staging: idleStaging, tree: idleTree, raceHandoff: idleRaceHandoff, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
@@ -69,20 +79,88 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
     if (current.selectedVehicleId !== previous.selectedVehicleId) setup = stockPhysics(stockPowertrain(current.selectedVehicleId));
     if (inputFrame) {
-      const next = stepVehicle(setup, previous.vehicle, previous.powertrain,
-        { ...inputFrame, automatic: false }, dryStrip, STEP_MS / 1000);
-      current = Object.freeze({ ...current, ...next });
+      const pedals = { ...inputFrame, automatic: false };
+      const driver = previous.burnout.phase === "active" ? burnoutDriverInput(setup.powertrain.drive, pedals) : stagingDriverInput(previous.tree.phase === "green" ? {...previous.staging,limiterEnabled:false} : previous.staging, setup.powertrain.engine, pedals);
+      const next = stepVehicle(setup, previous.vehicle, previous.powertrain, driver, dryStrip, STEP_MS / 1000);
+      const burnout = transitionBurnout(previous.burnout, "tick");
+      let tree = previous.tree;
+      let raceHandoff = previous.raceHandoff;
+      let staging: StagingState;
+      if (isTreeWaiting(tree)) {
+        tree = stepTree(tree, stagingPosition(previous.staging,previous.vehicle.distanceM), stagingPosition(previous.staging,next.vehicle.distanceM),
+          next.powertrain.gearbox.gear===1 && next.powertrain.gearbox.shiftRemainingS===0);
+        raceHandoff=resolveRaceHandoff(raceHandoff,tree,{configuration:vehicleRegistry.stockConfiguration(previous.selectedVehicleId),
+          road:dryStrip,burnout,staging:previous.staging,tick:current.tick,vehicle:next.vehicle,powertrain:next.powertrain});
+        staging = raceHandoff.phase==="active" ? Object.freeze({...previous.staging,phase:"handedOff",launchTicks:0})
+          : raceHandoff.phase==="invalid" ? cancelStaging(previous.staging,"cancelled")
+          : tree.phase==="launched" ? Object.freeze({...previous.staging,phase:"launched",launchTicks:0})
+          : tree.phase==="red" || tree.phase==="cancelled" ? cancelStaging(previous.staging,"cancelled")
+          : previous.staging;
+      } else staging = stepStaging(previous.staging, next.vehicle, next.powertrain);
+      const ended = (previous.burnout.phase === "active" && burnout.phase === "completed") || (isStagingOpen(previous.staging) && !isStagingOpen(staging) && raceHandoff.phase!=="active");
+      if (ended) input.clear();
+      current = Object.freeze({ ...current, ...next, burnout, staging, tree, raceHandoff, status: ended ? "paused" : current.status });
     }
     state = current;
     for (const listener of [...listeners]) {
       try { listener(); } catch (error) { report(error); }
     }
     bus.emit("stateChanged", Object.freeze({ previous, current, action }));
+    if (previous.raceHandoff.phase!=="active" && current.raceHandoff.phase==="active") bus.emit("raceStarted",current.raceHandoff.start);
     if (inputFrame) bus.emit("tick", Object.freeze({ tick: state.tick, deltaMs: STEP_MS, elapsedMs: state.elapsedMs, input: inputFrame }));
   };
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
+  const burnoutCommand = (command: BurnoutCommand) => {
+    if (command === "prepare" && !canPrepareBurnout(state.status, state.burnout, state.vehicle)) return;
+    const burnout = transitionBurnout(state.burnout, command);
+    if (burnout === state.burnout) return;
+    clock.reset();
+    input.clear();
+    publish("burnoutChanged", Object.freeze({ ...state, burnout, status: burnout.phase === "active" ? "running" : "paused" }));
+  };
+  const publishStaging = (staging: StagingState, status: GameState["status"]) => {
+    if (staging === state.staging) return;
+    if (status !== state.status) { clock.reset(); input.clear(); }
+    publish("stagingChanged", Object.freeze({...state, staging, status}));
+  };
+  const interruptStaging = (reason: StageReason) => {
+    const staging=cancelStaging(state.staging,reason);
+    if(staging===state.staging)return;
+    const tree=cancelTree(state.tree,reason==="overshoot"?"leftStage":reason==="practiceLimit"?"cancelled":reason);
+    clock.reset();input.clear();
+    publish("stagingChanged",Object.freeze({...state,staging,tree,raceHandoff:interruptRaceHandoff(state.raceHandoff,tree.reason??"cancelled"),status:"paused"}));
+  };
+  const interruptTree = (reason: TreeCancelReason) => {
+    if(!isTreeWaiting(state.tree))return;
+    clock.reset();input.clear();
+    publish("treeChanged",Object.freeze({...state,tree:cancelTree(state.tree,reason),staging:cancelStaging(state.staging,"cancelled"),raceHandoff:interruptRaceHandoff(state.raceHandoff,reason),status:"paused"}));
+  };
+  const stopRaceHandoff=(reason:HandoffReason)=>{
+    if(state.raceHandoff.phase!=="active")return;
+    clock.reset();input.clear();
+    publish("raceHandoffChanged",Object.freeze({...state,raceHandoff:interruptRaceHandoff(state.raceHandoff,reason),status:"paused"}));
+  };
   return {
     input,
+    stopRacePreview: () => exclusive(() => stopRaceHandoff("previewStopped")),
+    beginStaging: () => exclusive(() => {
+      if(state.status!=="paused")return;
+      publishStaging(beginStaging(state.burnout,state.staging,state.vehicle.distanceM,setup.powertrain.engine),"running");
+    }),
+    configureLaunch: (enabled: boolean, rpm: number) => exclusive(() => { if(state.tree.phase==="idle")publishStaging(configureLaunch(state.staging,setup.powertrain.engine,enabled,rpm),state.status); }),
+    armStaging: () => exclusive(() => publishStaging(armStaging(state.staging,state.vehicle,state.powertrain),state.status)),
+    releasePractice: () => exclusive(() => { if(state.tree.phase==="idle")publishStaging(releasePractice(state.staging,state.vehicle,state.powertrain),state.status); }),
+    startTree: (mode: TreeMode, purpose: LaunchPurpose = "practice") => exclusive(() => {
+      if(purpose!=="practice"&&purpose!=="race")throw new RangeError("Invalid launch purpose");
+      if(state.status!=="running"||state.tree.phase!=="idle"||state.staging.phase!=="ready"||!canReady(state.staging,state.vehicle,state.powertrain)||stagingPosition(state.staging,state.vehicle.distanceM)>=STAGE_END_M||clock.pendingSteps>0)return;
+      publish("treeChanged",Object.freeze({...state,tree:startTree(mode),raceHandoff:purpose==="race"?beginRaceHandoff(state.raceHandoff):state.raceHandoff}));
+    }),
+    cancelStaging: () => exclusive(() => interruptStaging("cancelled")),
+    prepareBurnout: () => exclusive(() => burnoutCommand("prepare")),
+    beginBurnout: () => exclusive(() => burnoutCommand("begin")),
+    finishBurnout: () => exclusive(() => burnoutCommand("finish")),
+    skipBurnout: () => exclusive(() => burnoutCommand("skip")),
+    cancelBurnout: () => exclusive(() => burnoutCommand("cancel")),
     selectVehicle: (id: string) => exclusive(() => {
       vehicleRegistry.getVehicle(id);
       if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
@@ -123,11 +201,12 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       return () => { listeners.delete(listener); };
     },
     on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) => bus.on(type, listener),
-    start: () => exclusive(() => { if (state.status !== "running") input.clear(); dispatch("start"); }),
+    start: () => exclusive(() => { if (state.burnout.phase !== "idle") return; if (state.status !== "running") input.clear(); dispatch("start"); }),
     pause: () => exclusive(() => {
       const running = state.status === "running";
       const discardedMs = clock.discard();
-      input.clear(); dispatch("pause");
+      input.clear();
+      if (isBurnoutOpen(state.burnout)) burnoutCommand("pause"); else if (isStagingOpen(state.staging)) interruptStaging("pause"); else if(state.raceHandoff.phase==="active")stopRaceHandoff("pause"); else dispatch("pause");
       if (running || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "pause", discardedMs, tick: state.tick }));
     }),
     reset: () => exclusive(() => { clock.reset(); input.clear(); dispatch("reset"); }),
@@ -135,13 +214,25 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     discardFrameRemainder: () => exclusive(() => {
       const discardedMs = clock.discard();
       input.clear();
-      if (state.status === "running" || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
+      const wasRunning = state.status === "running";
+      if (isBurnoutOpen(state.burnout)) burnoutCommand("visibility");
+      if (isStagingOpen(state.staging)) interruptStaging("visibility");
+      if(state.raceHandoff.phase==="active")stopRaceHandoff("visibility");
+      if (wasRunning || discardedMs > 0) bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
     }),
     advance: (deltaMs: number) => exclusive(() => {
       if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError("Invalid frame delta");
       if (state.status !== "running") return { steps: 0, droppedMs: 0, alpha: 0, pendingSteps: clock.pendingSteps, pendingMs: clock.pendingMs };
-      const result = clock.advance(deltaMs, () => dispatch("tick"));
+      if((isTreeWaiting(state.tree)||isRaceHandoffOpen(state.raceHandoff)) && (deltaMs>TREE_MAX_FRAME_MS || clock.pendingSteps>0)) {
+        if(state.raceHandoff.phase==="active")stopRaceHandoff("frameDelay");else interruptTree("frameDelay");
+        return Object.freeze({steps:0,droppedMs:0,alpha:0,pendingSteps:0,pendingMs:0});
+      }
+      const result = clock.advance(deltaMs, () => dispatch("tick"), () => state.status === "running");
       if (result.droppedMs > 0) bus.emit("timeDropped", Object.freeze({ droppedMs: result.droppedMs }));
+      if (result.droppedMs > 0 && isBurnoutOpen(state.burnout)) burnoutCommand("timeDropped");
+      if (result.droppedMs > 0 && isStagingOpen(state.staging)) interruptStaging("timeDropped");
+      if (result.droppedMs>0 && state.raceHandoff.phase==="active")stopRaceHandoff("timeDropped");
+      if ((state.burnout.phase !== "idle" && !isBurnoutOpen(state.burnout)) && !isStagingOpen(state.staging) && !isRaceHandoffOpen(state.raceHandoff)) { clock.discard(); return Object.freeze({ ...result, alpha: 0, pendingSteps: 0, pendingMs: 0 }); }
       return result;
     }),
   };
