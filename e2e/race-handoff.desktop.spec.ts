@@ -4,9 +4,9 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await openGame(page,"/play");
   const tree=page.getByRole("region",{name:"Christmas tree timing"});
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
-  await expect(handoff.getByLabel("Quarter mile length",{exact:true})).toHaveText("402.336 m");
-  await expect(handoff.getByLabel("Quarter mile progress",{exact:true})).toHaveText("0.000 m");
-  await expect(handoff.getByLabel("Quarter mile finish time",{exact:true})).toHaveCount(0);
+  await expect(handoff.getByLabel("Selected race length",{exact:true})).toHaveText("402.336 m");
+  await expect(handoff.getByLabel("Race distance travelled",{exact:true})).toHaveText("0.000 m");
+  await expect(handoff.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
   await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
@@ -28,4 +28,32 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
   await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
+});
+
+test("R03 selects exact distances and locks selection before burnout until reset",async({page})=>{
+  await openGame(page,"/play");
+  const handoff=page.getByRole("region",{name:"Race handoff preview"});
+  const selection=handoff.getByLabel("Race distance selection",{exact:true});
+  const length=handoff.getByLabel("Selected race length",{exact:true});
+  await expect(selection).toHaveValue("quarter");
+  await expect(selection.locator("option")).toHaveCount(3);
+  await selection.selectOption("half");
+  await expect(length).toHaveText("804.672 m");
+  await selection.selectOption("mile");
+  await expect(length).toHaveText("1609.344 m");
+  await expect(handoff.getByLabel("Race distance travelled",{exact:true})).toHaveText("0.000 m");
+  await page.getByRole("button",{name:"Prepare burnout"}).click();
+  await expect(selection).toBeDisabled();
+  await page.getByRole("button",{name:"Skip burnout"}).click();
+  await page.getByRole("button",{name:"Begin staging"}).click();
+  await expect(selection).toBeDisabled();
+  await nav(page,"/garage");await nav(page,"/play");
+  await expect(selection).toBeDisabled();
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(selection).toBeEnabled();
+  await expect(selection).toHaveValue("mile");
+  await expect(length).toHaveText("1609.344 m");
+  await expect(handoff.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
+  await selection.selectOption("quarter");
+  await expect(length).toHaveText("402.336 m");
 });

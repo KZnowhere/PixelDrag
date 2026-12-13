@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUARTER_MILE_M, QUARTER_MILE_LIMIT_MS, quarterMileFinish, quarterMileProgress } from "./quarterMile";
+import { raceDistances, resolveRaceDistance, raceDistanceFinish, raceDistanceProgress, type RaceDistanceId } from "./distances";
 import { advanceRaceDistance, idleRace, synchronizeRace, type RaceState } from "./session";
 import { vehicleRegistry } from "../vehicles/catalog";
 import { parkedVehicle } from "../physics/vehicle";
@@ -56,5 +57,34 @@ describe("R02 quarter-mile finish",()=>{
   it("rejects malformed timing segments rather than manufacturing a finish",()=>{
     expect(()=>quarterMileFinish(start,motion(beam-1),motion(NaN),2000,2020,122)).toThrow(RangeError);
     expect(()=>quarterMileFinish(start,motion(beam-1),motion(beam),2000,2000,122)).toThrow(RangeError);
+  });
+});
+
+describe("R03 shared distance detector",()=>{
+  it("exposes exactly three immutable distances and rejects unknown ids",()=>{
+    expect(raceDistances).toEqual({quarter:402.336,half:804.672,mile:1609.344});
+    expect(Object.isFrozen(raceDistances)).toBe(true);
+    expect(()=>resolveRaceDistance("unknown" as RaceDistanceId)).toThrow(RangeError);
+    expect(()=>resolveRaceDistance("toString" as RaceDistanceId)).toThrow(RangeError);
+  });
+  it.each(["half","mile"] as const)("ignores shorter beams and finishes only at selected %s",distanceId=>{
+    const waiting=synchronizeRace(idleRace,{phase:"awaitingLaunch"},distanceId);
+    const running=synchronizeRace(waiting,{phase:"active",start},"quarter");
+    expect(running).toMatchObject({phase:"racing",distanceId});
+    const finishBeam=start.startBeamM+raceDistances[distanceId];
+    for(const shorter of Object.values(raceDistances).filter(d=>d<raceDistances[distanceId])){
+      const shortBeam=start.startBeamM+shorter;
+      expect(advanceRaceDistance(running,motion(shortBeam-1),motion(shortBeam+1),2000,2020,122)).toBe(running);
+    }
+    expect(raceDistanceProgress(distanceId,start,motion(finishBeam+5))).toBe(raceDistances[distanceId]);
+    expect(raceDistanceFinish(distanceId,start,motion(finishBeam+1),motion(finishBeam-1),2000,2020,122)).toBeNull();
+    const end=advanceRaceDistance(running,motion(finishBeam-1),motion(finishBeam+1),2000,2020,122);
+    expect(end).toMatchObject({phase:"finished",distanceId,finish:{distanceM:raceDistances[distanceId],finishBeamM:finishBeam,etMs:810}});
+    expect(advanceRaceDistance(end,motion(finishBeam-1),motion(finishBeam+1),2000,2020,122)).toBe(end);
+  });
+  it.each(["half","mile"] as const)("applies the same timeout to %s",distanceId=>{
+    const running=synchronizeRace(synchronizeRace(idleRace,{phase:"awaitingLaunch"},distanceId),{phase:"active",start});
+    const end=start.departureElapsedMs+QUARTER_MILE_LIMIT_MS;
+    expect(advanceRaceDistance(running,motion(5.5),motion(5.5),end-10,end,10873)).toMatchObject({phase:"aborted",distanceId,reason:"raceTimeout"});
   });
 });
