@@ -16,7 +16,7 @@ export function ProfileSummary() {
         <p>Create your local racing identity. The development track preview is also available without a profile.</p>
         <Link href="/profile">Create profile</Link>
       </>}
-      <p className="muted">Session only. Reloading the page clears the profile until the save system is implemented.</p>
+      <p className="muted">Local autosave is enabled when storage is available. Manage backups in Settings.</p>
     </section>
   );
 }

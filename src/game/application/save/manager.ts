@@ -25,6 +25,7 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
   let current: SaveDocument | null = null;
   let backup: SaveDocument | null = null;
   let baseline = fingerprint(runtime.getProgress());
+  let needsMigration = false;
   let known = false, corrupt = false, conflict = false, applying = false, initialized = false;
   let initialization: Promise<void> | undefined;
   let queue: Promise<void> = Promise.resolve();
@@ -51,11 +52,13 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
         try { backup = slot.backup == null ? null : parseSave(slot.backup); } catch { backup = null; }
         try { current = parseSave(slot.current); }
         catch (error) { corrupt = true; throw error; }
+        needsMigration = (slot.current as { version?: unknown }).version === 0;
         apply(current);
       }
       baseline = fingerprint(runtime.getProgress());
       initialized = true;
       update("ready");
+      if (needsMigration) void save().catch(() => {});
     } catch (error) {
       initialized = true;
       update("error", errorText(error));
@@ -77,13 +80,14 @@ export function createSaveManager(runtime: GameRuntime, storage: SaveStorage, no
     backup = previous;
     current = next;
     corrupt = false;
+    needsMigration = false;
     baseline = fingerprint(next.progress);
   };
   const save = () => serialize(async () => {
     await initialize();
     if (!known || corrupt || conflict) throw new Error("Saving is blocked. Export your data or recover a valid backup.");
     const progress = runtime.getProgress();
-    if (current && fingerprint(progress) === baseline) {
+    if (current && !needsMigration && fingerprint(progress) === baseline) {
       update("ready");
       return;
     }

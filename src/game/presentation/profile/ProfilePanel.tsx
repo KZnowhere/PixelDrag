@@ -18,7 +18,7 @@ function NameForm({ player }: { player: PlayerProfile | null }) {
       if (player) {
         const updated = runtime.renamePlayer(name);
         setName(updated.name);
-        setMessage("Name saved for this session.");
+        setMessage("Name updated. Check local save status.");
       } else {
         const cryptoApi = globalThis.crypto;
         if (!cryptoApi || typeof cryptoApi.randomUUID !== "function") {
@@ -52,7 +52,7 @@ export function ProfilePanel() {
       <section className="screen-panel profile-summary" aria-label="Player identity">
         <h2>{player ? "Player identity" : "Create your profile"}</h2>
         {!player && <p>New players start at Level 1 with {STARTING_CREDITS.toLocaleString("en-US")} in-game credits.</p>}
-        <NameForm key={player?.id ?? "new"} player={player} />
+        <NameForm key={player ? player.id + ":" + player.name : "new"} player={player} />
         {player && <p className="player-id">Player ID: <code>{player.id}</code></p>}
       </section>
       {player && <>
@@ -77,7 +77,7 @@ export function ProfilePanel() {
           <p className="muted">Statistics are initialized but not populated until actual races are implemented.</p>
         </section>
       </>}
-      <p className="muted">Local session only. No account, cloud sync or persistent storage. Refreshing the page clears your profile.</p>
+      <p className="muted">Local profile. Autosave uses browser storage; export backups from Settings. No account or cloud sync.</p>
     </>
   );
 }

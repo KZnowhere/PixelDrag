@@ -48,3 +48,10 @@ select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
 .profile-form p { margin: 0; }
 .profile-form [role="alert"] { color: #ffb9b9; }
 .player-id { overflow-wrap: anywhere; }
+
+/* F06 save diagnostics and local backup controls. */
+.save-banner { max-width: 1000px; margin: 0 auto; padding: 8px 24px; font-size: .9rem; color: #c9d7e6; }
+.save-banner [role="alert"], .save-panel [role="alert"] { color: #ffb9b9; }
+.save-panel { margin-top: 16px; }
+.save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-actions button { padding: 8px 12px; }

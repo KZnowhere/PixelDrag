@@ -10,7 +10,7 @@ export function KeybindingEditor() {
   return (
     <section className="screen-panel" aria-labelledby="keybinding-title">
       <h2 id="keybinding-title">Keyboard bindings</h2>
-      <p className="muted">Choose a distinct physical key for each control. Changes apply immediately for this session. Permanent save arrives in F06/F07.</p>
+      <p className="muted">Choose a distinct physical key for each control. Changes apply immediately and autosave locally when storage is available.</p>
       <div className="binding-grid">
         {actions.map(action => (
           <label key={action}>
