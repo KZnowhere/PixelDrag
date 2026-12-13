@@ -1,4 +1,5 @@
 import type { VehicleSnapshot } from "../domain/vehicle";
+import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
 import { FixedStepClock, STEP_MS } from "./clock";
 import { EventBus } from "./events";
@@ -11,12 +12,13 @@ export interface GameState {
   readonly tick: number;
   readonly elapsedMs: number;
   readonly vehicle: Readonly<VehicleSnapshot>;
+  readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
   readonly settings: GameSettings;
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -25,14 +27,14 @@ export interface GameEvents {
 
 export function initialGameState(): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
+    player: null, settings: defaultSettings, selectedVehicleId: DEFAULT_VEHICLE_ID, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start": return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause": return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
-    case "reset": return Object.freeze({ ...initialGameState(), player: state.player, settings: state.settings });
+    case "reset": return Object.freeze({ ...initialGameState(), player: state.player, settings: state.settings, selectedVehicleId: state.selectedVehicleId });
     case "tick": {
       if (state.status !== "running") return state;
       const tick = state.tick + 1;
@@ -68,6 +70,14 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
   return {
     input,
+    selectVehicle: (id: string) => exclusive(() => {
+      vehicleRegistry.getVehicle(id);
+      if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
+      if (state.selectedVehicleId === id) return;
+      clock.reset();
+      input.clear();
+      publish("vehicleSelected", Object.freeze({ ...reduceGameState(state, "reset"), selectedVehicleId: id }));
+    }),
     getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {
       const progress = parseProgress(value);

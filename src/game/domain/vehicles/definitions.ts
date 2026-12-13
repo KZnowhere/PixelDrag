@@ -1,0 +1,51 @@
+import type { VehicleDefinition } from "../vehicle";
+
+/** All quantities use SI units except explicitly named RPM and dimensionless ratios. */
+export type Drivetrain = VehicleDefinition["drivetrain"];
+export interface EngineDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly fuel: "petrol" | "diesel";
+  readonly layout: "inline" | "v";
+  readonly cylinders: number;
+  readonly displacementM3: number;
+  readonly induction: "naturally-aspirated" | "turbocharged" | "supercharged";
+  readonly idleRpm: number;
+  readonly redlineRpm: number;
+  readonly limiterRpm: number;
+}
+export interface TransmissionDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: "manual";
+  readonly forwardRatios: readonly number[];
+  readonly reverseRatio: number;
+  readonly finalDriveRatio: number;
+}
+export interface ChassisDefinition extends VehicleDefinition {
+  readonly name: string;
+  readonly bodyStyle: "hatchback" | "coupe" | "pickup";
+  readonly widthM: number;
+  readonly heightM: number;
+  readonly frontOverhangM: number;
+  readonly frontMassFraction: number;
+  readonly centerOfGravityHeightM: number;
+  readonly dragCoefficient: number;
+  readonly frontalAreaM2: number;
+  readonly frontTireRadiusM: number;
+  readonly rearTireRadiusM: number;
+  readonly frontDriveFraction: number;
+  readonly stockEngineId: string;
+  readonly stockTransmissionId: string;
+  readonly visualAssetId: string;
+}
+export interface VehicleConfiguration {
+  readonly vehicleId: string;
+  readonly engineId: string;
+  readonly transmissionId: string;
+}
+export interface VehicleCatalog {
+  readonly vehicles: readonly ChassisDefinition[];
+  readonly engines: readonly EngineDefinition[];
+  readonly transmissions: readonly TransmissionDefinition[];
+}
