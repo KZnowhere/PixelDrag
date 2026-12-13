@@ -1,0 +1,25 @@
+import {test,expect} from "@playwright/test";
+import {openGame} from "./helpers";
+test("R06 mobile cockpit fits viewport and touch shift releases input",async({page})=>{
+  await openGame(page,"/play");
+  const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
+  const controls=page.getByRole("region",{name:"Driving controls",exact:true});
+  await expect(hud).toBeVisible();await expect(controls).toBeVisible();
+  const bounds=await hud.boundingBox(),controlBounds=await controls.boundingBox();
+  const width=page.viewportSize()!.width;
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width+1);
+  expect(controlBounds!.x+controlBounds!.width).toBeLessThanOrEqual(width+1);
+  await page.getByRole("button",{name:"Start clock",exact:true}).tap();
+  await controls.focus();await page.keyboard.down("Space");
+  const shift=controls.getByRole("button",{name:/^Shift up/});
+  await shift.tap();
+  await expect(hud.getByLabel("HUD gear",{exact:true})).toHaveText("1");
+  await expect(shift).toHaveAttribute("aria-pressed","false");
+  await page.keyboard.up("Space");
+  const throttle=controls.getByRole("button",{name:/^Throttle/});
+  await throttle.tap();
+  await expect(throttle).toHaveAttribute("aria-pressed","false");
+  await expect(hud.getByLabel("HUD throttle percent",{exact:true})).toHaveText("0%");
+  await controls.getByRole("button",{name:"Pause / abort run",exact:true}).tap();
+  await expect(page.getByRole("button",{name:"Pause clock",exact:true})).toBeDisabled();
+});

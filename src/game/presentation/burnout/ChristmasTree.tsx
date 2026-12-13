@@ -1,14 +1,18 @@
 "use client";
-import { useState } from "react";
 import { useGameRuntime,useGameState } from "../GameProvider";
 import { canReady, stagingPosition, STAGE_END_M, STAGE_M, PRE_STAGE_M } from "../../domain/burnout/staging";
 import type { LaunchPurpose } from "../../domain/burnout/raceHandoff";
 import { treeLights, type TreeMode } from "../../domain/burnout/tree";
 
-export function ChristmasTree(){
+export interface TreeSelection {
+  mode: TreeMode;
+  purpose: LaunchPurpose;
+  setMode: (mode: TreeMode)=>void;
+  setPurpose: (purpose: LaunchPurpose)=>void;
+}
+
+export function ChristmasTree({mode,purpose,setMode,setPurpose}:TreeSelection){
   const runtime=useGameRuntime(),state=useGameState();
-  const [mode,setMode]=useState<TreeMode>("sportsman");
-  const [purpose,setPurpose]=useState<LaunchPurpose>("practice");
   const {tree,staging,vehicle,powertrain,raceHandoff}=state;
   const lights=treeLights(tree);
   const offset=stagingPosition(staging,vehicle.distanceM);

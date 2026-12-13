@@ -5,6 +5,7 @@ import {canReady,stagingPosition} from "../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../domain/burnout/tree";
 import {vehicleRegistry} from "../domain/vehicles/catalog";
 import {resolveTrack,type TrackId} from "../domain/racing/tracks";
+import {racingHud} from "../presentation/racing/hudModel";
 import {applicableCheckpoints,TRAP_LENGTH_M} from "../domain/racing/timing";
 import {raceDistances,type RaceDistanceId} from "../domain/racing/distances";
 
@@ -88,6 +89,7 @@ describe("B08 race handoff integration",()=>{
     const started=vi.fn();
     game.on("raceStarted",started);
     const progress=game.getProgress(),before=game.getSnapshot();
+    expect(racingHud(before,game.input.getSnapshot().held).canStartTree).toBe(true);
     game.startTree(mode,"race");
     expect(game.getSnapshot().raceHandoff.phase).toBe("awaitingLaunch");
     expect(game.getSnapshot().race).toMatchObject({phase:"awaitingLaunch",distanceId});
@@ -97,6 +99,7 @@ describe("B08 race handoff integration",()=>{
     expect(game.getSnapshot().staging.phase).toBe("ready");
     for(let i=0;i<treeSchedules[mode].greenTick;i++)game.advance(STEP_MS);
     expect(game.getSnapshot().tree.phase).toBe("green");
+    expect(racingHud(game.getSnapshot(),game.input.getSnapshot().held)).toMatchObject({lights:{green:true,red:false},twoStep:false,canStartTree:false});
     expect(started).not.toHaveBeenCalled();
     game.input.keyUp("Space");game.input.keyUp("KeyS");
     for(let i=0;i<300 && game.getSnapshot().tree.phase==="green";i++)game.advance(STEP_MS);
@@ -193,6 +196,7 @@ describe("B08 race handoff integration",()=>{
     }
     expect(end.race.finish.finishSpeedMps).toBe(timing.splits.at(-1)!.crossingSpeedMps);
     expect(end.race.finish.trapSpeedMps).toBe(timing.splits.at(-1)!.trapSpeedMps);
+    expect(racingHud(end,game.input.getSnapshot().held)).toMatchObject({phase:"finished",progressM:distanceM,remainingM:0,etMs:end.race.finish.etMs,rtMs:start.reactionMs,latestSplit:timing.splits.at(-1),pedals:{throttle:0,brake:0,clutch:0}});
     expect(end.race.finish.crossingElapsedMs-start.departureElapsedMs).toBeCloseTo(end.race.finish.etMs);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeGreaterThanOrEqual(-1e-6);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeLessThanOrEqual(STEP_MS+1e-6);

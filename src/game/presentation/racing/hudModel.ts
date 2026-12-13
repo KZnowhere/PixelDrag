@@ -4,7 +4,7 @@ import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { raceDistanceProgress, resolveRaceDistance } from "../../domain/racing/distances";
 import { resolveTrack } from "../../domain/racing/tracks";
 import { treeLights } from "../../domain/burnout/tree";
-import { stagingPosition, PRE_STAGE_M, STAGE_M, STAGE_END_M } from "../../domain/burnout/staging";
+import { canReady, stagingPosition, PRE_STAGE_M, STAGE_M, STAGE_END_M } from "../../domain/burnout/staging";
 
 export const SHIFT_WARNING_FRACTION = .95;
 export const WHEELSPIN_THRESHOLD = .15;
@@ -43,5 +43,6 @@ export function racingHud(state: GameState, held: HeldActions) {
     latestSplit:timing?.splits.at(-1)??null,
     twoStep:staging.phase==="ready"&&staging.limiterEnabled&&tree.phase!=="green",
     preStage,staged,lights,treePhase:tree.phase,
+    canStartTree:state.status==="running"&&tree.phase==="idle"&&staging.phase==="ready"&&canReady(staging,vehicle,powertrain)&&offset<STAGE_END_M,
   };
 }

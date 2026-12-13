@@ -2,7 +2,10 @@
 
 import { useEffect, useSyncExternalStore, type PointerEvent } from "react";
 import { actions, actionLabels, keyLabel, type InputAction } from "../../application/input/bindings";
-import { useGameRuntime } from "../GameProvider";
+import { useGameRuntime, useGameState } from "../GameProvider";
+import type { TreeMode } from "../../domain/burnout/tree";
+import type { LaunchPurpose } from "../../domain/burnout/raceHandoff";
+import { racingHud } from "../racing/hudModel";
 import { useTranslation } from "../settings/useSettings";
 
 function isInteractive(target: EventTarget | null): boolean {
@@ -18,12 +21,14 @@ function blocksDrivingKey(event: KeyboardEvent): boolean {
   return (event.code === "Space" || event.code === "Enter") && isInteractive(target);
 }
 
-export function DrivingControls() {
+export function DrivingControls({treeSelection}:{treeSelection?:{mode:TreeMode;purpose:LaunchPurpose}} = {}) {
   const t = useTranslation();
   const runtime = useGameRuntime();
   const { input } = runtime;
+  const gameState=useGameState();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
+  const ready=treeSelection ? racingHud(gameState,snapshot.held).canStartTree : false;
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (document.hidden || event.defaultPrevented || event.isComposing ||
@@ -103,7 +108,11 @@ export function DrivingControls() {
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => input.clear()}>{t("Release all controls")}</button>
+      <div className="save-actions cockpit-actions">
+        {treeSelection&&<button type="button" disabled={!ready} onPointerDown={event=>event.preventDefault()} onClick={()=>runtime.startTree(treeSelection.mode,treeSelection.purpose)}>Start selected tree ({treeSelection.mode==="pro"?"Pro":"Sportsman"} · {treeSelection.purpose})</button>}
+        <button type="button" onClick={() => input.clear()}>{t("Release all controls")}</button>
+        <button type="button" disabled={gameState.status!=="running"} onClick={()=>runtime.pause()}>Pause / abort run</button>
+      </div>
     </section>
   );
 }
