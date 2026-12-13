@@ -70,3 +70,7 @@ Integrate axle angular speed, braking torque and signed wheel slip. The focused 
 ## PH04
 
 Limit tire contact impulse by compound, load, pressure, temperature and wear. The focused Vitest run passed 1 cases in src/game/domain/physics/tire.test.ts and strict type checking passed. Next milestone is PH05.
+
+## PH05
+
+Compute front and rear normal loads from acceleration and chassis geometry. The focused Vitest run passed 1 cases in src/game/domain/physics/loads.test.ts and strict type checking passed. Next milestone is PH06.
