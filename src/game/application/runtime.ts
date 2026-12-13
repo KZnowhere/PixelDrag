@@ -116,7 +116,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if (isTreeWaiting(tree)) {
         tree = stepTree(tree, stagingPosition(previous.staging,previous.vehicle.distanceM), stagingPosition(previous.staging,next.vehicle.distanceM),
           next.powertrain.gearbox.gear===1 && next.powertrain.gearbox.shiftRemainingS===0);
-        raceHandoff=resolveRaceHandoff(raceHandoff,tree,{configuration:vehicleRegistry.stockConfiguration(previous.selectedVehicleId),
+        raceHandoff=resolveRaceHandoff(raceHandoff,tree,{configuration:active(previous.player?.progression,previous.selectedVehicleId)?.configuration??vehicleRegistry.stockConfiguration(previous.selectedVehicleId),
           road,burnout,staging:previous.staging,tick:current.tick,vehicle:next.vehicle,powertrain:next.powertrain});
         staging = raceHandoff.phase==="active" ? Object.freeze({...previous.staging,phase:"handedOff",launchTicks:0})
           : raceHandoff.phase==="invalid" ? cancelStaging(previous.staging,"cancelled")

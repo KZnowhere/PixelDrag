@@ -74,3 +74,11 @@ A seeded four-layer panorama uses the existing track IDs and SI world distance, 
 ### A09 · Draw six layered strips with track furniture, timing lights and finish beams
 
 Local TypeScript and focused tests passed for src/game/presentation/art src/game/domain/racing. Integration and visual gates are recorded in the final matrix.
+
+### A10 · Axle animation
+
+The Phaser scene owns one low-resolution output texture. Both lanes accumulate independent wheel phase from each simulation tick, including skipped rendering frames. Pitch uses simulated spring travel and wheelbase. Positive slip, rotation and dissipated power gate smoke individually. Optional effects include exhaust flashes, load and brake lighting. Nitrous and body collision damage have no simulation source.
+
+### A10 · Animate both racing lanes from axle and suspension telemetry
+
+Local TypeScript and focused tests passed for src/game/presentation src/game/domain/physics src/game/application/runtime.test.ts. Integration and visual gates are recorded in the final matrix.

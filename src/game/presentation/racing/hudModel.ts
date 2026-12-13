@@ -1,3 +1,4 @@
+import {active} from "../../domain/workshop";
 import type { GameState } from "../../application/runtime";
 import type { HeldActions } from "../../application/input/controller";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
@@ -12,7 +13,7 @@ import { WHEELSPIN_THRESHOLD } from "../../domain/racing/telemetry";
 /** Read-only presentation projection. No clock, input mutation or new physics. */
 export function racingHud(state: GameState, held: HeldActions) {
   const {race,vehicle,powertrain,staging,tree}=state;
-  const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId));
+  const car=vehicleRegistry.resolveConfiguration(active(state.player?.progression,state.selectedVehicleId)?.configuration??vehicleRegistry.stockConfiguration(state.selectedVehicleId));
   const distanceId="distanceId" in race?race.distanceId:state.raceDistanceId;
   const track=resolveTrack("trackId" in race?race.trackId:state.trackId);
   const distanceM=resolveRaceDistance(distanceId);
