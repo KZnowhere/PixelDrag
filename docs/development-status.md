@@ -50,3 +50,7 @@ Transmission definitions and stock vehicles include five gearbox types. The tran
 ## V07 verification
 
 Mechanical packaging and gearbox fitment are part of each stock definition. The registry resolves converted mass, axle loading and driveline. The pure conversion service returns the new configuration and cash together after fitment, kit and funding checks. Engine and gearbox acquisition belongs to garage inventory in P07. Unit tests cover AWD conversion from both FWD and RWD, funds, missing hardware, swap fit, cooling and torque capacity. Local lint, strict type checking and all 134 unit tests passed. Next milestone is V08.
+
+## V08 integration
+
+The assembly module couples crank load to shaft output. Play uses the app-root clock, current input frame and stock configuration. Selection, pause, reset and save hydration retain their existing semantics. Axle torque is observable in Play with the vehicle held stationary. The runtime, diagnostics, garage copy, assembly, runtime tests, swap tests and desktop Play regression changed. All 147 unit tests passed, including eleven stock assemblies and a 30/144 Hz equivalence check. Browser verification is tracked on draft PR #2. The next dependency is P03 road dynamics.

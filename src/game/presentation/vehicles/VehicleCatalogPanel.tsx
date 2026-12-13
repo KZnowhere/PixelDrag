@@ -43,7 +43,7 @@ export function VehicleCatalogPanel() {
         <dt>Transmission</dt><dd>{transmission.name}</dd>
         <dt>Final drive</dt><dd>{transmission.finalDriveRatio}</dd>
       </dl>
-      <p className="muted">Selection resets the diagnostic clock, not player progress. Session preview only; no ownership, purchases, swaps or engine simulation yet.</p>
+      <p className="muted">Select a vehicle to test its stock powertrain in Play.</p>
     </section>
   );
 }

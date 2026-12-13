@@ -24,3 +24,13 @@ it("changes engine mass and balance and rejects incompatible swaps", () => {
   expect(() => registry.resolveConfiguration({ ...car, layout: "FWD" })).toThrow(/layout/);
   expect(() => registry.resolveConfiguration({ ...registry.stockConfiguration("apex-r"), transmissionId: "manual-6-sport", conversionParts: ["gearboxMount"] })).toThrow(/torque/);
 });
+
+it("requires thermal capacity and compatible orientation after a swap", () => {
+  const car = registry.stockConfiguration("prototype-rwd");
+  const turbo = { ...car, engineId: "petrol-v8-turbo", transmissionId: "dct-7", conversionParts: ["ecu", "gearboxMount"] as const };
+  expect(() => registry.resolveConfiguration(turbo)).toThrow(/radiator/);
+  expect(() => registry.resolveConfiguration({ ...turbo, conversionParts: [...turbo.conversionParts, "radiator"] })).toThrow(/cooling capacity/);
+  const small = { ...car, engineId: "petrol-i4-na", conversionParts: ["mounts", "ecu", "adapter"] as const };
+  expect(() => registry.resolveConfiguration(small)).toThrow(/orientationKit/);
+  expect(registry.resolveConfiguration({ ...small, conversionParts: [...small.conversionParts, "orientationKit"] }).massKg).toBeLessThan(1250);
+});

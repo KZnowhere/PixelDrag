@@ -40,3 +40,15 @@ test("garage inspects the drag chassis and resolves its stock powertrain", async
   await expect(catalog).toContainText("980 kg");
   await expect(catalog).toContainText("double-wishbone");
 });
+
+test("Play samples the throttle into the active engine and reset returns it to idle", async ({ page }) => {
+  await openGame(page, "/play");
+  const rpm = page.getByLabel("Engine RPM");
+  await expect(rpm).toHaveText("800");
+  await page.getByRole("button", { name: "Start clock" }).click();
+  await page.keyboard.down("w");
+  try { await expect.poll(async () => Number(await rpm.textContent())).toBeGreaterThan(1800); }
+  finally { await page.keyboard.up("w"); }
+  await page.getByRole("button", { name: "Reset clock" }).click();
+  await expect(rpm).toHaveText("800");
+});

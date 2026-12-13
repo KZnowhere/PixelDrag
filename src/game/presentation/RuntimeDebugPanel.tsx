@@ -8,6 +8,12 @@ export function RuntimeDebugPanel() {
   return (
     <section aria-label="Game runtime diagnostics">
       <p>Status: {state.status} | Tick: {state.tick} | Simulation time: {(state.elapsedMs / 1000).toFixed(3)} s</p>
+      <p aria-label="Powertrain readings">Engine <output aria-label="Engine RPM">{Math.round(state.powertrain.engine.rpm)}</output> RPM
+        {" · "}Gear {state.powertrain.gearbox.gear || "N"}
+        {" · "}Boost {(state.powertrain.engine.boostPa / 1000).toFixed(0)} kPa
+        {" · "}Front {state.powertrain.frontNm.toFixed(0)} N·m / Rear {state.powertrain.rearNm.toFixed(0)} N·m
+        {state.powertrain.gearbox.missed && " · Shift missed"}
+      </p>
       <button type="button" onClick={() => runtime.start()} disabled={state.status === "running"}>Start clock</button>{" "}
       <button type="button" onClick={() => runtime.pause()} disabled={state.status === "paused"}>Pause clock</button>{" "}
       <button type="button" onClick={() => runtime.reset()}>Reset clock</button>

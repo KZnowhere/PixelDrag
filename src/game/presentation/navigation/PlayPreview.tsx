@@ -16,6 +16,6 @@ export function PlayPreview() {
     <GameHost />
     <RuntimeDebugPanel />
     <DrivingControls />
-    <p className="muted">Development preview only. Input diagnostics are available; racing physics is not implemented.</p>
+    <p className="muted">Start the clock to run the engine. Hold the clutch and shift up to apply torque against the stationary axles.</p>
   </>;
 }

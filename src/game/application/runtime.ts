@@ -1,3 +1,4 @@
+import { parkedPowertrain, stepPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
 import type { VehicleSnapshot } from "../domain/vehicle";
 import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
@@ -12,6 +13,7 @@ export interface GameState {
   readonly tick: number;
   readonly elapsedMs: number;
   readonly vehicle: Readonly<VehicleSnapshot>;
+  readonly powertrain: PowertrainState;
   readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
   readonly settings: GameSettings;
@@ -25,16 +27,18 @@ export interface GameEvents {
   timeDropped: Readonly<{ droppedMs: number }>;
 }
 
-export function initialGameState(): GameState {
+const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
+
+export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, selectedVehicleId: DEFAULT_VEHICLE_ID, vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
+    player: null, settings: defaultSettings, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: Object.freeze({ distanceM: 0, speedMps: 0 }) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start": return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause": return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
-    case "reset": return Object.freeze({ ...initialGameState(), player: state.player, settings: state.settings, selectedVehicleId: state.selectedVehicleId });
+    case "reset": return Object.freeze({ ...initialGameState(state.selectedVehicleId), player: state.player, settings: state.settings, selectedVehicleId: state.selectedVehicleId });
     case "tick": {
       if (state.status !== "running") return state;
       const tick = state.tick + 1;
@@ -50,6 +54,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   const input = createInputController();
   const listeners = new Set<() => void>();
   let state = initialGameState();
+  let assembly = stockPowertrain(state.selectedVehicleId);
   let busy = false;
   const exclusive = <T>(fn: () => T): T => {
     if (busy) throw new Error("Reentrant runtime command");
@@ -60,6 +65,13 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const previous = state;
     if (previous === current) return;
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
+    if (current.selectedVehicleId !== previous.selectedVehicleId) assembly = stockPowertrain(current.selectedVehicleId);
+    if (inputFrame) {
+      const frontOmega = previous.vehicle.speedMps / assembly.chassis.frontTireRadiusM;
+      const rearOmega = previous.vehicle.speedMps / assembly.chassis.rearTireRadiusM;
+      const powertrain = stepPowertrain(assembly, previous.powertrain, inputFrame, frontOmega, rearOmega, STEP_MS / 1000);
+      current = Object.freeze({ ...current, powertrain });
+    }
     state = current;
     for (const listener of [...listeners]) {
       try { listener(); } catch (error) { report(error); }
@@ -76,7 +88,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if (state.selectedVehicleId === id) return;
       clock.reset();
       input.clear();
-      publish("vehicleSelected", Object.freeze({ ...reduceGameState(state, "reset"), selectedVehicleId: id }));
+      publish("vehicleSelected", Object.freeze({ ...initialGameState(id), settings: state.settings, player: state.player }));
     }),
     getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {
