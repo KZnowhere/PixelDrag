@@ -1,0 +1,7 @@
+# B01 — Burnout State Machine
+
+Uses the shared runtime and existing physics. Ready is a paused preparation state; active consumes exactly one elapsed tick for each stepVehicle call. Completion, skipping and cancellation keep the same vehicle/powertrain snapshot (including tire temperature, wear and engine condition). No separate simulation or artificial heating. A terminal state freezes the preview until Reset clock, vehicle selection or restore clears transient state; actual staging handoff belongs to B08.
+
+Transitions: idle -> ready (paused, near-rest); ready -> active, skipped or cancelled; active -> completed or cancelled. Invalid/repeated commands are no-ops. Terminal states do not resume via generic Start clock. A provisional 600-tick cap limits active duration; stop predicate prevents excess simulation steps in the same catch-up batch. Pause/navigation and hidden-tab interruption terminate ready/active sessions; legacy dropped time cancels open runs. Reset explicitly abandons preparation. Existing free-driving behavior remains unchanged when idle.
+
+Prepare rest thresholds and time cap are prototype defaults, not calibrated race rules. Car can move while active: no holding assist, line lock, AWD conversion, extra thermal penalties, smoke or staging yet. Existing contact-patch temperature/wear is read directly. No ranked eligibility or input replay guarantee; B02–B08/P05 cover later behavior. English diagnostic UI; no production artwork, dependency or save schema change.

@@ -164,7 +164,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       const result = clock.advance(deltaMs, () => dispatch("tick"), () => state.status === "running");
       if (result.droppedMs > 0) bus.emit("timeDropped", Object.freeze({ droppedMs: result.droppedMs }));
       if (result.droppedMs > 0 && isBurnoutOpen(state.burnout)) burnoutCommand("timeDropped");
-      if (state.status === "paused") { clock.discard(); return Object.freeze({ ...result, alpha: 0, pendingSteps: 0, pendingMs: 0 }); }
+      if (state.burnout.phase !== "idle" && !isBurnoutOpen(state.burnout)) { clock.discard(); return Object.freeze({ ...result, alpha: 0, pendingSteps: 0, pendingMs: 0 }); }
       return result;
     }),
   };
