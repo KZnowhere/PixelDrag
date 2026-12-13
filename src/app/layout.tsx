@@ -7,9 +7,10 @@ import { SettingsEffects } from "@/game/presentation/settings/SettingsEffects";
 import { LocalText } from "@/game/presentation/settings/useSettings";
 import { GameNavigation } from "@/game/presentation/navigation/GameNavigation";
 
+export const viewport = {width:"device-width",initialScale:1,viewportFit:"cover"};
 export const metadata: Metadata = {
   title: "PixelDrag",
-  description: "2D side-view drag racing — functional prototype",
+  description: "2D side-view drag racing — pixel motorsport",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

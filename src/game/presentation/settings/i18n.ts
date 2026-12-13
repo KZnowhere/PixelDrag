@@ -1,6 +1,7 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  "Guest driver":"นักขับรับเชิญ", "Create profile":"สร้างโปรไฟล์", Race:"แข่ง", Career:"อาชีพ", Tuning:"ปรับแต่ง", Dealership:"โชว์รูม", Store:"ร้านค้า", "New Game":"เกมใหม่", Continue:"เล่นต่อ",
   "Main Menu": "เมนูหลัก", Play: "เล่น", Garage: "โรงรถ", Shop: "ร้านค้า", Profile: "โปรไฟล์", Settings: "ตั้งค่า",
   "Return to the main menu.": "กลับเมนูหลัก", "Open the functional track preview.": "เปิดสนามทดสอบ",
   "View the prototype vehicle.": "ดูรถต้นแบบ", "Open the future parts and vehicle shop.": "เปิดหน้าร้านรถและอะไหล่",

@@ -20,3 +20,7 @@ The underlying fixed-step physics, both lanes, six roads, all three distances, s
 ## Art direction
 
 Draw original side-view sprites on a virtual pixel grid. Midnight navy metal, ice white type, cyan active surfaces, violet shadows, coral rear lights and amber markers are shared across the game. Reuse the selected vehicle in the waterfront, workshop and race. Keep the lanes independent of the camera. Pixel assets are generated or bundled locally. Fonts are distributed with their licenses under public/fonts.
+
+### A02 · Fit the game shell to the visual viewport and move profile controls into the profile scene
+
+Local TypeScript and focused tests passed for src/game/presentation src/game/application/navigation.test.ts. Integration and visual gates are recorded in the final matrix.

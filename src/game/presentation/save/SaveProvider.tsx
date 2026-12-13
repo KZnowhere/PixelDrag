@@ -6,6 +6,8 @@ import {migrateLegacySave} from "../../application/profiles/migration";
 import {createProfileRepository} from "../../application/profiles/repository";
 import {createProfileSession,type ProfileSession} from "../../application/profiles/session";
 import {createLocalStorageSaveProvider,PROFILE_STORAGE_KEY} from "../../infrastructure/save/localStorageSaveProvider";
+import {Wordmark} from "../ui/Wordmark";
+import {Pager} from "../ui/Pixel";
 import {useGameRuntime} from "../GameProvider";
 import {useTranslation} from "../settings/useSettings";
 const SaveContext=createContext<ProfileSession|null>(null);
@@ -25,7 +27,7 @@ export function SaveProvider({children}:{children:ReactNode}){
   catch(e){setError(textError(e));setPhase("error");}
  };
  useEffect(()=>{void start();},[]);
- if(phase==="loading")return <main id="main-content" aria-busy="true">Loading local save…</main>;
+ if(phase==="loading")return <main id="main-content" aria-busy="true" className="loading"><Wordmark/>Loading local save…</main>;
  if(phase==="error")return <main id="main-content"><h1>Save recovery</h1><p role="alert">Save unavailable: {error}</p>
   <p>No data was intentionally overwritten. IndexedDB is retained as a recovery source. Export both sources before recovery.</p>
   <button onClick={()=>void start()}>Retry migration</button>
@@ -43,24 +45,36 @@ function ProfileWorkspace({children}:{children:ReactNode}){
  const [session]=useState(()=>createProfileSession(runtime,createProfileRepository(createLocalStorageSaveProvider()),()=>new Date(),{guest:true,preferredId,selectSingle:true}));
  const status=useSyncExternalStore(session.subscribe,session.getSnapshot,session.getSnapshot);
  const view=useSyncExternalStore(session.subscribe,session.getProfileSnapshot,session.getProfileSnapshot);
- const [name,setName]=useState(""),[error,setError]=useState(""),[working,setWorking]=useState(false);
+
  useEffect(()=>{const off=session.connect();void session.initialize();return off;},[session]);
  useEffect(()=>{if(status.phase==="loading")return;try{if(view.activeId)sessionStorage.setItem(ACTIVE_KEY,view.activeId);else sessionStorage.removeItem(ACTIVE_KEY);}catch{/* optional tab preference */}},[view.activeId,status.phase]);
  useEffect(()=>{if(!status.dirty&&!view.busy)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[status.dirty,view.busy]);
+ if(status.phase==="loading")return <main id="main-content" aria-busy="true" className="loading"><Wordmark/>Loading local profiles…</main>;
+ return <SaveContext.Provider value={session}>
+  <p className="save-banner" data-state={status.phase} aria-live="polite">{status.phase==="error"?"Save unavailable: "+status.error:status.phase==="saving"?t("Saving…"):status.phase==="restoring"?t("Restoring save…"):status.dirty?t("Unsaved changes"):status.lastSavedAt?t("Local save up to date"):t("No local save yet")}</p>
+  <div className="game-root" inert={status.phase==="restoring"}>{children}</div>
+ </SaveContext.Provider>;
+}
+
+export function LocalProfiles(){
+ const session=useProfileSession();
+ const view=useSyncExternalStore(session.subscribe,session.getProfileSnapshot,session.getProfileSnapshot);
+ const [name,setName]=useState(""),[error,setError]=useState(""),[working,setWorking]=useState(false);
+ const [page,setPage]=useState(0);
+ const list=view.snapshot.profiles;
+ const count=Math.max(1,Math.ceil(list.length/3));
  const run=async(fn:()=>Promise<void>)=>{setWorking(true);setError("");try{await fn();}catch(e){setError(textError(e));}finally{setWorking(false);}};
  const locked=working||view.busy;
- if(status.phase==="loading")return <main id="main-content" aria-busy="true">Loading local profiles…</main>;
- return <SaveContext.Provider value={session}>
-  <p className="save-banner" aria-live="polite">{status.phase==="error"?"Save unavailable: "+status.error:status.phase==="saving"?t("Saving…"):status.phase==="restoring"?t("Restoring save…"):status.dirty?t("Unsaved changes"):status.lastSavedAt?t("Local save up to date"):t("No local save yet")}</p>
-  <section className="screen-panel" aria-label="Local profiles">
-   <h2>Local profiles</h2><p>LocalStorage is the primary save. Original IndexedDB data is retained for recovery.</p>
-   <div className="save-actions">{view.snapshot.profiles.map(p=><button key={p.id} disabled={locked||p.id===view.activeId} type="button" onClick={()=>void run(()=>session.select(p.id))}>Play as {p.current.progress.player!.name} · {p.id.slice(-4)}{p.id===view.activeId?" (active)":""}</button>)}</div>
-   <form onSubmit={e=>{e.preventDefault();void run(async()=>{await session.create(crypto.randomUUID(),name);setName("");});}}>
-    <label>New profile name <input aria-label="New profile name" value={name} onChange={e=>setName(e.target.value)} required maxLength={48} disabled={locked}/></label><button disabled={locked} type="submit">Create local profile</button>
-   </form>
-   <button type="button" onClick={async()=>{try{download(await createIndexedDbStorage().read(),"pixeldrag-legacy-recovery.json");}catch(e){setError(textError(e));}}}>Export legacy recovery source</button>
-   {error&&<p role="alert">{error}</p>}{view.error&&<p role="alert">{view.error}</p>}
-  </section>
-  <div inert={working||status.phase==="restoring"}>{children}</div>
- </SaveContext.Provider>;
+ return <section className="stack" aria-label="Local profiles">
+   {list.slice(page*3,page*3+3).map(p=><button key={p.id} disabled={locked||p.id===view.activeId} onClick={()=>void run(()=>session.select(p.id))}>Play as {p.current.progress.player!.name} · {p.id.slice(-4)}{p.id===view.activeId?" (active)":""}</button>)}
+   {count>1&&<Pager index={page} count={count} change={setPage} label="profiles"/>}
+   <form className="row" onSubmit={e=>{e.preventDefault();void run(async()=>{await session.create(crypto.randomUUID(),name);setName("");setPage(Math.floor(list.length/3));});}}>
+   <input aria-label="New profile name" placeholder="New profile name" value={name} onChange={e=>setName(e.target.value)} required maxLength={48} disabled={locked}/>
+   <button className="primary" disabled={locked}>Create local profile</button></form>
+   {error&&<p role="alert">{error}</p>}
+ </section>;
+}
+export function LegacyExport(){
+ const [error,setError]=useState("");
+ return <><button type="button" onClick={async()=>{try{download(await createIndexedDbStorage().read(),"pixeldrag-legacy-recovery.json");}catch(e){setError(textError(e));}}}>Export legacy recovery source</button>{error&&<p role="alert">{error}</p>}</>;
 }
