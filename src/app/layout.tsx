@@ -1,3 +1,4 @@
+import {GameSound} from "@/game/presentation/audio/GameSound";
 import {Controllers} from "@/game/presentation/input/Controllers";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body><GameProvider><SaveProvider><SettingsEffects /><Controllers/><a className="skip-link" href="#main-content"><LocalText text="Skip to content" /></a><GameNavigation />{children}</SaveProvider></GameProvider></body></html>;
+  return <html lang="en"><body><GameProvider><SaveProvider><SettingsEffects /><GameSound/><Controllers/><a className="skip-link" href="#main-content"><LocalText text="Skip to content" /></a><GameNavigation />{children}</SaveProvider></GameProvider></body></html>;
 }

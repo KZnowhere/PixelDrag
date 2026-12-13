@@ -6,6 +6,7 @@ import { useGameRuntime } from "./GameProvider";
 export function GameHost() {
   const runtime = useGameRuntime();
   const host = useRef<HTMLDivElement>(null);
+  const [attempt,retry]=useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,10 +28,10 @@ export function GameHost() {
       disposed = true;
       destroy?.();
     };
-  }, [runtime]);
+  }, [runtime,attempt]);
 
   return <>
     <div className="game-host" ref={host} aria-label="PixelDrag 2D preview" />
-    {error && <p role="alert">Unable to start preview: {error}</p>}
+    {error && <p role="alert">Unable to start track · {error} <button onClick={()=>{setError(null);retry(n=>n+1);}}>Retry</button></p>}
   </>;
 }

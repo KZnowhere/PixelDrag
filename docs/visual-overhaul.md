@@ -106,3 +106,11 @@ The primary results view has timing, checkpoint and telemetry tabs. A finished r
 ### A13 · Show time slips, career records, accessibility and paged preferences
 
 Local TypeScript and focused tests passed for src/game/domain/record.test.ts src/game/application/settings.test.ts src/game/application/profiles src/game/presentation. Integration and visual gates are recorded in the final matrix.
+
+### A14 · Sound and transitions
+
+Web Audio starts on a keyboard or pointer gesture. Original oscillators provide independent menu, engine, turbo, grip and race cues with separate music and effects gains. Tab hiding suspends audio. The scene loading state is indeterminate because the chunk and local save durations are unknown. Reduced motion bypasses transitions.
+
+### A14 · Synthesize engine and interface audio and add scene loading recovery
+
+Local TypeScript and focused tests passed for src/game/presentation/audio src/game/application/settings.test.ts. Integration and visual gates are recorded in the final matrix.
