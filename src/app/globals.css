@@ -1,0 +1,6 @@
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: #17191c; color: #eee; font: 16px system-ui, sans-serif; }
+main { max-width: 1000px; margin: auto; padding: 24px; }
+.game-host { width: 100%; aspect-ratio: 16 / 9; background: #242830; overflow: hidden; }
+.game-host canvas { display: block; image-rendering: pixelated; }

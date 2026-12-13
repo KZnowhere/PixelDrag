@@ -1,3 +1,18 @@
 # PixelDrag
 
-A 2D side-view drag racing game. Gameplay first, production graphics later.
+2D orthographic side-view drag racing. Gameplay first, production graphics later.
+
+## Development
+Requires Node.js 22 and npm.
+```sh
+npm install
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+Open http://localhost:3000 to view the F01 placeholder scene. No external assets or backend required.
+
+## Roadmap
+Phase 01: F01 project architecture, F02 state and clock, F03 navigation, F04 input, F05 profile, F06 persistence, F07 settings, F08 integration testing. See [architecture](docs/architecture.md).
