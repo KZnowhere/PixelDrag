@@ -1,3 +1,4 @@
+import type {TransactionRequest} from "../../domain/economy/ledger";
 import type { GameRuntime } from "../runtime";
 import { createPlayerProfile } from "../../domain/player";
 import { defaultBindings } from "../input/bindings";
@@ -52,13 +53,13 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
     snapshot=await repo.save(snapshot.revision,activeId,doc);
     baseline=fingerprint(doc.progress);
   };
-  const run=(phase:"saving"|"restoring",op:()=>Promise<void>)=>{
+  const run=<T>(phase:"saving"|"restoring",op:()=>Promise<T>)=>{
     const result=queue.then(async()=>{
       await initialize();busy=true;update(phase);
-      try{requireReady();await op();busy=false;update("ready");if(dirty()&&connected)void save().catch(()=>{});}
+      try{requireReady();const result=await op();busy=false;update("ready");if(dirty()&&connected)void save().catch(()=>{});return result;}
       catch(e){if(e instanceof SaveConflictError)conflict=true;busy=false;update("error",e instanceof Error?e.message:String(e));throw e;}
     });
-    queue=result.catch(()=>{});
+    queue=result.then(()=>{},()=>{});
     return result;
   };
   const save=()=>run("saving",flush);
@@ -88,12 +89,30 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
       snapshot=await repo.save(snapshot.revision,activeId,next);apply(next);
     });
   };
+  const transact=(request:TransactionRequest)=>{
+    const target=activeId;
+    // Capture request before queuing so a later selection or caller mutation cannot redirect it.
+    const command=Object.freeze({...request});
+    return run("restoring",async()=>{
+      if(!target||target!==activeId)throw new Error("Active profile changed");
+      await flush();
+      if(dirty())throw new Error("Profile changed during save; retry transaction");
+      const result=await repo.transact(snapshot.revision,target,command,now());
+      snapshot=result.snapshot;
+      const committed=current()!.current;
+      const player=committed.progress.player!;
+      applying=true;
+      try{runtime.applyCommittedWallet(target,player.credits,player.ledger!);baseline=fingerprint(committed.progress);}
+      finally{applying=false;}
+      return result.receipt;
+    });
+  };
   const changed=()=>{
     if(!known||applying||!activeId)return;
     if(dirty()&&!busy&&status.canSave&&status.phase!=="error")void save().catch(()=>{});
   };
   const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};};
-  return {initialize,save,select,create,restore,
+  return {initialize,save,select,create,restore,transact,
     restoreBackup:()=>{const backup=current()?.backup;return backup?restore(backup):Promise.reject(new Error("No profile backup"));},
     exportCurrent:()=>makeSave(runtime.getProgress(),now()),
     getSnapshot:()=>status,getProfileSnapshot:()=>view,subscribe,

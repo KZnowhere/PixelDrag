@@ -1,0 +1,104 @@
+import {describe,it,expect,vi} from "vitest";
+import {createProfileRepository,parseProfileSnapshot,type ProfileStore,type ProfileSnapshot} from "./repository";
+import {createProfileSession} from "./session";
+import {createGameRuntime} from "../runtime";
+import {createPlayerProfile} from "../../domain/player";
+import {makeSave,parseSave} from "../save/schema";
+import {defaultBindings} from "../input/bindings";
+import {defaultSettings} from "../settings";
+import {SaveConflictError} from "../save/storage";
+import {planTransaction,parseWalletLedger,type TransactionRequest} from "../../domain/economy/ledger";
+const a="123e4567-e89b-42d3-a456-426614174000",b="123e4567-e89b-42d3-a456-426614174001";
+const time=new Date("2026-01-01T00:00:00.000Z");
+const buy:TransactionRequest={id:"buy-1",kind:"vehiclePurchase",reference:"car-1",amount:9000};
+const reward:TransactionRequest={id:"reward-1",kind:"raceReward",reference:"race-1",amount:500};
+function fixture(){
+ let stored:unknown=null;
+ const store:ProfileStore={read:async()=>stored,commit:vi.fn(async(expected:number,next:ProfileSnapshot)=>{
+  if(parseProfileSnapshot(stored).revision!==expected)throw new SaveConflictError();
+  stored=JSON.parse(JSON.stringify(next));
+ })};
+ const repo=createProfileRepository(store);
+ return {repo,store};
+}
+const doc=(id=a)=>makeSave({player:createPlayerProfile(id,"Driver"),bindings:defaultBindings,settings:defaultSettings},time);
+describe("E02 atomic transaction processing",()=>{
+ it("commits balance and receipt in one revision and reloads consistently",async()=>{
+  const {repo,store}=fixture();await repo.create(0,doc());
+  const result=await repo.transact(1,a,buy,time);
+  expect(result.receipt).toMatchObject({before:15000,after:6000,direction:"debit",amount:9000});
+  expect(result.snapshot.revision).toBe(2);expect(store.commit).toHaveBeenCalledTimes(2);
+  const current=(await repo.get(a))!.current;
+  expect(current.progress.player?.credits).toBe(6000);
+  expect(current.progress.player?.ledger?.entries).toEqual([result.receipt]);
+  expect(parseSave(JSON.parse(JSON.stringify(current)))).toEqual(current);
+  expect((await repo.get(a))?.backup).toEqual(doc());
+ });
+ it("replays identical transaction after reload even with stale revision, rejects reused IDs",async()=>{
+  const {repo,store}=fixture();await repo.create(0,doc());
+  const first=await repo.transact(1,a,buy,time);
+  const retry=await createProfileRepository(store).transact(1,a,buy,time);
+  expect(retry.replayed).toBe(true);expect(retry.receipt).toEqual(first.receipt);
+  expect(store.commit).toHaveBeenCalledTimes(2);
+  await expect(repo.transact(2,a,{...buy,amount:1},time)).rejects.toThrow("different payload");
+ });
+ it("prevents duplicate race reward even with another transaction ID",async()=>{
+  const {repo,store}=fixture();await repo.create(0,doc());await repo.transact(1,a,reward,time);
+  await expect(repo.transact(2,a,{...reward,id:"reward-2"},time)).rejects.toThrow("already recorded");
+  expect((await repo.get(a))?.current.progress.player?.credits).toBe(15500);expect(store.commit).toHaveBeenCalledTimes(2);
+ });
+ it("rejects insufficient balance and leaves complete persisted snapshot unchanged",async()=>{
+  const {repo,store}=fixture();await repo.create(0,doc());const before=await repo.read();
+  await expect(repo.transact(1,a,{...buy,amount:15001},time)).rejects.toThrow("Insufficient");
+  expect(await repo.read()).toEqual(before);expect(store.commit).toHaveBeenCalledOnce();
+ });
+ it("rejects concurrent stale writer, and retry cannot overspend",async()=>{
+  const {repo,store}=fixture();await repo.create(0,doc());
+  const other=createProfileRepository(store);
+  const out=await Promise.allSettled([repo.transact(1,a,buy,time),other.transact(1,a,{...buy,id:"buy-2"},time)]);
+  expect(out.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+  expect(out.find(x=>x.status==="rejected")).toMatchObject({reason:expect.any(SaveConflictError)});
+  await expect(other.transact(2,a,{...buy,id:"buy-3"},time)).rejects.toThrow("Insufficient");
+ });
+ it("keeps transaction IDs scoped to profile and preserves other profiles",async()=>{
+  const {repo}=fixture();await repo.create(0,doc());await repo.create(1,doc(b));
+  await repo.transact(2,a,buy,time);expect((await repo.get(b))?.current).toEqual(doc(b));
+  await repo.transact(3,b,buy,time);
+  expect((await repo.get(a))?.current.progress.player?.credits).toBe(6000);
+  expect((await repo.get(b))?.current.progress.player?.credits).toBe(6000);
+ });
+ it("preserves wallet through ordinary saves and rejects rollback/import",async()=>{
+  const {repo}=fixture();await repo.create(0,doc());await repo.transact(1,a,buy,time);
+  await expect(repo.save(2,a,doc())).rejects.toThrow("Wallet changes");
+  const current=(await repo.get(a))!.current;
+  await repo.save(2,a,makeSave({...current.progress,player:{...current.progress.player!,name:"Renamed"}},time));
+  expect((await repo.get(a))?.current.progress.player?.ledger).toEqual(current.progress.player?.ledger);
+ });
+ it("does not publish a receipt or modify runtime when commit fails; retry succeeds",async()=>{
+  const {repo,store}=fixture(),game=createGameRuntime(),session=createProfileSession(game,repo,()=>time);
+  await session.create(a,"Driver");const before=game.getSnapshot();
+  vi.mocked(store.commit).mockRejectedValueOnce(new Error("Quota"));
+  await expect(session.transact(buy)).rejects.toThrow("Quota");
+  expect(game.getSnapshot()).toBe(before);expect((await repo.read()).revision).toBe(1);
+  expect(await session.transact(buy)).toMatchObject({after:6000});
+  expect(game.getSnapshot().player?.credits).toBe(6000);
+  expect(game.getSnapshot().vehicle).toBe(before.vehicle);
+  expect(session.getSnapshot().dirty).toBe(false);
+ });
+ it("does not redirect a queued transaction to a different active profile",async()=>{
+  const {repo}=fixture(),game=createGameRuntime(),session=createProfileSession(game,repo,()=>time);
+  await session.create(a,"Alpha");await session.create(b,"Beta");
+  const switching=session.select(a),tx=session.transact(buy);
+  await switching;await expect(tx).rejects.toThrow("Active profile changed");
+  expect((await repo.get(a))?.current.progress.player?.credits).toBe(15000);
+  expect((await repo.get(b))?.current.progress.player?.credits).toBe(15000);
+ });
+ it("validates chain, balance, duplicate IDs, kind and invalid amount",()=>{
+  const p=planTransaction(15000,undefined,buy,time.toISOString());
+  expect(()=>parseWalletLedger(p.ledger,6001)).toThrow("balance");
+  expect(()=>parseWalletLedger({...p.ledger,entries:[{...p.receipt,before:1}]},6000)).toThrow("chain");
+  expect(()=>parseWalletLedger({...p.ledger,entries:[p.receipt,p.receipt]},6000)).toThrow("Duplicate");
+  expect(()=>planTransaction(15000,undefined,{...buy,kind:"bad" as "vehiclePurchase"},time.toISOString())).toThrow("kind");
+  expect(()=>planTransaction(15000,undefined,{...buy,amount:-1},time.toISOString())).toThrow();
+ });
+});

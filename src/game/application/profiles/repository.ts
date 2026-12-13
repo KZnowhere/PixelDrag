@@ -1,4 +1,5 @@
-import { object, parseSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
+import {planTransaction,sameWallet,type TransactionRequest,type TransactionReceipt} from "../../domain/economy/ledger";
+import { object, parseSave, makeSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
 import { SaveConflictError } from "../save/storage";
 import { createPlayerProfile } from "../../domain/player";
 
@@ -22,11 +23,13 @@ export interface ProfileStore {
   read(): Promise<unknown>;
   commit(expectedRevision: number, next: ProfileSnapshot): Promise<void>;
 }
+export interface TransactionCommit {readonly snapshot:ProfileSnapshot;readonly receipt:TransactionReceipt;readonly replayed:boolean;}
 export interface ProfileRepository {
   read(): Promise<ProfileSnapshot>;
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
+  transact(expectedRevision:number,id:string,request:TransactionRequest,now?:Date):Promise<TransactionCommit>;
 }
 export const emptyProfiles: ProfileSnapshot = Object.freeze({version: PROFILE_REPOSITORY_VERSION, revision: 0, profiles: Object.freeze([])});
 function canonicalId(id: unknown): string {
@@ -75,6 +78,7 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     const existing=before.profiles.find(p=>p.id===target);
     if(id===undefined&&existing)throw new Error("Profile already exists");
     if(id!==undefined&&!existing)throw new Error("Profile not found");
+    if(existing&&!sameWallet(existing.current.progress.player!,save.progress.player!))throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
     if(existing&&JSON.stringify(existing.current)===JSON.stringify(save))return before;
     if(before.revision===Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
     const nextRecord=Object.freeze({id:target,current:save,backup:existing?.current??null});
@@ -83,7 +87,23 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     await store.commit(before.revision,next);
     return next;
   }
-  return Object.freeze({read,get:async(id:string)=>{
+  async function transact(expectedRevision:number,id:string,request:TransactionRequest,now=new Date()):Promise<TransactionCommit>{
+    revision(expectedRevision);
+    const target=canonicalId(id),before=await read(),existing=before.profiles.find(p=>p.id===target);
+    if(!existing)throw new Error("Profile not found");
+    const player=existing.current.progress.player!;
+    const plan=planTransaction(player.credits,player.ledger,request,now.toISOString());
+    // A confirmed identical retry is read-only, even if its expected revision is now stale.
+    if(plan.replayed)return Object.freeze({snapshot:before,receipt:plan.receipt,replayed:true});
+    if(before.revision!==expectedRevision)throw new SaveConflictError();
+    if(before.revision>=Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
+    const current=makeSave({...existing.current.progress,player:{...player,credits:plan.balance,ledger:plan.ledger}},now);
+    const row=Object.freeze({id:target,current,backup:existing.current});
+    const next=Object.freeze({...before,revision:before.revision+1,profiles:Object.freeze(before.profiles.map(p=>p.id===target?row:p))});
+    await store.commit(before.revision,next);
+    return Object.freeze({snapshot:next,receipt:plan.receipt,replayed:false});
+  }
+  return Object.freeze({read,transact,get:async(id:string)=>{
     const target=canonicalId(id);
     return (await read()).profiles.find(p=>p.id===target)??null;
   },create:(expectedRevision:number,document:SaveDocument)=>change(expectedRevision,document),

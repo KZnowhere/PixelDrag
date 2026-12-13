@@ -13,6 +13,8 @@ import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/ass
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { DEFAULT_TRACK_ID, resolveTrack, type TrackId } from "../domain/racing/tracks";
 import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
+import {parseWalletLedger,type WalletLedger} from "../domain/economy/ledger";
+import {validateBalance} from "../domain/economy/wallet";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
 import { FixedStepClock, STEP_MS, type CatchUpPolicy } from "./clock";
 import { EventBus } from "./events";
@@ -46,7 +48,7 @@ export function canConfigureRaceDistance(state: GameState): boolean {
 }
 
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged" | "stagingChanged" | "treeChanged" | "raceHandoffChanged" | "raceDistanceChanged" | "trackChanged" | "opponentChanged";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged" | "stagingChanged" | "treeChanged" | "raceHandoffChanged" | "raceDistanceChanged" | "trackChanged" | "opponentChanged" | "walletCommitted";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
@@ -246,6 +248,13 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       clock.reset();
       input.clear();
       publish("vehicleSelected", Object.freeze({ ...initialGameState(id, state.raceDistanceId, state.trackId), settings: state.settings, player: state.player }));
+    }),
+    // Internal projection of an already committed repository wallet, not a payment API.
+    applyCommittedWallet: (id:string,credits:number,ledger:WalletLedger) => exclusive(()=>{
+      if(!state.player||state.player.id!==id)throw new Error("Active profile identity mismatch");
+      const validated=parseWalletLedger(ledger,validateBalance(credits));
+      if(!validated)throw new Error("Missing committed ledger");
+      publish("walletCommitted",Object.freeze({...state,player:Object.freeze({...state.player,credits,ledger:validated})}));
     }),
     getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {
