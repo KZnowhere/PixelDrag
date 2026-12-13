@@ -4,7 +4,11 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await openGame(page,"/play");
   const tree=page.getByRole("region",{name:"Christmas tree timing"});
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
+  await expect(handoff.getByLabel("Selected race length",{exact:true})).toHaveText("402.336 m");
+  await expect(handoff.getByLabel("Race distance travelled",{exact:true})).toHaveText("0.000 m");
+  await expect(handoff.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
   await expect(tree.getByLabel("Launch purpose")).toHaveValue("practice");
   await tree.getByLabel("Launch purpose").selectOption("race");
@@ -16,9 +20,82 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await page.getByRole("button",{name:"Begin staging"}).click();
   await expect(tree.getByRole("button",{name:"Start tree"})).toBeDisabled();
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await nav(page,"/garage");await nav(page,"/play");
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await page.getByRole("button",{name:"Reset clock"}).click();
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
+  await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await expect(handoff.getByRole("button",{name:"Stop race preview"})).toBeDisabled();
+});
+
+test("R03 selects exact distances and locks selection before burnout until reset",async({page})=>{
+  await openGame(page,"/play");
+  const handoff=page.getByRole("region",{name:"Race handoff preview"});
+  const selection=handoff.getByLabel("Race distance selection",{exact:true});
+  const length=handoff.getByLabel("Selected race length",{exact:true});
+  await expect(selection).toHaveValue("quarter");
+  await expect(selection.locator("option")).toHaveCount(3);
+  await selection.selectOption("half");
+  await expect(length).toHaveText("804.672 m");
+  await selection.selectOption("mile");
+  await expect(length).toHaveText("1609.344 m");
+  await expect(handoff.getByLabel("Race distance travelled",{exact:true})).toHaveText("0.000 m");
+  await page.getByRole("button",{name:"Prepare burnout"}).click();
+  await expect(selection).toBeDisabled();
+  await page.getByRole("button",{name:"Skip burnout"}).click();
+  await page.getByRole("button",{name:"Begin staging"}).click();
+  await expect(selection).toBeDisabled();
+  await nav(page,"/garage");await nav(page,"/play");
+  await expect(selection).toBeDisabled();
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(selection).toBeEnabled();
+  await expect(selection).toHaveValue("mile");
+  await expect(length).toHaveText("1609.344 m");
+  await expect(handoff.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
+  await selection.selectOption("quarter");
+  await expect(length).toHaveText("402.336 m");
+});
+
+test("R04 track selector shows actual surface values and locks independently of distance",async({page})=>{
+  await openGame(page,"/play");
+  const panel=page.getByRole("region",{name:"Race handoff preview"});
+  const track=panel.getByLabel("Race track selection",{exact:true});
+  const distance=panel.getByLabel("Race distance selection",{exact:true});
+  await expect(track.locator("option")).toHaveCount(6);
+  await expect(track).toHaveValue("professional");
+  await track.selectOption("desert");await distance.selectOption("half");
+  await expect(panel.getByLabel("Selected track surface",{exact:true})).toHaveText("Hot asphalt");
+  await expect(panel.getByLabel("Track ambient temperature",{exact:true})).toHaveText("38 °C");
+  await expect(panel.getByLabel("Track surface temperature",{exact:true})).toHaveText("49 °C");
+  await expect(panel.getByLabel("Selected race length",{exact:true})).toHaveText("804.672 m");
+  await page.getByRole("button",{name:"Prepare burnout"}).click();
+  await expect(track).toBeDisabled();await expect(distance).toBeDisabled();
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(track).toBeEnabled();await expect(track).toHaveValue("desert");
+  await expect(distance).toHaveValue("half");
+});
+
+test("R05 applicable checkpoint rows and empty timing before a valid launch",async({page})=>{
+  await openGame(page,"/play");
+  const panel=page.getByRole("region",{name:"Race handoff preview"});
+  const table=panel.getByRole("table",{name:"Race checkpoint timings",exact:true});
+  const selection=panel.getByLabel("Race distance selection",{exact:true});
+  await expect(table.getByRole("row")).toHaveCount(6);
+  await expect(table.getByRole("rowheader",{name:"1/4 mile",exact:true})).toHaveCount(1);
+  await expect(table.getByRole("rowheader",{name:"1/2 mile",exact:true})).toHaveCount(0);
+  await selection.selectOption("half");await expect(table.getByRole("row")).toHaveCount(7);
+  await selection.selectOption("mile");await expect(table.getByRole("row")).toHaveCount(8);
+  for(const name of ["Race timing RT","Race timing ET","Race timing total"])
+    await expect(panel.getByLabel(name,{exact:true})).toHaveText("—");
+  await page.getByRole("button",{name:"Prepare burnout"}).click();
+  await page.getByRole("button",{name:"Skip burnout"}).click();
+  await page.getByRole("button",{name:"Begin staging"}).click();
+  await expect(panel.getByLabel("Race timing ET",{exact:true})).toHaveText("—");
+  await expect(panel.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
+  await nav(page,"/garage");await nav(page,"/play");
+  await page.getByRole("button",{name:"Reset clock"}).click();
+  await expect(table.getByRole("row")).toHaveCount(8);
+  await expect(panel.getByLabel("Race timing total",{exact:true})).toHaveText("—");
 });

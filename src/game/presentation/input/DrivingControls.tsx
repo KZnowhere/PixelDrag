@@ -2,7 +2,10 @@
 
 import { useEffect, useSyncExternalStore, type PointerEvent } from "react";
 import { actions, actionLabels, keyLabel, type InputAction } from "../../application/input/bindings";
-import { useGameRuntime } from "../GameProvider";
+import { useGameRuntime, useGameState } from "../GameProvider";
+import type { TreeMode } from "../../domain/burnout/tree";
+import type { LaunchPurpose } from "../../domain/burnout/raceHandoff";
+import { racingHud } from "../racing/hudModel";
 import { useTranslation } from "../settings/useSettings";
 
 function isInteractive(target: EventTarget | null): boolean {
@@ -18,15 +21,22 @@ function blocksDrivingKey(event: KeyboardEvent): boolean {
   return (event.code === "Space" || event.code === "Enter") && isInteractive(target);
 }
 
-export function DrivingControls() {
+export function DrivingControls({treeSelection}:{treeSelection?:{mode:TreeMode;purpose:LaunchPurpose}} = {}) {
   const t = useTranslation();
-  const { input } = useGameRuntime();
+  const runtime = useGameRuntime();
+  const { input } = runtime;
+  const gameState=useGameState();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
+  const hud=treeSelection?racingHud(gameState,snapshot.held):null;
+  const ready=hud?.canStartTree??false;
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (document.hidden || event.defaultPrevented || event.isComposing ||
           event.ctrlKey || event.metaKey || event.altKey || blocksDrivingKey(event)) return;
+      if (event.code === "Escape" && !isInteractive(event.target) && runtime.getSnapshot().status === "running") {
+        event.preventDefault(); input.clear(); runtime.pause(); return;
+      }
       if (input.keyDown(event.code, event.repeat)) event.preventDefault();
     };
     const up = (event: KeyboardEvent) => { input.keyUp(event.code); };
@@ -47,7 +57,7 @@ export function DrivingControls() {
       document.removeEventListener("focusin", focus);
       clear();
     };
-  }, [input]);
+  }, [input, runtime]);
 
   const pointerDown = (event: PointerEvent<HTMLButtonElement>, action: InputAction) => {
     if (event.button !== 0) return;
@@ -62,7 +72,16 @@ export function DrivingControls() {
   return (
     <section className="screen-panel input-panel" tabIndex={0} aria-label={t("Driving controls")}>
       <h2>{t("Driving controls")}</h2>
-      <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs drive the shared vehicle simulation.</p>
+      <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs drive the shared vehicle simulation. Escape pauses free driving or aborts a timed run when driving focus is active.</p>
+      <p className="driving-key-guide">{actions.map(action=><span key={action}>{t(actionLabels[action])}: <kbd>{keyLabel(snapshot.bindings[action])}</kbd></span>)}</p>
+      {hud&&<div className="cockpit-quick-status" role="group" aria-label="Driving status">
+        <span aria-label="Controls start signal" data-signal={hud.lights.red?"red":hud.lights.green?"green":hud.lights.amber.some(Boolean)?"amber":"idle"}>
+          {hud.lights.red?"RED":hud.lights.green?"GREEN":hud.lights.amber.some(Boolean)?"AMBER "+hud.lights.amber.map((on,i)=>on?i+1:"").filter(Boolean).join("/"):hud.treePhase==="countdown"?"WAIT":hud.staged?"STAGED":hud.preStage?"PRE-STAGE":"—"}
+        </span>
+        <span>{hud.gear} · {Math.round(hud.rpm)} RPM</span>
+        <span>{hud.speedKmh.toFixed(1)} km/h</span>
+        <span>ET {hud.etMs===null?"—":(hud.etMs/1000).toFixed(3)+" s"}</span>
+      </div>}
       <div className="driving-grid">
         {actions.map(action => (
           <button key={action} type="button" className="driving-button"
@@ -98,7 +117,11 @@ export function DrivingControls() {
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => input.clear()}>{t("Release all controls")}</button>
+      <div className="save-actions cockpit-actions">
+        {treeSelection&&<button type="button" disabled={!ready} onPointerDown={event=>event.preventDefault()} onClick={()=>runtime.startTree(treeSelection.mode,treeSelection.purpose)}>Start selected tree ({treeSelection.mode==="pro"?"Pro":"Sportsman"} · {treeSelection.purpose})</button>}
+        <button type="button" onClick={() => input.clear()}>{t("Release all controls")}</button>
+        <button type="button" disabled={gameState.status!=="running"} onClick={()=>runtime.pause()}>Pause / abort run</button>
+      </div>
     </section>
   );
 }

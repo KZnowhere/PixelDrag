@@ -53,7 +53,7 @@ Added reconciliation phase; I01–I05 implemented, final CI 49082130013 passed; 
 
 ## P04 — Burnout and Launch
 
-PR #5 B01–B07 CI passed; B08 handoff preview implemented, final P04 regression and merge review pending. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
+PR #5 B01–B08 CI passed and merged at 764ab63d. Reuse P03 tire/thermal state and shared physics; define interruption and input policy before timing.
 
 - B01 — Burnout State Machine
 - B02 — FWD Burnout
@@ -66,7 +66,7 @@ PR #5 B01–B07 CI passed; B08 handoff preview implemented, final P04 regression
 
 ## P05 — Drag Racing Engine
 
-Pending. Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
+R01–R07 CI passed; R08 regression added, verification pending in Draft PR #6. final release gate pending for sequential implementation. See [race development](drag-racing.md). Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
 
 - R01 — Race Lifecycle
 - R02 — Quarter-Mile Racing

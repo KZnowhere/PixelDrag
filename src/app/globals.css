@@ -73,3 +73,53 @@ html[data-touch-controls="hide"] .driving-grid { display: none; }
 .tree-lamp { display: grid; place-items: center; min-height: 2.5rem; border-radius: .4rem; color: #f4f4f5; font-size: .8rem; font-weight: 700; }
 .tree-lamp[data-lit='true'] { color: #141414; }
 .tree-lamp:nth-child(n+3) { grid-column: 1 / -1; }
+
+/* R06 functional cockpit. Keep HUD and the single existing control owner adjacent. */
+.race-cockpit { display:grid; gap:10px; margin:12px 0; min-width:0; }
+.race-cockpit > * { min-width:0; margin:0; }
+.racing-hud { padding:12px; gap:8px; }
+.racing-hud h2,.hud-context { margin:0; }
+.hud-main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.hud-cell { min-width:0; display:grid; align-content:start; gap:3px; padding:8px; border:1px solid #646c79; border-radius:6px; }
+.hud-cell span { font-size:.8rem; overflow-wrap:anywhere; }
+.hud-cell output { font-size:clamp(1rem,3vw,1.5rem); font-weight:700; font-variant-numeric:tabular-nums; }
+.hud-rpm meter,.racing-hud progress,.hud-pedals meter { width:100%; min-width:0; }
+.hud-rpm [data-warning="true"] { color:#f4cb75; font-weight:bold; }
+.hud-lights { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.hud-lamp { display:grid; place-items:center; background:#343840; border:1px solid #646c79; border-radius:4px; min-height:30px; padding:2px; font-size:.65rem; text-align:center; overflow-wrap:anywhere; }
+.hud-lamp[data-lit="true"] { color:#141414; font-weight:bold; }
+.hud-lamp[data-lit="true"][data-color="amber"] { background:#ffbf32; }
+.hud-lamp[data-lit="true"][data-color="green"] { background:#46ce80; }
+.hud-lamp[data-lit="true"][data-color="red"] { background:#ff6464; }
+.hud-pedals,.hud-tires { display:grid; gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.hud-pedals > div,.hud-tires > div { min-width:0; display:grid; gap:2px; font-size:.8rem; text-transform:none; overflow-wrap:anywhere; }
+.hud-tires { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.driving-key-guide { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0; font-size:.85rem; }
+.driving-button { overflow-wrap:anywhere; min-width:0; }
+@media (max-width:560px) {
+  .race-cockpit .input-panel { padding:10px; }
+  .race-cockpit .input-panel h2,.race-cockpit .input-panel p { margin:0; }
+  .race-cockpit .driving-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .race-cockpit .driving-button { min-height:64px; }
+  .hud-cell { padding:5px; }
+  .hud-lamp { font-size:.6rem; }
+}
+
+.cockpit-quick-status { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.cockpit-quick-status [data-signal] { font-weight:700; padding:4px 8px; border-radius:4px; background:#343840; }
+.cockpit-quick-status [data-signal="green"] { background:#46ce80;color:#141414; }
+.cockpit-quick-status [data-signal="amber"] { background:#ffbf32;color:#141414; }
+.cockpit-quick-status [data-signal="red"] { background:#ff6464;color:#141414; }
+
+/* R07 session-only results; functional charts, no chart library. */
+.race-results { min-width:0; }
+.race-result-grid { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); }
+.race-result-grid>div { display:grid; gap:4px; min-width:0; padding:8px; border:1px solid #646c79; border-radius:6px; overflow-wrap:anywhere; }
+.race-result-grid span { font-size:.8rem; }
+.race-result-grid strong { font-variant-numeric:tabular-nums; }
+.race-results-table { overflow-x:auto; max-width:100%; }
+.race-results-table table { border-collapse:collapse; width:100%; }
+.race-results-table th,.race-results-table td { padding:6px; text-align:left; border-bottom:1px solid #646c79; white-space:nowrap; }
+.telemetry-chart { min-width:0; }
+.telemetry-chart svg { display:block; width:100%; max-width:720px; }
+.telemetry-chart select,.telemetry-chart input { width:100%; min-height:44px; font:inherit; }

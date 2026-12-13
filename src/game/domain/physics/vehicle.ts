@@ -55,7 +55,7 @@ function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: 
     const drivenShare = front ? car.drive.frontFraction : 1 - car.drive.frontFraction;
     const inertia = 2.4 + car.drive.inertiaKgM2 * drivenShare;
     const brakeNm = (front ? brakes.frontNm : brakes.rearNm) + (input.holdAxle === wheel ? setup.suspension.maxBrakeTorqueNm : 0);
-    return contactPatch(state, tire, vehicle.speedMps, car.massKg, inertia, torqueNm, brakeNm, gripN, road.ambientC, dt);
+    return contactPatch(state, tire, vehicle.speedMps, car.massKg, inertia, torqueNm, brakeNm, gripN, road.ambientC, dt, road.surfaceC);
   };
   const front = axle("front", loads.frontN, powertrain.frontNm);
   const rear = axle("rear", loads.rearN, powertrain.rearNm);

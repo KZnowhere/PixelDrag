@@ -1,14 +1,18 @@
 "use client";
-import { useState } from "react";
 import { useGameRuntime,useGameState } from "../GameProvider";
 import { canReady, stagingPosition, STAGE_END_M, STAGE_M, PRE_STAGE_M } from "../../domain/burnout/staging";
 import type { LaunchPurpose } from "../../domain/burnout/raceHandoff";
 import { treeLights, type TreeMode } from "../../domain/burnout/tree";
 
-export function ChristmasTree(){
+export interface TreeSelection {
+  mode: TreeMode;
+  purpose: LaunchPurpose;
+  setMode: (mode: TreeMode)=>void;
+  setPurpose: (purpose: LaunchPurpose)=>void;
+}
+
+export function ChristmasTree({mode,purpose,setMode,setPurpose}:TreeSelection){
   const runtime=useGameRuntime(),state=useGameState();
-  const [mode,setMode]=useState<TreeMode>("sportsman");
-  const [purpose,setPurpose]=useState<LaunchPurpose>("practice");
   const {tree,staging,vehicle,powertrain,raceHandoff}=state;
   const lights=treeLights(tree);
   const offset=stagingPosition(staging,vehicle.distanceM);
@@ -33,6 +37,6 @@ export function ChristmasTree(){
     <p>Tree: <output aria-label="Tree phase">{tree.phase}</output>{tree.reason&&" ("+tree.reason+")"}</p>
     <p>Reaction time: <output aria-label="Reaction time">{tree.reactionMs===null?"—":(tree.reactionMs/1000).toFixed(3)+" s"}</output></p>
     <button type="button" disabled={!startAllowed} onPointerDown={e=>e.preventDefault()} onClick={()=>runtime.startTree(mode,purpose)}>Start tree</button>
-    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or race handoff preview before starting the tree. No race ET, finish line or rewards yet.</p>
+    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or race handoff preview before starting the tree. Drag races record ET and checkpoints at the selected distance; no rewards yet.</p>
   </section>;
 }

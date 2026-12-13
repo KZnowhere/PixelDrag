@@ -8,8 +8,8 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
-| P04 Burnout and launch | B01–B07 CI passed; B08 implemented, verification pending | Draft PR #5; merge review pending |
-| P05 Racing | R01–R08 pending | B08 start interface only; race ET/results pending |
+| P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
+| P05 Racing | R01–R07 CI passed; R08 regression added, verification pending | Draft PR #6; final release gate pending |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
@@ -109,3 +109,19 @@ B05/B06: compound-specific readiness and slip-power smoke feedback, physical sta
 B07: Sportsman and Pro tree, physical departure RT, red light, cancellation and bounded practice launch; B06 final CI 49083831160 passed. B07 full regression pending. No race ET, ranked results or rewards.
 
 B08: explicit race handoff preview consumes valid B07 crossing, preserves complete immutable launch state and continues shared physics without practice limit. Red light/interruption cannot produce a valid start. B07 final CI 49085340679 passed (233 unit, 22 E2E, one skip). P04 final regression pending. P05 owns actual race lifecycle, track geometry, ET/checkpoints and results.
+
+P05 sequential restart: R01 only. Combined implementation archived at 4ed8d167 (archive/p05-batched-r01-r08); prior browser locator failure noted in [race development](drag-racing.md). Main remains 764ab63d.
+
+R02: R01 CI 49087520558 passed (255 unit, 23 browser, one expected skip). Single fixed quarter-mile finish at 402.336 m from departure beam, basic interpolated ET and terminal runtime integration. Current-head verification pending; R03–R08 not started.
+
+R03: R02 final CI 49087845842 passed (264 unit, 23 browser, one expected skip). Selectable quarter/half/one mile, same finish detector and physics, locked configuration. Final regression pending; R04–R08 not started.
+
+R04: R03 final CI 49088529515 passed (273 unit, 24 browser, one expected skip). Six tracks, immutable road selection, actual surface/ambient physics and thermal exchange; final regression pending. R05–R08 not started.
+
+R05: R04 final CI 49088998286 passed (287 unit, 25 browser, one expected skip). Shared interpolation, RT/ET/total, applicable checkpoint splits and 66-ft average trap speed. Current-head regression pending; R06–R08 not started.
+
+R06: R05 final CI 49089535036 passed (297 unit, 26 browser, one expected skip). Runtime-backed functional cockpit, shared keyboard/touch control owner, quick tree start and pause/abort, responsive diagnostics. Current-head verification pending; R07–R08 not started.
+
+R07: R06 final CI 49091007045 passed (303 unit, 29 browser, one expected skip). Session-only race results and bounded fixed-tick telemetry; current-head verification pending. R08 not started.
+
+R08: R07 final CI 49091892732 passed (309 unit, 30 browser, one expected skip). Matrix and full browser regression added; see [P05 regression gate](p05-regression.md). Final verification pending. No merge or deployment.
