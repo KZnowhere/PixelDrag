@@ -33,6 +33,6 @@ export function ChristmasTree(){
     <p>Tree: <output aria-label="Tree phase">{tree.phase}</output>{tree.reason&&" ("+tree.reason+")"}</p>
     <p>Reaction time: <output aria-label="Reaction time">{tree.reactionMs===null?"—":(tree.reactionMs/1000).toFixed(3)+" s"}</output></p>
     <button type="button" disabled={!startAllowed} onPointerDown={e=>e.preventDefault()} onClick={()=>runtime.startTree(mode,purpose)}>Start tree</button>
-    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or race handoff preview before starting the tree. No race ET, finish line or rewards yet.</p>
+    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or race handoff preview before starting the tree. Drag races record ET and checkpoints at the selected distance; no rewards yet.</p>
   </section>;
 }
