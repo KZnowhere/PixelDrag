@@ -62,3 +62,7 @@ Extend the existing fixed-step clock to retain sim time across delayed race fram
 ## PH02
 
 Integrate longitudinal motion from signed net force and configured mass. The focused Vitest run passed 1 cases in src/game/domain/physics/longitudinal.test.ts and strict type checking passed. Next milestone is PH03.
+
+## PH03
+
+Integrate axle angular speed, braking torque and signed wheel slip. The focused Vitest run passed 1 cases in src/game/domain/physics/wheel.test.ts and strict type checking passed. Next milestone is PH04.
