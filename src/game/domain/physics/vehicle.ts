@@ -1,0 +1,79 @@
+import { axleGripLimitNm } from "../powertrain/drivetrain";
+import { stepPowertrain, type Pedals, type Powertrain, type PowertrainState } from "../powertrain/assembly";
+import type { EngineInput } from "../powertrain/engine";
+import { advanceMotion, stationary, type Motion } from "./longitudinal";
+import { axleLoads, gravityMps2 } from "./loads";
+import { resistanceN, type Road } from "./resistance";
+import { axleBrakes, levelPitch, roadSuspension, stepSuspension, type Pitch, type Suspension } from "./suspension";
+import { coldAxle, contactPatch, gripCoefficient, radiusM, type AxleState, type Tire } from "./tire";
+
+export interface PhysicsSetup {
+  readonly powertrain: Powertrain;
+  readonly frontTire: Tire;
+  readonly rearTire: Tire;
+  readonly suspension: Suspension;
+}
+export interface PhysicsState extends Motion {
+  readonly front: AxleState;
+  readonly rear: AxleState;
+  readonly pitch: Pitch;
+}
+export function stockPhysics(powertrain: Powertrain): PhysicsSetup {
+  // Reconstruct the catalog's effective radius with a 16-inch stock rim.
+  const tire = (radius: number, widthMm: number): Tire => ({
+    compound: "street", widthMm, rimInches: 16, aspectRatio: (radius - .2032) / (widthMm / 1000), pressureKpa: 205,
+  });
+  return { powertrain, frontTire: tire(powertrain.chassis.frontTireRadiusM, 215),
+    rearTire: tire(powertrain.chassis.rearTireRadiusM, 235), suspension: roadSuspension };
+}
+export function parkedVehicle(ambientC: number): PhysicsState {
+  return Object.freeze({ ...stationary, front: Object.freeze(coldAxle(ambientC)), rear: Object.freeze(coldAxle(ambientC)), pitch: levelPitch });
+}
+export interface DriverInput extends Pedals {
+  readonly automatic: boolean;
+  readonly handling?: "arcade" | "simulation";
+  readonly holdAxle?: "front" | "rear";
+  readonly engineControls?: Omit<EngineInput, "throttle" | "loadNm">;
+}
+
+function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: PowertrainState,
+    input: DriverInput, road: Road, dt: number) {
+  const car = setup.powertrain;
+  const loads = axleLoads(car.massKg, car.frontMassFraction, car.chassis.wheelbaseM, car.chassis.centerOfGravityHeightM, vehicle.accelerationMps2);
+  const powertrain = stepPowertrain(car, previous, input, vehicle.front.omega, vehicle.rear.omega,
+    dt, input.automatic, { ambientC: road.ambientC, ...input.engineControls });
+  const brakes = axleBrakes(setup.suspension, input.brake);
+  const axle = (wheel: "front" | "rear", loadN: number, torqueNm: number) => {
+    const front = wheel === "front";
+    const tire = front ? setup.frontTire : setup.rearTire;
+    const state = vehicle[wheel];
+    const grip = road.grip * gripCoefficient(tire, state, loadN) * (input.handling === "arcade" ? 1.15 : 1);
+    const radius = radiusM(tire);
+    const wheelLimit = loadN * .5 * grip * radius;
+    const gripN = axleGripLimitNm(front ? car.drive.frontDiff : car.drive.rearDiff, wheelLimit, wheelLimit) / radius;
+    const drivenShare = front ? car.drive.frontFraction : 1 - car.drive.frontFraction;
+    const inertia = 2.4 + car.drive.inertiaKgM2 * drivenShare;
+    const brakeNm = (front ? brakes.frontNm : brakes.rearNm) + (input.holdAxle === wheel ? setup.suspension.maxBrakeTorqueNm : 0);
+    return contactPatch(state, tire, vehicle.speedMps, car.massKg, inertia, torqueNm, brakeNm, gripN, road.ambientC, dt);
+  };
+  const front = axle("front", loads.frontN, powertrain.frontNm);
+  const rear = axle("rear", loads.rearN, powertrain.rearNm);
+  const resistance = resistanceN(vehicle.speedMps, car.massKg, car.chassis.dragCoefficient * car.chassis.frontalAreaM2, road);
+  const motion = advanceMotion(vehicle, front.forceN + rear.forceN - resistance, car.massKg, dt);
+  const transferN = (car.massKg * gravityMps2) * car.frontMassFraction - loads.frontN;
+  const pitch = stepSuspension(setup.suspension, vehicle.pitch, transferN, car.massKg, dt);
+  return { powertrain, vehicle: Object.freeze({ ...motion, front: Object.freeze(front.axle), rear: Object.freeze(rear.axle), pitch: Object.freeze(pitch) }) };
+}
+
+
+/** Integrate the stiff clutch and tire coupling in bounded substeps. Driver shift edges
+ * are sampled once per outer tick. The simulation clock controls the outer step. */
+export function stepVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: PowertrainState,
+    input: DriverInput, road: Road, dt: number) {
+  if (!Number.isFinite(dt) || dt <= 0 || dt > .1) throw new RangeError("Invalid physics step");
+  const count = Math.ceil(dt * 240);
+  let result = { vehicle, powertrain: previous };
+  const held = input.shifts.length ? { ...input, shifts: [] } : input;
+  for (let i = 0; i < count; i++) result = integrateVehicle(setup, result.vehicle, result.powertrain, i === 0 ? input : held, road, dt / count);
+  return result;
+}

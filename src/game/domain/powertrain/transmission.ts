@@ -30,7 +30,8 @@ export function advanceGearbox(box: TransmissionDefinition, engine: EngineDefini
   let next = state.gear;
   if (input.automatic) {
     if (next <= 0) next = 1;
-    else if (input.rpm >= input.shiftRpm) next++;
+    else if (input.rpm >= input.shiftRpm &&
+        input.wheelOmega * ratioInGear(box, next) >= .83 * input.shiftRpm * radiansPerSecondPerRpm) next++;
     else if (next > 1 && input.rpm < input.shiftRpm * .48) next--;
   } else if (input.shifts.length) {
     next += input.shifts[0] === "shiftUp" ? 1 : -1;
