@@ -104,3 +104,9 @@ html[data-touch-controls="hide"] .driving-grid { display: none; }
   .hud-cell { padding:5px; }
   .hud-lamp { font-size:.6rem; }
 }
+
+.cockpit-quick-status { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.cockpit-quick-status [data-signal] { font-weight:700; padding:4px 8px; border-radius:4px; background:#343840; }
+.cockpit-quick-status [data-signal="green"] { background:#46ce80;color:#141414; }
+.cockpit-quick-status [data-signal="amber"] { background:#ffbf32;color:#141414; }
+.cockpit-quick-status [data-signal="red"] { background:#ff6464;color:#141414; }

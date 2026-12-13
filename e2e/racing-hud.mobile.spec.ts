@@ -5,6 +5,7 @@ test("R06 mobile cockpit fits viewport and touch shift releases input",async({pa
   const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
   const controls=page.getByRole("region",{name:"Driving controls",exact:true});
   await expect(hud).toBeVisible();await expect(controls).toBeVisible();
+  await expect(controls.getByLabel("Controls start signal",{exact:true})).toHaveText("—");
   const bounds=await hud.boundingBox(),controlBounds=await controls.boundingBox();
   const width=page.viewportSize()!.width;
   expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width+1);

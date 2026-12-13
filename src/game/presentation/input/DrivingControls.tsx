@@ -28,7 +28,8 @@ export function DrivingControls({treeSelection}:{treeSelection?:{mode:TreeMode;p
   const gameState=useGameState();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
-  const ready=treeSelection ? racingHud(gameState,snapshot.held).canStartTree : false;
+  const hud=treeSelection?racingHud(gameState,snapshot.held):null;
+  const ready=hud?.canStartTree??false;
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (document.hidden || event.defaultPrevented || event.isComposing ||
@@ -73,6 +74,14 @@ export function DrivingControls({treeSelection}:{treeSelection?:{mode:TreeMode;p
       <h2>{t("Driving controls")}</h2>
       <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs drive the shared vehicle simulation. Escape pauses free driving or aborts a timed run when driving focus is active.</p>
       <p className="driving-key-guide">{actions.map(action=><span key={action}>{t(actionLabels[action])}: <kbd>{keyLabel(snapshot.bindings[action])}</kbd></span>)}</p>
+      {hud&&<div className="cockpit-quick-status" role="group" aria-label="Driving status">
+        <span aria-label="Controls start signal" data-signal={hud.lights.red?"red":hud.lights.green?"green":hud.lights.amber.some(Boolean)?"amber":"idle"}>
+          {hud.lights.red?"RED":hud.lights.green?"GREEN":hud.lights.amber.some(Boolean)?"AMBER "+hud.lights.amber.map((on,i)=>on?i+1:"").filter(Boolean).join("/"):hud.treePhase==="countdown"?"WAIT":hud.staged?"STAGED":hud.preStage?"PRE-STAGE":"—"}
+        </span>
+        <span>{hud.gear} · {Math.round(hud.rpm)} RPM</span>
+        <span>{hud.speedKmh.toFixed(1)} km/h</span>
+        <span>ET {hud.etMs===null?"—":(hud.etMs/1000).toFixed(3)+" s"}</span>
+      </div>}
       <div className="driving-grid">
         {actions.map(action => (
           <button key={action} type="button" className="driving-button"
