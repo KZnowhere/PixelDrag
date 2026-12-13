@@ -1,3 +1,4 @@
+import { beginRaceTiming } from "./timing";
 import { describe, expect, it } from "vitest";
 import { QUARTER_MILE_M, QUARTER_MILE_LIMIT_MS, quarterMileFinish, quarterMileProgress } from "./quarterMile";
 import { raceDistances, resolveRaceDistance, raceDistanceFinish, raceDistanceProgress, type RaceDistanceId } from "./distances";
@@ -14,7 +15,7 @@ const start:RaceStart=Object.freeze({configuration,road:dryStrip,burnout:transit
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,snapshotTick:73,snapshotElapsedMs:73*1000/60,
   startBeamM:5,distanceAfterBeamM:.5,vehicle:{...parkedVehicle(20),distanceM:5.5},
   powertrain:parkedPowertrain(vehicleRegistry.resolveConfiguration(configuration))});
-const race:RaceState=Object.freeze({phase:"racing",distanceId:"quarter",trackId:"professional",start});
+const race:RaceState=Object.freeze({phase:"racing",distanceId:"quarter",trackId:"professional",start,timing:beginRaceTiming(start)});
 const beam=start.startBeamM+QUARTER_MILE_M;
 const motion=(distanceM:number)=>({distanceM,speedMps:40,accelerationMps2:0});
 
@@ -69,12 +70,17 @@ describe("R03 shared distance detector",()=>{
   });
   it.each(["half","mile"] as const)("ignores shorter beams and finishes only at selected %s",distanceId=>{
     const waiting=synchronizeRace(idleRace,{phase:"awaitingLaunch"},distanceId);
-    const running=synchronizeRace(waiting,{phase:"active",start},"quarter");
+    let running=synchronizeRace(waiting,{phase:"active",start},"quarter");
+    let tick=90, time=1500;
     expect(running).toMatchObject({phase:"racing",distanceId});
     const finishBeam=start.startBeamM+raceDistances[distanceId];
     for(const shorter of Object.values(raceDistances).filter(d=>d<raceDistances[distanceId])){
       const shortBeam=start.startBeamM+shorter;
-      expect(advanceRaceDistance(running,motion(shortBeam-1),motion(shortBeam+1),2000,2020,122)).toBe(running);
+      running=advanceRaceDistance(running,motion(shortBeam-1),motion(shortBeam+1),time,time+20,tick++);
+      expect(running).toMatchObject({phase:"racing",distanceId});
+      if(running.phase!=="racing")throw Error("Shorter beam ended race");
+      expect(running.timing.splits.some(s=>s.distanceM===shorter)).toBe(true);
+      time+=100;
     }
     expect(raceDistanceProgress(distanceId,start,motion(finishBeam+5))).toBe(raceDistances[distanceId]);
     expect(raceDistanceFinish(distanceId,start,motion(finishBeam+1),motion(finishBeam-1),2000,2020,122)).toBeNull();

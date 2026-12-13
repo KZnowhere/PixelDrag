@@ -1,5 +1,6 @@
+import type { TimedRaceFinish } from "../domain/racing/timing";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
-import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId, type RaceFinish } from "../domain/racing/distances";
+import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
 import { idleRaceHandoff, beginRaceHandoff, resolveRaceHandoff, interruptRaceHandoff, isRaceHandoffOpen, type RaceHandoff, type RaceStart, type LaunchPurpose, type HandoffReason } from "../domain/burnout/raceHandoff";
 import { idleTree, startTree, stepTree, cancelTree, isTreeWaiting, TREE_MAX_FRAME_MS, type TreeState, type TreeMode, type TreeCancelReason } from "../domain/burnout/tree";
 import { idleStaging, canReady, STAGE_END_M, stagingPosition, beginStaging, configureLaunch, armStaging, releasePractice, cancelStaging, isStagingOpen, stepStaging, stagingDriverInput, type StagingState, type StageReason } from "../domain/burnout/staging";
@@ -45,7 +46,7 @@ export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   raceStarted: RaceStart;
-  raceFinished: RaceFinish;
+  raceFinished: TimedRaceFinish;
   timeDropped: Readonly<{ droppedMs: number }>;
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }

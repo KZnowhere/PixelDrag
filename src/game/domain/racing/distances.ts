@@ -1,3 +1,4 @@
+import { forwardBeamCrossing } from "./beam";
 import type { Motion } from "../physics/longitudinal";
 import type { RaceStart } from "../burnout/raceHandoff";
 
@@ -35,9 +36,9 @@ export function raceDistanceFinish<D extends RaceDistanceId>(id: D, start: RaceS
       || afterMs <= beforeMs || beforeMs < start.snapshotElapsedMs - 1e-6
       || !Number.isSafeInteger(tick)) throw new RangeError("Invalid race timing segment");
   const finishBeamM = start.startBeamM + distanceM;
-  if (!(before.distanceM < finishBeamM && after.distanceM >= finishBeamM)) return null;
-  const fraction = (finishBeamM - before.distanceM) / (after.distanceM - before.distanceM);
-  const crossingElapsedMs = beforeMs + fraction * (afterMs - beforeMs);
+  const crossing = forwardBeamCrossing(before, after, beforeMs, afterMs, finishBeamM);
+  if (!crossing) return null;
+  const crossingElapsedMs = crossing.elapsedMs;
   return Object.freeze({ distanceM, finishBeamM, crossingElapsedMs,
     etMs: crossingElapsedMs - start.departureElapsedMs, snapshotTick: tick });
 }
