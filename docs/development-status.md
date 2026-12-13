@@ -54,3 +54,7 @@ Mechanical packaging and gearbox fitment are part of each stock definition. The 
 ## V08 integration
 
 The assembly module couples crank load to shaft output. Play uses the app-root clock, current input frame and stock configuration. Selection, pause, reset and save hydration retain their existing semantics. Axle torque is observable in Play with the vehicle held stationary. The runtime, diagnostics, garage copy, assembly, runtime tests, swap tests and desktop Play regression changed. All 147 unit tests passed, including eleven stock assemblies and a 30/144 Hz equivalence check. Browser verification is tracked on draft PR #2. The next dependency is P03 road dynamics.
+
+## PH01
+
+Extend the existing fixed-step clock to retain sim time across delayed race frames. The focused Vitest run passed 13 cases in src/game/application/runtime.test.ts and strict type checking passed. Next milestone is PH02.
