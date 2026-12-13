@@ -124,7 +124,7 @@ test("backup export, invalid import and confirmed restore", async ({ page }) => 
   expect(JSON.parse(json.toString()).progress.player.name).toBe("Latest");
   const input = page.locator('input[type="file"]');
   await input.setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from('{"version":999}') });
-  await expect(page.getByRole("alert")).toContainText("Unsupported save version");
+  await expect(page.getByText("Unsupported save version", { exact: true })).toBeVisible();
   await expect.poll(async () => (await readSlot(page) as {current: {progress:{player:{name:string}}}}).current.progress.player.name).toBe("Latest");
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Restore previous save" }).click();
