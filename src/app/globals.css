@@ -37,3 +37,14 @@ button { min-height: 44px; }
 .binding-grid select { min-height: 44px; font: inherit; }
 select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
 @media (max-width: 560px) { .driving-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* F05 functional profile layout. */
+.profile-summary { margin: 16px 0; }
+.profile-summary h2 { margin: 0; }
+.profile-summary a { color: #c9d7e6; align-self: flex-start; padding: 10px 0; min-height: 44px; }
+.profile-form { display: flex; flex-direction: column; gap: 8px; }
+.profile-form input { min-height: 44px; font: inherit; padding: 8px 12px; max-width: 100%; }
+.profile-form input:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
+.profile-form p { margin: 0; }
+.profile-form [role="alert"] { color: #ffb9b9; }
+.player-id { overflow-wrap: anywhere; }
