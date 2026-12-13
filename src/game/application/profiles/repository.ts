@@ -1,4 +1,4 @@
-import {planTransaction,sameWallet,type TransactionRequest,type TransactionReceipt} from "../../domain/economy/ledger";
+import {parseTransactionRequest,planTransaction,sameWallet,type TransactionRequest,type TransactionReceipt} from "../../domain/economy/ledger";
 import { object, parseSave, makeSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
 import { SaveConflictError } from "../save/storage";
 import { createPlayerProfile } from "../../domain/player";
@@ -92,7 +92,9 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     const target=canonicalId(id),before=await read(),existing=before.profiles.find(p=>p.id===target);
     if(!existing)throw new Error("Profile not found");
     const player=existing.current.progress.player!;
-    const plan=planTransaction(player.credits,player.ledger,request,now.toISOString());
+    const command=parseTransactionRequest(request);
+    if(before.revision!==expectedRevision&&!player.ledger?.entries.some(e=>e.id===command.id))throw new SaveConflictError();
+    const plan=planTransaction(player.credits,player.ledger,command,now.toISOString());
     // A confirmed identical retry is read-only, even if its expected revision is now stale.
     if(plan.replayed)return Object.freeze({snapshot:before,receipt:plan.receipt,replayed:true});
     if(before.revision!==expectedRevision)throw new SaveConflictError();

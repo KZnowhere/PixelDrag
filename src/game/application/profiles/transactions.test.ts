@@ -93,6 +93,16 @@ describe("E02 atomic transaction processing",()=>{
   expect((await repo.get(a))?.current.progress.player?.credits).toBe(15000);
   expect((await repo.get(b))?.current.progress.player?.credits).toBe(15000);
  });
+ it("does not adopt newer revision from a replay and overwrite another tab's profile edits",async()=>{
+  const {repo}=fixture(),game=createGameRuntime(),session=createProfileSession(game,repo,()=>time);
+  await session.create(a,"Alpha");await session.transact(buy);
+  const remote=(await repo.get(a))!.current;
+  await repo.save(2,a,makeSave({...remote.progress,player:{...remote.progress.player!,name:"Remote"}},time));
+  await expect(session.transact(buy)).rejects.toBeInstanceOf(SaveConflictError);
+  expect(session.getSnapshot().canSave).toBe(false);
+  expect((await repo.get(a))?.current.progress.player?.name).toBe("Remote");
+  expect(game.getSnapshot().player?.name).toBe("Alpha");
+ });
  it("validates chain, balance, duplicate IDs, kind and invalid amount",()=>{
   const p=planTransaction(15000,undefined,buy,time.toISOString());
   expect(()=>parseWalletLedger(p.ledger,6001)).toThrow("balance");

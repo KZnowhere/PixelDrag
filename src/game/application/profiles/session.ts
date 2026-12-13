@@ -97,7 +97,11 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
       if(!target||target!==activeId)throw new Error("Active profile changed");
       await flush();
       if(dirty())throw new Error("Profile changed during save; retry transaction");
-      const result=await repo.transact(snapshot.revision,target,command,now());
+      const revision=snapshot.revision;
+      const result=await repo.transact(revision,target,command,now());
+      // Repository retries can return the latest document, but an active session must
+      // not adopt its revision while retaining stale name/settings/progression fields.
+      if(result.replayed&&result.snapshot.revision!==revision)throw new SaveConflictError();
       snapshot=result.snapshot;
       const committed=current()!.current;
       const player=committed.progress.player!;
