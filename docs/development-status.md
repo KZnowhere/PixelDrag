@@ -8,8 +8,8 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
-| P04 Burnout and launch | B01–B06 CI passed; B07 implemented, verification pending | B08 pending; PR #5 |
-| P05 Racing | R01–R08 pending | No race timing/results yet |
+| P04 Burnout and launch | B01–B07 CI passed; B08 implemented, verification pending | Draft PR #5; merge review pending |
+| P05 Racing | R01–R08 pending | B08 start interface only; race ET/results pending |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
@@ -107,3 +107,5 @@ B02–B04: active burnout uses rated axle brake routing from resolved drive asse
 B05/B06: compound-specific readiness and slip-power smoke feedback, physical staging zones, optional ECU two-step and bounded practice launch. B02–B04 CI 49083076320 passed; latest full regression pending. Stock tires only in preview; actual race tree and handoff pending.
 
 B07: Sportsman and Pro tree, physical departure RT, red light, cancellation and bounded practice launch; B06 final CI 49083831160 passed. B07 full regression pending. No race ET, ranked results or rewards.
+
+B08: explicit race handoff preview consumes valid B07 crossing, preserves complete immutable launch state and continues shared physics without practice limit. Red light/interruption cannot produce a valid start. B07 final CI 49085340679 passed (233 unit, 22 E2E, one skip). P04 final regression pending. P05 owns actual race lifecycle, track geometry, ET/checkpoints and results.

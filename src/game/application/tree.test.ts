@@ -1,4 +1,4 @@
-import {describe,expect,it} from "vitest";
+import {describe,expect,it,vi} from "vitest";
 import {createGameRuntime} from "./runtime";
 import {STEP_MS} from "./clock";
 import {canReady,stagingPosition} from "../domain/burnout/staging";
@@ -73,5 +73,97 @@ describe("B07 actual runtime tree",()=>{
     const ready=readyGame();ready.startTree("pro");ready.startTree("sportsman");ready.releasePractice();
     expect(ready.getSnapshot().tree.mode).toBe("pro");
     expect(ready.getSnapshot().staging.phase).toBe("ready");
+  });
+});
+
+describe("B08 race handoff integration",()=>{
+  function launchRace(mode:TreeMode="pro"){
+    const game=readyGame();
+    const started=vi.fn();
+    game.on("raceStarted",started);
+    const progress=game.getProgress(),before=game.getSnapshot();
+    game.startTree(mode,"race");
+    expect(game.getSnapshot().raceHandoff.phase).toBe("awaitingLaunch");
+    expect(game.getSnapshot().vehicle).toBe(before.vehicle);
+    expect(game.getSnapshot().powertrain).toBe(before.powertrain);
+    game.releasePractice();
+    expect(game.getSnapshot().staging.phase).toBe("ready");
+    for(let i=0;i<treeSchedules[mode].greenTick;i++)game.advance(STEP_MS);
+    expect(game.getSnapshot().tree.phase).toBe("green");
+    expect(started).not.toHaveBeenCalled();
+    game.input.keyUp("Space");game.input.keyUp("KeyS");
+    for(let i=0;i<300 && game.getSnapshot().tree.phase==="green";i++)game.advance(STEP_MS);
+    const launched=game.getSnapshot();
+    expect(launched.raceHandoff.phase).toBe("active");
+    if(launched.raceHandoff.phase!=="active")throw Error("Race handoff missing");
+    const start=launched.raceHandoff.start;
+    expect(started).toHaveBeenCalledExactlyOnceWith(start);
+    expect(start.vehicle).toBe(launched.vehicle);
+    expect(start.powertrain).toBe(launched.powertrain);
+    expect(start.burnout).toBe(launched.burnout);
+    expect(start.reactionMs).toBe(launched.tree.reactionMs);
+    expect(start.snapshotTick).toBe(launched.tick);
+    expect(start.snapshotElapsedMs).toBe(launched.elapsedMs);
+    expect(start.departureElapsedMs).toBeLessThanOrEqual(start.snapshotElapsedMs+1e-6);
+    expect(start.snapshotElapsedMs-start.departureElapsedMs).toBeLessThanOrEqual(STEP_MS+1e-6);
+    expect(start.distanceAfterBeamM).toBeGreaterThan(0);
+    expect(launched.staging.phase).toBe("handedOff");
+    expect(launched.status).toBe("running");
+    expect(game.getProgress()).toEqual(progress);
+    return {game,start,started,progress};
+  }
+  it.each(["sportsman","pro"] as TreeMode[])("hands off exactly once on %s green and continues beyond the practice cap",mode=>{
+    const {game,start,started,progress}=launchRace(mode);
+    const tick=game.getSnapshot().tick;
+    for(let i=0;i<240;i++)game.advance(STEP_MS);
+    const later=game.getSnapshot();
+    expect(later.tick).toBe(tick+240);
+    expect(later.status).toBe("running");
+    expect(later.raceHandoff).toMatchObject({phase:"active",start});
+    expect(later.vehicle.distanceM).toBeGreaterThan(start.vehicle.distanceM+1);
+    expect(later.vehicle).not.toBe(start.vehicle);
+    expect(start.vehicle.distanceM-start.startBeamM).toBe(start.distanceAfterBeamM);
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(game.getProgress()).toEqual(progress);
+    game.stopRacePreview();
+    expect(game.getSnapshot()).toMatchObject({status:"paused",raceHandoff:{phase:"stopped",reason:"previewStopped",start}});
+    game.start();game.advance(STEP_MS);
+    expect(game.getSnapshot().tick).toBe(later.tick);
+  });
+  it("rejects red light without emitting raceStarted",()=>{
+    const game=readyGame(),started=vi.fn();game.on("raceStarted",started);
+    game.startTree("sportsman","race");
+    game.input.keyUp("Space");game.input.keyUp("KeyS");
+    for(let i=0;i<120&&game.getSnapshot().tree.phase==="countdown";i++)game.advance(STEP_MS);
+    const state=game.getSnapshot();
+    expect(state.raceHandoff).toMatchObject({phase:"invalid",reason:"falseStart",reactionMs:state.tree.reactionMs});
+    expect(state.tree.reactionMs).toBeLessThan(0);
+    expect(started).not.toHaveBeenCalled();
+    expect(state.status).toBe("paused");
+  });
+  it.each(["pause","visibility","frameDelay"] as const)("invalidates prelaunch on %s and never emits a start",reason=>{
+    const game=readyGame(),started=vi.fn();game.on("raceStarted",started);
+    game.startTree("pro","race");
+    if(reason==="pause")game.pause();else if(reason==="visibility")game.discardFrameRemainder();else game.advance(101);
+    expect(game.getSnapshot()).toMatchObject({status:"paused",raceHandoff:{phase:"invalid",reason,reactionMs:null}});
+    expect(started).not.toHaveBeenCalled();
+    expect(game.getClockStatus().pendingSteps).toBe(0);
+    game.reset();expect(game.getSnapshot().raceHandoff.phase).toBe("idle");
+  });
+  it.each(["pause","visibility","frameDelay"] as const)("stops an active handoff on %s, retaining historical launch metadata",reason=>{
+    const {game,start,started}=launchRace();
+    if(reason==="pause")game.pause();else if(reason==="visibility")game.discardFrameRemainder();else game.advance(101);
+    expect(game.getSnapshot()).toMatchObject({status:"paused",raceHandoff:{phase:"stopped",reason,start}});
+    expect(game.getClockStatus().pendingSteps).toBe(0);
+    expect(game.input.getSnapshot().held.throttle).toBe(false);
+    expect(started).toHaveBeenCalledTimes(1);
+  });
+  it("clears handoff on reset, selection and save restore without awarding progress",()=>{
+    const {game,progress}=launchRace();
+    game.stopRacePreview();game.selectVehicle("prototype-fwd");
+    expect(game.getSnapshot().raceHandoff.phase).toBe("idle");
+    expect(game.getProgress()).toEqual(progress);
+    const second=launchRace().game;second.reset();expect(second.getSnapshot().raceHandoff.phase).toBe("idle");
+    const third=launchRace().game;third.restoreProgress(progress);expect(third.getSnapshot().raceHandoff.phase).toBe("idle");
   });
 });
