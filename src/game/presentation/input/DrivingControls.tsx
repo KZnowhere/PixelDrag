@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type PointerEvent } from "react";
 import { actions, actionLabels, keyLabel, type InputAction } from "../../application/input/bindings";
 import { useGameRuntime } from "../GameProvider";
+import { useTranslation } from "../settings/useSettings";
 
 function isInteractive(target: EventTarget | null): boolean {
   return target instanceof Element &&
@@ -18,6 +19,7 @@ function blocksDrivingKey(event: KeyboardEvent): boolean {
 }
 
 export function DrivingControls() {
+  const t = useTranslation();
   const { input } = useGameRuntime();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
@@ -58,8 +60,8 @@ export function DrivingControls() {
   };
 
   return (
-    <section className="screen-panel input-panel" tabIndex={0} aria-label="Driving controls">
-      <h2>Driving controls</h2>
+    <section className="screen-panel input-panel" tabIndex={0} aria-label={t("Driving controls")}>
+      <h2>{t("Driving controls")}</h2>
       <p className="muted">Hold pedals and tap gears. Keyboard works in Play; focus this panel to use all bound keys. Form fields and native button activation retain their usual behavior. Inputs are diagnostic only until vehicle simulation is implemented.</p>
       <div className="driving-grid">
         {actions.map(action => (
@@ -90,13 +92,13 @@ export function DrivingControls() {
                 input.release("assist:" + action);
               }
             }}>
-            <strong>{actionLabels[action]}</strong>
+            <strong>{t(actionLabels[action])}</strong>
             <kbd>{keyLabel(snapshot.bindings[action])}</kbd>
-            <span>{snapshot.held[action] ? "Pressed" : "Released"}</span>
+            <span>{t(snapshot.held[action] ? "Pressed" : "Released")}</span>
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => input.clear()}>Release all controls</button>
+      <button type="button" onClick={() => input.clear()}>{t("Release all controls")}</button>
     </section>
   );
 }

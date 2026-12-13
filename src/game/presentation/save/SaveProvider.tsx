@@ -4,10 +4,12 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 import { createSaveManager, type SaveManager } from "../../application/save/manager";
 import { createIndexedDbStorage } from "../../infrastructure/save/indexedDbStorage";
 import { useGameRuntime } from "../GameProvider";
+import { useTranslation } from "../settings/useSettings";
 
 const SaveContext = createContext<SaveManager | null>(null);
 
 export function SaveProvider({ children }: { children: ReactNode }) {
+  const t = useTranslation();
   const runtime = useGameRuntime();
   const [manager] = useState(() => createSaveManager(runtime, createIndexedDbStorage()));
   const status = useSyncExternalStore(manager.subscribe, manager.getSnapshot, manager.getSnapshot);
@@ -35,9 +37,9 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     <SaveContext.Provider value={manager}>
       <div className="save-banner" aria-live="polite">
         {status.phase === "error" ? <span role="alert">Save unavailable: {status.error} Unsaved progress may be lost. Open Settings to export or recover data.</span> :
-          status.phase === "saving" ? "Saving…" :
-          status.phase === "restoring" ? "Restoring save…" :
-          status.dirty ? "Unsaved changes" : status.lastSavedAt ? "Local save up to date" : "No local save yet"}
+          status.phase === "saving" ? t("Saving…") :
+          status.phase === "restoring" ? t("Restoring save…") :
+          status.dirty ? t("Unsaved changes") : status.lastSavedAt ? t("Local save up to date") : t("No local save yet")}
       </div>
       <div inert={status.phase === "restoring"}>{children}</div>
     </SaveContext.Provider>
