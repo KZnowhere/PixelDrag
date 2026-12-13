@@ -17,7 +17,7 @@ export function validateEngine(e: EngineDefinition): void {
   validateCalibration(e);
   if (!["petrol", "diesel"].includes(e.fuel) || !["inline", "v", "flat", "rotary"].includes(e.layout) ||
       !Number.isSafeInteger(e.cylinders) || e.cylinders < 1 || e.cylinders > 16 ||
-      !positive(e.displacementM3) || !["naturally-aspirated", "turbocharged", "supercharged"].includes(e.induction) ||
+      !positive(e.displacementM3) ||
       ![e.idleRpm, e.redlineRpm, e.limiterRpm].every(positive) ||
       !(e.idleRpm < e.redlineRpm && e.redlineRpm <= e.limiterRpm)) fail("Invalid engine definition: " + e.id);
 }

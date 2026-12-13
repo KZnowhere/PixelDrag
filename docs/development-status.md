@@ -5,7 +5,7 @@ The master roadmap supplies the milestone IDs below. PR #2 originally called the
 | Phase | Completed | Partial | Pending | Blocked verification |
 | --- | --- | --- | --- | --- |
 | P01 Foundation | F01–F08 within the scope merged in PR #1 | Expanded menu, multi-profile LocalStorage and advanced settings from the master brief | Gameplay-dependent menu actions and control bindings | Physical-device checks require devices |
-| P02 Vehicle and engine | V01–V03 stock registry, chassis catalog and engine | — | V04–V08 | — |
+| P02 Vehicle and engine | V01–V04 | — | V05–V08 | — |
 | P03 Physics | — | PH01 diagnostic fixed-step clock | PH02–PH08 and race clock integration | — |
 | P04 Burnout and launch | — | — | B01–B08 | — |
 | P05 Racing | — | — | R01–R08 | — |
@@ -34,3 +34,7 @@ Eleven fictional stock vehicles resolve through the shared registry. Four platfo
 ## V03 verification
 
 The pure powertrain/engine module integrates crank inertia, load, friction, throttle and heat. It derives watts from crank torque and angular speed. Stock definitions supply atmospheric torque curves, thermal reliability and response parameters. The registry freezes curves on ingestion. Angular acceleration and thermal limits are simplified engineering estimates. Engine, catalog and definition files and engine unit tests changed. Lint, TypeScript and all 121 unit tests passed. V04 adds forced induction and ECU control.
+
+## V04 verification
+
+The engine and stock definitions now use pressure in pascals, engine-specific spool response, mixture and ignition maps and torque and RPM limits. Induction tests cover all six aspiration modes, load response, lift and ECU protection. Calibration is fictional and steady-state manifold response approximates compressor behavior. Local lint, strict type checking and all 123 unit tests passed. Next milestone is V05–V08.

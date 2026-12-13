@@ -1,3 +1,4 @@
+import type { inductionResponse } from "../powertrain/induction";
 import type { EngineCalibration } from "../powertrain/engine";
 import type { PlatformId, VehicleCategory } from "./platform";
 import type { VehicleDefinition } from "../vehicle";
@@ -12,7 +13,7 @@ export interface EngineDefinition extends EngineCalibration {
   /** Number of cylinders, or rotors for a rotary engine. */
   readonly cylinders: number;
   readonly displacementM3: number;
-  readonly induction: "naturally-aspirated" | "turbocharged" | "supercharged";
+  readonly induction: keyof typeof inductionResponse;
   readonly idleRpm: number;
   readonly redlineRpm: number;
   readonly limiterRpm: number;
