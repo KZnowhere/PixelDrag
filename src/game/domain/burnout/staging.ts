@@ -9,7 +9,7 @@ export const STAGE_M = .6;
 export const STAGE_END_M = .95;
 export const STAGING_LIMIT_TICKS = 1800;
 export const PRACTICE_LIMIT_TICKS = 180;
-export type StagePhase = "idle" | "approach" | "pre-stage" | "staged" | "ready" | "launched" | "completed" | "cancelled";
+export type StagePhase = "idle" | "approach" | "pre-stage" | "staged" | "ready" | "launched" | "handedOff" | "completed" | "cancelled";
 export type StageReason = "overshoot" | "leftStage" | "timeout" | "pause" | "visibility" | "timeDropped" | "cancelled" | "practiceLimit";
 export interface StagingState {
   readonly phase: StagePhase;

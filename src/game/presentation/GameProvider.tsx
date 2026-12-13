@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { isRaceHandoffOpen } from "../domain/burnout/raceHandoff";
 import { isTreeWaiting } from "../domain/burnout/tree";
 import { createGameRuntime, type GameRuntime } from "../application/runtime";
 
@@ -22,7 +23,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       frameId = requestAnimationFrame(frame);
     };
-    const onBlur = () => { if (runtime.getSnapshot().settings.pauseOnBlur || isTreeWaiting(runtime.getSnapshot().tree)) runtime.pause(); };
+    const onBlur = () => { if (runtime.getSnapshot().settings.pauseOnBlur || isTreeWaiting(runtime.getSnapshot().tree) || isRaceHandoffOpen(runtime.getSnapshot().raceHandoff)) runtime.pause(); };
     const onVisibility = () => {
       previous = null;
       if (document.hidden) { runtime.discardFrameRemainder(); onBlur(); }
