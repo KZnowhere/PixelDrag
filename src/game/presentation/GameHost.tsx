@@ -1,0 +1,36 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useGameRuntime } from "./GameProvider";
+
+export function GameHost() {
+  const runtime = useGameRuntime();
+  const host = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const parent = host.current;
+    if (!parent) return;
+    let disposed = false;
+    let destroy: (() => void) | undefined;
+    // Phaser references browser APIs; never import it on the server.
+    void import("./phaser/createGame")
+      .then(({ createGame }) => {
+        if (disposed) return;
+        const game = createGame(parent, runtime);
+        destroy = () => game.destroy(true);
+      })
+      .catch((reason: unknown) => {
+        if (!disposed) setError(reason instanceof Error ? reason.message : "Game initialization failed");
+      });
+    return () => {
+      disposed = true;
+      destroy?.();
+    };
+  }, [runtime]);
+
+  return <>
+    <div className="game-host" ref={host} aria-label="PixelDrag 2D preview" />
+    {error && <p role="alert">Unable to start preview: {error}</p>}
+  </>;
+}

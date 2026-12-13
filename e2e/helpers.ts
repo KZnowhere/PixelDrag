@@ -1,0 +1,72 @@
+import { expect, type Page } from "@playwright/test";
+
+export const fixtureId = "123e4567-e89b-42d3-a456-426614174000";
+export const bindings = { throttle: "KeyW", brake: "KeyS", clutch: "Space", shiftUp: "KeyE", shiftDown: "KeyQ" };
+export const player = (name = "Seed Racer") => ({
+  id: fixtureId, name, level: 4, xp: 1200, credits: 12345,
+  stats: { racesCompleted: 2, wins: 1, losses: 1, bestQuarterMileMs: 8400, totalDistanceM: 804 },
+});
+export const v1 = (name = "Seed Racer") => ({ version: 1, savedAt: "2026-01-01T00:00:00.000Z", progress: { player: player(name), bindings } });
+
+export async function openGame(page: Page, path = "/") {
+  await page.goto(path);
+  await expect(page.locator(".app-header")).toBeVisible();
+}
+export async function nav(page: Page, route: string) {
+  await page.locator(".game-nav").locator('a[href="' + route + '"]').click();
+  await expect(page).toHaveURL(new RegExp(route === "/" ? "/$" : route + "$"));
+}
+export async function waitSaved(page: Page) {
+  await expect(page.locator(".save-banner")).toHaveText(/Local save up to date|บันทึกข้อมูลล่าสุดแล้ว/);
+}
+export async function createProfile(page: Page, name = "Test Racer") {
+  await nav(page, "/profile");
+  await page.getByLabel("Player name", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Create player profile" }).click();
+  await expect(page.locator(".player-id")).toBeVisible();
+  await waitSaved(page);
+}
+export async function renameProfile(page: Page, name: string) {
+  await page.getByLabel("Player name", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByLabel("Player name", { exact: true })).toHaveValue(name);
+  await waitSaved(page);
+}
+
+export async function seedSlot(page: Page, slot: unknown) {
+  await page.evaluate(async (value) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("pixeldrag-save", 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("slots")) req.result.createObjectStore("slots"); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("slots", "readwrite");
+        tx.objectStore("slots").put(value, "primary");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }, slot);
+}
+export async function readSlot(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("pixeldrag-save", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      return await new Promise<unknown>((resolve, reject) => {
+        const tx = db.transaction("slots", "readonly");
+        const req = tx.objectStore("slots").get("primary");
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  });
+}

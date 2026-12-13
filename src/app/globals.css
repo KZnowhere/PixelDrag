@@ -1,0 +1,68 @@
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: #17191c; color: #eee; font: 16px system-ui, sans-serif; }
+main { max-width: 1000px; margin: auto; padding: 24px; }
+.game-host { width: 100%; aspect-ratio: 16 / 9; background: #242830; overflow: hidden; }
+.game-host canvas { display: block; image-rendering: pixelated; }
+
+/* F03 functional navigation; final visual styling is deferred. */
+.app-header { max-width: 1000px; margin: auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #414750; }
+.wordmark { font-weight: 700; color: #f4f4f5; text-decoration: none; font-size: 1.25rem; }
+.game-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-nav a, .back-link { color: #c9d7e6; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; }
+.game-nav a[aria-current="page"] { background: #3e4b5b; color: #fff; text-decoration: none; }
+.game-screen { width: 100%; }
+.menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+.menu-card, .screen-panel { display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #242830; border: 1px solid #414750; border-radius: 6px; }
+.menu-card { color: #f4f4f5; text-decoration: none; min-height: 100px; }
+.menu-card:hover { background: #343b46; }
+.menu-card strong { font-size: 1.2rem; }
+.menu-card span, .muted { color: #b6bec9; }
+.vehicle-data { display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; }
+.vehicle-data dd { margin: 0; }
+a:focus-visible, button:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
+button { min-height: 44px; }
+.skip-link { position: absolute; left: 12px; top: -100px; padding: 12px; background: #fff; color: #111; z-index: 10; }
+.skip-link:focus { top: 12px; }
+@media (max-width: 560px) { .menu-grid { grid-template-columns: 1fr; } .app-header, main { padding: 16px; } .game-nav { width: 100%; } .game-nav a { padding: 8px; } }
+
+/* F04 controls: functional layout, no production graphics. */
+.input-panel { margin-top: 16px; }
+.driving-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.driving-button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 84px; gap: 6px; padding: 8px 4px; touch-action: none; user-select: none; color: #eee; background: #303741; border: 1px solid #646c79; border-radius: 6px; }
+.driving-button[aria-pressed="true"] { background: #405c48; border-color: #a7dfaa; }
+.driving-button span { font-size: .8rem; }
+.binding-grid { display: grid; gap: 10px; }
+.binding-grid label { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1fr); align-items: center; gap: 12px; }
+.binding-grid select { min-height: 44px; font: inherit; }
+select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
+@media (max-width: 560px) { .driving-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* F05 functional profile layout. */
+.profile-summary { margin: 16px 0; }
+.profile-summary h2 { margin: 0; }
+.profile-summary a { color: #c9d7e6; align-self: flex-start; padding: 10px 0; min-height: 44px; }
+.profile-form { display: flex; flex-direction: column; gap: 8px; }
+.profile-form input { min-height: 44px; font: inherit; padding: 8px 12px; max-width: 100%; }
+.profile-form input:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
+.profile-form p { margin: 0; }
+.profile-form [role="alert"] { color: #ffb9b9; }
+.player-id { overflow-wrap: anywhere; }
+
+/* F06 save diagnostics and local backup controls. */
+.save-banner { max-width: 1000px; margin: 0 auto; padding: 8px 24px; font-size: .9rem; color: #c9d7e6; }
+.save-banner [role="alert"], .save-panel [role="alert"] { color: #ffb9b9; }
+.save-panel { margin-top: 16px; }
+.save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-actions button { padding: 8px 12px; }
+
+/* F07 preferences and functional display modes. */
+.preferences-panel { margin: 16px 0; }
+.preferences-panel fieldset { display: grid; gap: 12px; border: 1px solid #646c79; min-width: 0; }
+.preferences-panel label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.preferences-panel select { min-height: 44px; font: inherit; }
+.preferences-panel input[type="range"] { width: 100%; }
+.preferences-panel .preference-check { justify-content: flex-start; }
+html[data-game-display="compact"] .game-host { max-width: 640px; margin-inline: auto; }
+html[data-touch-controls="hide"] .driving-grid { display: none; }
+@media (pointer: fine) { html[data-touch-controls="auto"] .driving-grid { display: none; } }
