@@ -1,0 +1,75 @@
+"use client";
+import {useState} from "react";
+import Link from "next/link";
+import {vehicleRegistry as catalog, prototypeCatalog} from "../../domain/vehicles/catalog";
+import type {VehicleConfiguration} from "../../domain/vehicles/definitions";
+import {active,replace,quote,styleOptions,type Style} from "../../domain/workshop";
+import {useSelectedVehicle} from "./VehicleCatalogPanel";
+import {useGameRuntime} from "../GameProvider";
+import {usePlayerProfile} from "../profile/usePlayerProfile";
+import {useProfileSession} from "../save/SaveProvider";
+import {Tabs,Money,Pager,Icon} from "../ui/Pixel";
+import {Bay,Specs} from "./Bay";
+import {manifests} from "../art/manifest";
+
+const cars=catalog.listVehicles(),tabs=["Cars","Build","Style"] as const;
+const categories=["Engine","Drivetrain","Transmission"] as const;
+export function Garage(){
+ const player=usePlayerProfile(),runtime=useGameRuntime(),session=useProfileSession();
+ const vehicle=useSelectedVehicle(),p=player?.progression,owned=active(p,vehicle.id);
+ const config=owned?.configuration??catalog.stockConfiguration(vehicle.id);
+ const [tab,set]=useState<typeof tabs[number]>("Cars");
+ const [onlyOwned,filter]=useState(false),[error,setError]=useState(""),[busy,lock]=useState(false);
+ const [draft,edit]=useState<Style>({}),[part,choose]=useState<keyof Style>("paint");
+ const [target,swap]=useState<Partial<VehicleConfiguration>>({});
+ const [category,section]=useState<typeof categories[number]>("Engine");
+ const options=onlyOwned&&p?.vehicles.length?p.vehicles.map(v=>catalog.getVehicle(v.configuration.vehicleId)):cars;
+ const defaults={paint:manifests[vehicle.id].profile[6],stripe:vehicle.category==="coupe"?1:0,wing:/pickup|truck|classic|muscle/.test(vehicle.category)?0:1,kit:1};
+ const look={...defaults,...owned?.style,...draft};
+ const select=(i:number)=>{
+  const car=onlyOwned?p?.vehicles[i]:active(p,options[i].id);
+  if(car&&p)runtime.updateGarage({...p,activeVehicleId:car.id});
+  else runtime.selectVehicle(options[i].id);
+  edit({});swap({});setError("");
+ };
+ const proposal={...config,...target};
+ let cost=0,warning="",toFit=config;
+ try{const q=quote(config,target);cost=q.cost;toFit=q.configuration;}catch(e){warning=(e as Error).message;}
+ const apply=async()=>{
+  if(!owned||!p||busy)return;
+  setError("");lock(true);
+  try{
+   if(tab==="Style")runtime.updateGarage(replace(p,{...owned,style:{...owned.style,...draft}}));
+   else await session.transact({id:crypto.randomUUID(),kind:"service",reference:owned.id,amount:cost},garage=>replace(garage,{...owned,configuration:toFit}));
+   swap({});edit({});
+  }catch(e){setError((e as Error).message);}finally{lock(false);}
+ };
+ const field=category==="Engine"?"engineId":category==="Transmission"?"transmissionId":"layout";
+ const choices=category==="Engine"?prototypeCatalog.engines:category==="Transmission"?prototypeCatalog.transmissions:["FWD","RWD","AWD"].map(id=>({name:id,id}));
+ return <main id="main-content" className="game-screen shop-floor">
+  <Bay id={vehicle.id} look={look}>
+   <div className="nameplate"><small>{owned?"OWNED":"TEST CAR"} • {vehicle.category}</small><h2>{vehicle.name}</h2></div>
+  </Bay>
+  <section className="panel fitting" aria-label="Workshop">
+   <Tabs items={tabs} active={tab} label="Workshop sections" select={v=>{set(v);setError("");swap({});edit({});}}/>
+   {tab==="Cars"?<>
+    <Pager label="vehicle" count={options.length} index={Math.max(0,options.indexOf(vehicle))} change={select}>
+     <select id="preview-vehicle" aria-label="Preview vehicle" value={vehicle.id} onChange={e=>select(options.findIndex(o=>o.id===e.target.value))}>{options.map((v,i)=><option key={i} value={v.id}>{v.name}</option>)}</select>
+    </Pager>
+    <Specs config={config}/>
+    <div className="row"><button disabled={!p?.vehicles.length} aria-pressed={onlyOwned} onClick={()=>{if(!onlyOwned&&p?.vehicles.length)runtime.updateGarage({...p,activeVehicleId:p.vehicles[0].id});filter(!onlyOwned);}}>Owned · {p?.vehicles.length??0}</button><Link className="button primary" href="/play"><Icon name="race"/>Race</Link></div>
+    </>:tab==="Style"?<>
+      <select aria-label="Appearance" value={part} onChange={e=>choose(e.target.value as keyof Style)}>{Object.keys(styleOptions).map((name,i)=><option key={name} value={name}>{["Paint","Livery","Spoiler","Body kit","Wheels","Exhaust","Roll cage","Offset"][i]}</option>)}</select>
+      <div className="swatches">{styleOptions[part].map((name,i)=><button key={name} aria-pressed={(look[part]??0)===i} onClick={()=>edit({...draft,[part]:i})}>{part==="paint"&&<i style={{background:["#39eed1","#f3f6ff","#ff982c","#ff315e","#3886ff","#ae67ff"][i]}}/>}{name}</button>)}</div>
+    </>:<>
+      <select aria-label="Assembly" value={category} onChange={e=>section(e.target.value as typeof category)}>{categories.map(c=><option key={c}>{c}</option>)}</select>
+      <select aria-label={category} value={proposal[field]??vehicle.drivetrain} onChange={e=>swap({...target,[field]:e.target.value})}>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      {warning?<p role="alert">{warning}</p>:<small>{catalog.resolveConfiguration(toFit).drive.layout} · {catalog.resolveConfiguration(toFit).massKg} kg · {toFit.conversionParts?.length??0} fittings</small>}
+    </>}
+   {tab!=="Cars"&&owned&&<button className="primary" onClick={()=>void apply()} disabled={busy||!!warning||(tab==="Build"?!cost:!Object.keys(draft).length)}>Apply {tab==="Build"&&<Money credits={cost}/>}</button>}
+   {!owned&&<Link className="button" href={"/shop?tab=cars&id="+vehicle.id}>Dealership</Link>}
+   {error&&<button onClick={()=>setError("")} role="alert">{error}</button>}
+  </section>
+  <nav className="work-links"><Link className="button" href="/shop?tab=inventory"><Icon name="tool"/>Parts</Link><Link className="button" href="/garage?tab=tune"><Icon name="tune"/>Tune</Link><Link className="button" href="/shop"><Icon name="shop"/>Store</Link></nav>
+ </main>;
+}

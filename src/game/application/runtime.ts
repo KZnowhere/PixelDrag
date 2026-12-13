@@ -1,3 +1,5 @@
+import {parseProgression,type PlayerProgression} from "../domain/progression";
+import {active,fitted} from "../domain/workshop";
 import {createMatchHost,cancelMatch,type AiMatch,type MatchSelection} from "./ai/match";
 import {isTerminalRace} from "../domain/ai/matchResult";
 import { beginTelemetry, advanceTelemetry, closeTelemetry, type RaceTelemetry } from "../domain/racing/telemetry";
@@ -98,7 +100,9 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const previous = state;
     if (previous === current) return;
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
-    if (current.selectedVehicleId !== previous.selectedVehicleId) setup = stockPhysics(stockPowertrain(current.selectedVehicleId));
+    if (current.selectedVehicleId !== previous.selectedVehicleId || current.player?.progression!==previous.player?.progression) setup = fitted(current.selectedVehicleId,current.player?.progression);
+    if(current.tick===0&&current.status==="paused"&&active(current.player?.progression,current.selectedVehicleId)&&["walletCommitted","progressRestored","vehicleSelected","reset","trackChanged"].includes(action))
+      current=Object.freeze({...current,powertrain:parkedPowertrain(setup.powertrain,resolveTrack(current.trackId).road.ambientC)});
     if (inputFrame && !(previous.aiMatch?.phase==="running" && isTerminalRace(previous.race))) {
       const pedals = { ...inputFrame, automatic: false };
       const driver = previous.burnout.phase === "active" ? burnoutDriverInput(setup.powertrain.drive, pedals) : stagingDriverInput(previous.tree.phase === "green" ? {...previous.staging,limiterEnabled:false} : previous.staging, setup.powertrain.engine, pedals);
@@ -249,19 +253,30 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       input.clear();
       publish("vehicleSelected", Object.freeze({ ...initialGameState(id, state.raceDistanceId, state.trackId), settings: state.settings, player: state.player }));
     }),
+    getSetup:()=>setup,
+    updateGarage:(value:PlayerProgression)=>exclusive(()=>{
+      if(!state.player||state.status!=="paused")throw new Error("Pause and select a profile first");
+      const progression=parseProgression(value);
+      const id=active(progression)?.configuration.vehicleId??state.selectedVehicleId;
+      input.clear();clock.reset();matchHost=null;
+      publish("vehicleSelected",Object.freeze({...initialGameState(id,state.raceDistanceId,state.trackId),settings:state.settings,player:Object.freeze({...state.player,progression})}));
+    }),
     // Internal projection of an already committed repository wallet, not a payment API.
-    applyCommittedWallet: (id:string,credits:number,ledger:WalletLedger) => exclusive(()=>{
+    applyCommittedWallet: (id:string,credits:number,ledger:WalletLedger,garage?:PlayerProgression) => exclusive(()=>{
       if(!state.player||state.player.id!==id)throw new Error("Active profile identity mismatch");
       const validated=parseWalletLedger(ledger,validateBalance(credits));
       if(!validated)throw new Error("Missing committed ledger");
-      publish("walletCommitted",Object.freeze({...state,player:Object.freeze({...state.player,credits,ledger:validated})}));
+      const progression=garage&&parseProgression(garage);
+      const idToDrive=active(progression)?.configuration.vehicleId??state.selectedVehicleId;
+      if(progression){input.clear();clock.reset();matchHost=null;}
+      publish("walletCommitted",Object.freeze({...(progression?initialGameState(idToDrive,state.raceDistanceId,state.trackId):state),settings:state.settings,player:Object.freeze({...state.player,credits,ledger:validated,...(progression?{progression}:{})})}));
     }),
     getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {
       const progress = parseProgress(value);
       clock.reset();
       input.setBindings(progress.bindings);
-      publish("progressRestored", Object.freeze({ ...initialGameState(), player: progress.player, settings: progress.settings }));
+      publish("progressRestored", Object.freeze({ ...initialGameState(active(progress.player?.progression)?.configuration.vehicleId), player: progress.player, settings: progress.settings }));
     }),
     updateSettings: (patch: Partial<GameSettings>) => exclusive(() => {
       const settings = parseSettings({ ...state.settings, ...patch });

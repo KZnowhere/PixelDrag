@@ -130,3 +130,40 @@ dd{text-align:right}
 .home{overflow:clip}
 @media(orientation:portrait){.feature{left:44%;width:78%;bottom:32%}}
 @media(max-width:430px){.driver{font-size:12px}.driver b{letter-spacing:0}.driver small{font-size:10px}.home-header .utilities{gap:4px}.driver svg{max-width:26px}.driver{gap:4px}}
+.shop-floor{grid-template-columns:minmax(0,1.85fr) minmax(306px,1fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--gap);padding:var(--gap);max-width:2100px;justify-self:center}
+.bay{position:relative;overflow:clip;container-type:size;isolation:isolate;min-height:0;background-size:100% 100%;image-rendering:pixelated;box-shadow:inset 0 0 70px #040a20bc;border:2px solid var(--line)}
+.platform{position:absolute;left:50%;translate:-50% 0;width:min(73cqw,136cqh);aspect-ratio:3;bottom:22%}
+.nameplate{position:absolute;top:5%;left:5%;text-transform:uppercase;transform:skew(-6deg);text-shadow:2px 2px #061226;background:#0b1634e8;padding:5px 16px;border-left:5px solid var(--aqua)}
+.nameplate small,.specs strong{color:var(--aqua)}
+.work-links{display:flex;gap:var(--gap);grid-column:1/-1}
+.work-links a,.fitting .row>*{flex:1}
+.work-links a{min-height:clamp(44px,8vh,100px)}
+.fitting{display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vh,28px)}
+.fitting>.tabs{flex-wrap:nowrap}
+.fitting button,.fitting .button,.fitting select,.work-links a{padding-inline:6px}
+.fitting select,.fitting .row,.pager>select{width:100%}
+.specs{display:grid;gap:5px}
+.specs strong{font:normal clamp(18px,2.7vmin,32px)/1 var(--pixel)}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.swatches i{width:13px;height:13px;border:1px solid #03142a}
+.primary .money,button[aria-pressed=true] .money{color:inherit}
+@media(orientation:portrait),(max-width:690px) and (min-height:500px){
+ .shop-floor{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto}
+ .fitting{gap:7px}
+ .nameplate{padding:2px 8px}
+ .nameplate h2{font-size:21px}
+ .specs{gap:2px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .shop-floor{grid-template-columns:minmax(0,1fr) minmax(268px,42%);padding:5px}
+ .work-links{grid-column:1}
+ .work-links .button{font-size:16px;gap:4px}
+ .fitting{grid-row:1/3;grid-column:2;gap:4px;padding:5px}
+ .fitting select,.fitting button,.fitting .button{min-height:36px;font-size:16px}
+ .fitting select{font-size:12px}
+ .fitting .pager button{width:36px}
+ .specs{gap:1px}
+ .specs h3{font-size:18px}
+ .nameplate{padding:2px 6px}
+ .nameplate h2{font-size:21px}
+}

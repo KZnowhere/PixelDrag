@@ -1,4 +1,6 @@
 "use client";
+import {active} from "@/game/domain/workshop";
+import {usePlayerProfile} from "@/game/presentation/profile/usePlayerProfile";
 import { Car } from "@/game/presentation/art/Car";
 import Link from "next/link";
 import { Wordmark } from "@/game/presentation/ui/Wordmark";
@@ -9,10 +11,11 @@ import { useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogP
 
 export default function Home(){
  const vehicle=useSelectedVehicle(),t=useTranslation();
+ const owned=active(usePlayerProfile()?.progression,vehicle.id);
  return <main id="main-content" className="home">
   <Scenery/>
   <h1><Wordmark/></h1>
-  <Link className="feature" href="/garage" aria-label={"Inspect "+vehicle.name}><Car id={vehicle.id} driver/></Link>
+  <Link className="feature" href="/garage" aria-label={"Inspect "+vehicle.name}><Car id={vehicle.id} look={owned?.style} driver/></Link>
   <nav className="dock" aria-label="Main menu">
    {([["race","Race","/play"],["garage","Garage","/garage"],["car","Dealership","/shop?tab=cars"],["shop","Store","/shop"]] as const).map(([icon,label,href])=>
     <Link key={icon} href={href} className={"dock-"+icon}><span><Icon name={icon}/>{t(label)}</span></Link>)}

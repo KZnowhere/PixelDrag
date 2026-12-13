@@ -42,3 +42,11 @@ The A05 shared rasterizer composites the chassis and independently phased wheels
 ### A05 · Compose painted side elevations with independently mounted running gear
 
 Local TypeScript and focused tests passed for src/game/presentation/art src/game/domain/vehicles. Integration and visual gates are recorded in the final matrix.
+
+### A06 · Workshop
+
+Test cars retain the old free selection flow. Stored builds belong to an owned chassis. A conversion quote adds only components required by resolveInstallation, retaining installed ones. The wallet and garage now commit together after replay and revision checks. Screens sampled at 1280 × 720, 568 × 320 and 320 × 568 fit the viewport. HP/t and full-load crank estimates use the catalog engine functions.
+
+### A06 · Connect workshop previews and fitment quotes to local profiles
+
+Local TypeScript and focused tests passed for src/game/domain/workshop.test.ts src/game/application/profiles src/game/application/vehicleSelection.test.ts. Integration and visual gates are recorded in the final matrix.

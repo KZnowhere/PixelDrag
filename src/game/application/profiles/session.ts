@@ -1,3 +1,4 @@
+import type {GarageChange} from "./repository";
 import type {TransactionRequest} from "../../domain/economy/ledger";
 import type { GameRuntime } from "../runtime";
 import { createPlayerProfile } from "../../domain/player";
@@ -103,7 +104,7 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
       snapshot=activeId?await repo.save(snapshot.revision,activeId,next):await repo.saveGuest(snapshot.revision,next);apply(next);
     });
   };
-  const transact=(request:TransactionRequest)=>{
+  const transact=(request:TransactionRequest,change?:GarageChange)=>{
     const target=activeId;
     // Capture request before queuing so a later selection or caller mutation cannot redirect it.
     const command=Object.freeze({...request});
@@ -112,7 +113,7 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
       await flush();
       if(dirty())throw new Error("Profile changed during save; retry transaction");
       const revision=snapshot.revision;
-      const result=await repo.transact(revision,target,command,now());
+      const result=await repo.transact(revision,target,command,now(),change);
       // Repository retries can return the latest document, but an active session must
       // not adopt its revision while retaining stale name/settings/progression fields.
       if(result.replayed&&result.snapshot.revision!==revision)throw new SaveConflictError();
@@ -120,7 +121,7 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
       const committed=current()!.current;
       const player=committed.progress.player!;
       applying=true;
-      try{runtime.applyCommittedWallet(target,player.credits,player.ledger!);baseline=fingerprint(committed.progress);}
+      try{runtime.applyCommittedWallet(target,player.credits,player.ledger!,change?player.progression:undefined);baseline=fingerprint(committed.progress);}
       finally{applying=false;}
       return result.receipt;
     });

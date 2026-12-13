@@ -1,3 +1,5 @@
+import {parseProgression,type PlayerProgression} from "../../domain/progression";
+export type GarageChange=(garage:PlayerProgression)=>PlayerProgression;
 import {parseTransactionRequest,planTransaction,sameWallet,type TransactionRequest,type TransactionReceipt} from "../../domain/economy/ledger";
 import { object, parseSave, makeSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
 import { SaveConflictError } from "../save/storage";
@@ -31,7 +33,7 @@ export interface ProfileRepository {
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
   saveGuest(expectedRevision:number,document:SaveDocument):Promise<ProfileSnapshot>;
-  transact(expectedRevision:number,id:string,request:TransactionRequest,now?:Date):Promise<TransactionCommit>;
+  transact(expectedRevision:number,id:string,request:TransactionRequest,now?:Date,change?:GarageChange):Promise<TransactionCommit>;
 }
 export const emptyProfiles: ProfileSnapshot = Object.freeze({version: PROFILE_REPOSITORY_VERSION, revision: 0, profiles: Object.freeze([])});
 function canonicalId(id: unknown): string {
@@ -92,7 +94,7 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     await store.commit(before.revision,next);
     return next;
   }
-  async function transact(expectedRevision:number,id:string,request:TransactionRequest,now=new Date()):Promise<TransactionCommit>{
+  async function transact(expectedRevision:number,id:string,request:TransactionRequest,now=new Date(),change?:GarageChange):Promise<TransactionCommit>{
     revision(expectedRevision);
     const target=canonicalId(id),before=await read(),existing=before.profiles.find(p=>p.id===target);
     if(!existing)throw new Error("Profile not found");
@@ -104,7 +106,7 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     if(plan.replayed)return Object.freeze({snapshot:before,receipt:plan.receipt,replayed:true});
     if(before.revision!==expectedRevision)throw new SaveConflictError();
     if(before.revision>=Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
-    const current=makeSave({...existing.current.progress,player:{...player,credits:plan.balance,ledger:plan.ledger}},now);
+    const current=makeSave({...existing.current.progress,player:{...player,...(change?{progression:parseProgression(change(parseProgression(player.progression)))}:{}),credits:plan.balance,ledger:plan.ledger}},now);
     const row=Object.freeze({id:target,current,backup:existing.current});
     const next=Object.freeze({...before,revision:before.revision+1,profiles:Object.freeze(before.profiles.map(p=>p.id===target?row:p))});
     await store.commit(before.revision,next);
