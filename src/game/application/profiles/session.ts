@@ -88,7 +88,17 @@ export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,
   const restore=(value:unknown)=>{
     const doc=parseSave(value);
     return run("restoring",async()=>{
-      if((!activeId&&!options.guest)||(doc.progress.player?.id??null)!==activeId)throw new Error("Backup belongs to another profile");
+      const importedId=doc.progress.player?.id??null;
+      if(!activeId&&options.guest&&importedId){
+        if(snapshot.profiles.some(p=>p.id===importedId))throw new Error("Profile already exists; select it before restoring");
+        await flush();
+        if(dirty())throw new Error("Guest settings changed during save; retry import");
+        const imported=makeSave(doc.progress,now());
+        snapshot=await repo.create(snapshot.revision,imported);
+        if(dirty())throw new Error("Profile imported; guest settings changed. Save and select the imported profile.");
+        apply(imported);return;
+      }
+      if((!activeId&&!options.guest)||importedId!==activeId)throw new Error("Backup belongs to another profile");
       const next=makeSave(doc.progress,now());
       snapshot=activeId?await repo.save(snapshot.revision,activeId,next):await repo.saveGuest(snapshot.revision,next);apply(next);
     });

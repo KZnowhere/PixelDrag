@@ -171,7 +171,7 @@ test("storage denial exposes recovery and never silently starts a writable save"
   await page.addInitScript(()=>{Object.defineProperty(window,"indexedDB",{get(){throw new DOMException("Storage denied","SecurityError");}});});
   await page.goto("/");
   await expect(page.getByRole("heading",{name:"Save recovery"})).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("Storage denied");
+  await expect(page.locator("main#main-content").getByRole("alert")).toContainText("Storage denied");
   const download=page.waitForEvent("download");
   await page.getByRole("button",{name:"Export local recovery source"}).click();
   expect((await download).suggestedFilename()).toBe("pixeldrag-local-recovery.json");

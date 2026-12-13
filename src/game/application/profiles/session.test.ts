@@ -3,6 +3,7 @@ import {createProfileSession} from "./session";
 import {createProfileRepository,parseProfileSnapshot,type ProfileSnapshot,type ProfileStore} from "./repository";
 import {createGameRuntime} from "../runtime";
 import {defaultBindings} from "../input/bindings";
+import {makeSave} from "../save/schema";
 import {SaveConflictError} from "../save/storage";
 const a="123e4567-e89b-42d3-a456-426614174000",b="123e4567-e89b-42d3-a456-426614174001";
 function setup(){
@@ -106,5 +107,29 @@ describe("F14 default guest and active profile persistence",()=>{
   const unknown=createGameRuntime();
   await createProfileSession(unknown,repo,()=>new Date(),{guest:true,selectSingle:true,preferredId:()=>"missing"}).initialize();
   expect(unknown.getSnapshot().player).toBeNull();
+ });
+});
+
+describe("F14 explicit backup import on a new browser",()=>{
+ it("imports an absent named identity from guest without minting new credits or losing its ledger",async()=>{
+  const {session,repo}=setup();await session.create(a,"Alpha");
+  await session.transact({id:"buy",kind:"vehiclePurchase",reference:"car",amount:9000});
+  const exported=session.exportCurrent();
+  const fresh=setup(),recovery=createProfileSession(fresh.game,fresh.repo,()=>new Date(),{guest:true});
+  await recovery.initialize();await recovery.restore(exported);
+  expect(fresh.game.getSnapshot().player).toEqual(exported.progress.player);
+  expect((await fresh.repo.get(a))?.current.progress.player?.credits).toBe(6000);
+  expect(await recovery.transact({id:"buy",kind:"vehiclePurchase",reference:"car",amount:9000})).toMatchObject({after:6000});
+  const guest=createProfileSession(createGameRuntime(),fresh.repo,()=>new Date(),{guest:true});
+  await guest.initialize();
+  await expect(guest.restore(exported)).rejects.toThrow("Profile already exists");
+  expect((await repo.get(a))?.current.progress.player?.credits).toBe(6000);
+ });
+ it("never imports a different identity over an active profile",async()=>{
+  const {game,session}=setup();await session.create(a,"Alpha");
+  const other=setup();await other.session.create(b,"Beta");
+  const before=makeSave(game.getProgress());
+  await expect(session.restore(other.session.exportCurrent())).rejects.toThrow("another profile");
+  expect(game.getProgress()).toEqual(before.progress);
  });
 });
