@@ -8,7 +8,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
-| P04 Burnout and launch | B01–B04 CI passed; B05–B06 implemented, verification pending | B07–B08 pending; PR #5 |
+| P04 Burnout and launch | B01–B06 CI passed; B07 implemented, verification pending | B08 pending; PR #5 |
 | P05 Racing | R01–R08 pending | No race timing/results yet |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
@@ -29,7 +29,7 @@ Main: 93145453206e1020dc7931a6c4532970549255e5. I01 two-parent integration dd3f9
 
 ## Current runtime and outstanding requirements
 
-Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay, race eligibility and timing interpolation are not implemented. See [clock policy](simulation-clock-policy.md).
+Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay and race eligibility are not implemented; B07 adds prototype stage-beam crossing interpolation for practice reaction timing only. See [clock policy](simulation-clock-policy.md).
 Existing persistence remains single-profile IndexedDB v2, 10,000 starting credits. Multi-profile LocalStorage provider and 15,000 new-profile starting balance are scheduled for P06.1, not implemented now. Existing player balances must survive migration. Physical device verification and calibration remain outstanding.
 
 ## Historical milestone notes
@@ -105,3 +105,5 @@ Implemented on feat/burnout-launch. Six immutable states (idle, ready, active, c
 B02–B04: active burnout uses rated axle brake routing from resolved drive assembly; FWD rear, RWD front, AWD both. No rear-only AWD mode without compatible parts, no independent tire heat model. B01 CI 49082616870 passed; latest regression pending.
 
 B05/B06: compound-specific readiness and slip-power smoke feedback, physical staging zones, optional ECU two-step and bounded practice launch. B02–B04 CI 49083076320 passed; latest full regression pending. Stock tires only in preview; actual race tree and handoff pending.
+
+B07: Sportsman and Pro tree, physical departure RT, red light, cancellation and bounded practice launch; B06 final CI 49083831160 passed. B07 full regression pending. No race ET, ranked results or rewards.

@@ -5,11 +5,11 @@ import { canReady, isStagingOpen, launchRpmRange, stagingPosition, PRE_STAGE_M, 
 
 export function StagingPanel(){
   const runtime=useGameRuntime(), state=useGameState();
-  const {staging,burnout,vehicle,powertrain}=state;
+  const {staging,burnout,vehicle,powertrain,tree}=state;
   const engine=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)).engine;
   const range=launchRpmRange(engine);
   const canBegin=state.status==="paused" && staging.phase==="idle" && (burnout.phase==="completed" || burnout.phase==="skipped");
-  const configurable=isStagingOpen(staging)&&staging.phase!=="launched";
+  const configurable=isStagingOpen(staging)&&staging.phase!=="launched"&&tree.phase==="idle";
   const position=stagingPosition(staging,vehicle.distanceM);
   return <section className="screen-panel" aria-label="Staging and launch">
     <h2>Staging and launch</h2>
@@ -21,13 +21,13 @@ export function StagingPanel(){
     <label>Launch RPM <output>{staging.targetRpm || "—"}</output>
       <input type="range" aria-label="Launch RPM" min={range.min} max={range.max} step={1} value={staging.targetRpm||range.min} disabled={!configurable} onChange={e=>runtime.configureLaunch(staging.limiterEnabled,Number(e.target.value))}/>
     </label>
-    <p>Limiter: <output aria-label="Launch limiter status">{staging.phase==="ready"&&staging.limiterEnabled?"active":staging.limiterEnabled?"armed":"off"}</output></p>
+    <p>Limiter: <output aria-label="Launch limiter status">{staging.phase==="ready"&&staging.limiterEnabled&&tree.phase!=="green"?"active":configurable&&staging.limiterEnabled?"armed":"off"}</output></p>
     <div className="save-actions">
       <button type="button" disabled={!canBegin} onClick={runtime.beginStaging}>Begin staging</button>
       <button type="button" disabled={staging.phase!=="staged"||!canReady(staging,vehicle,powertrain)} onClick={runtime.armStaging}>Ready for launch</button>
-      <button type="button" disabled={staging.phase!=="ready"||!canReady(staging,vehicle,powertrain)} onClick={runtime.releasePractice}>Release for practice</button>
+      <button type="button" disabled={tree.phase!=="idle"||staging.phase!=="ready"||!canReady(staging,vehicle,powertrain)} onClick={runtime.releasePractice}>Release for practice</button>
       <button type="button" disabled={!isStagingOpen(staging)} onClick={runtime.cancelStaging}>Cancel staging</button>
     </div>
-    <p className="muted">Finish or skip burnout, then begin staging. Shift into first and creep into the stage zone using normal pedals. Stop with wheels nearly still, select Ready, and use clutch and throttle to build RPM. Release for practice disables the two-step; release the clutch to accelerate. Moving out of ready, overshooting or timeout cancels staging. Practice lasts three seconds; no race times or rewards. Reset clock to start over.</p>
+    <p className="muted">Finish or skip burnout, then begin staging. Shift into first and creep into the stage zone using normal pedals. Stop with wheels nearly still, select Ready, and use clutch and throttle to build RPM. Release for practice disables the two-step; release the clutch to accelerate. For timed practice, use Start tree instead; the limiter releases on green, and crossing the stage beam measures reaction time. Untimed practice remains available before starting the tree. Practice lasts three seconds after launch; no race ET or rewards. Reset clock to start over.</p>
   </section>;
 }

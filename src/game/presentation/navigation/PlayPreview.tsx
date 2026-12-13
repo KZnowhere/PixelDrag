@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { GameHost } from "../GameHost";
 import { useGameRuntime } from "../GameProvider";
 import { RuntimeDebugPanel } from "../RuntimeDebugPanel";
+import { ChristmasTree } from "../burnout/ChristmasTree";
 import { StagingPanel } from "../burnout/StagingPanel";
 import { BurnoutPanel } from "../burnout/BurnoutPanel";
 import { DrivingControls } from "../input/DrivingControls";
@@ -19,6 +20,7 @@ export function PlayPreview() {
     <RuntimeDebugPanel />
     <BurnoutPanel />
     <StagingPanel />
+    <ChristmasTree />
     <DrivingControls />
     <p className="muted">Start the clock to run the engine. Hold the clutch, shift up into first, then release the clutch and apply throttle.</p>
   </>;
