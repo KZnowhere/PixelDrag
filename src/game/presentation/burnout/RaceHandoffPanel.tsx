@@ -1,8 +1,12 @@
 "use client";
 import { raceDistances, raceDistanceLabels, raceDistanceProgress, type RaceDistanceId } from "../../domain/racing/distances";
 import { tracks, resolveTrack, type TrackId } from "../../domain/racing/tracks";
+import { applicableCheckpoints } from "../../domain/racing/timing";
 import { canConfigureRaceDistance } from "../../application/runtime";
 import {useGameRuntime,useGameState} from "../GameProvider";
+
+const seconds=(ms:number|null)=>ms===null?"—":(ms/1000).toFixed(3)+" s";
+const speed=(mps:number|null)=>mps===null?"—":(mps*3.6).toFixed(2)+" km/h";
 
 export function RaceHandoffPanel(){
   const runtime=useGameRuntime(),state=useGameState();
@@ -10,6 +14,8 @@ export function RaceHandoffPanel(){
   const track=resolveTrack("trackId" in state.race?state.race.trackId:state.trackId);
   const distanceId="distanceId" in state.race?state.race.distanceId:state.raceDistanceId;
   const start=handoff.phase==="active"||handoff.phase==="stopped"?handoff.start:null;
+  const timing="timing" in state.race?state.race.timing:null;
+  const reaction=timing?.reactionMs??(state.race.phase==="invalid"?state.race.reactionMs:null);
   return <section className="screen-panel" aria-label="Race handoff preview">
     <h2>Drag race configuration</h2>
     <label>Choose track <select aria-label="Race track selection" value={track.id}
@@ -32,8 +38,20 @@ export function RaceHandoffPanel(){
       <p>Distance beyond beam <output aria-label="Distance beyond beam">{(state.vehicle.distanceM-start.startBeamM).toFixed(3)} m</output></p>
     </div>}
     <p>Race progress: <output aria-label="Race distance travelled">{(start?raceDistanceProgress(distanceId,start,state.vehicle):0).toFixed(3)} m</output></p>
-    {state.race.phase==="finished"&&<p>Finished · <output aria-label="Race finish time">{(state.race.finish.etMs/1000).toFixed(3)} s</output></p>}
+    <p>RT <output aria-label="Race timing RT">{seconds(reaction)}</output> · ET <output aria-label="Race timing ET">{seconds(timing?.elapsedMs??null)}</output> · RT + ET <output aria-label="Race timing total">{seconds(timing?.totalMs??null)}</output></p>
+    {state.race.phase==="aborted"&&<p>Partial timing only; no valid finish.</p>}
+    {state.race.phase==="finished"&&<p>Finished · <output aria-label="Race finish time">{seconds(state.race.finish.etMs)}</output> · Finish speed {speed(state.race.finish.finishSpeedMps)} · Trap speed {speed(state.race.finish.trapSpeedMps)}</p>}
+    <div style={{overflowX:"auto"}}>
+      <table aria-label="Race checkpoint timings">
+        <thead><tr><th scope="col">Checkpoint</th><th scope="col">ET</th><th scope="col">Crossing speed</th><th scope="col">Trap speed</th></tr></thead>
+        <tbody>{applicableCheckpoints(distanceId).map(checkpoint=>{
+          const split=timing?.splits.find(s=>s.id===checkpoint.id);
+          return <tr key={checkpoint.id}><th scope="row">{checkpoint.label}</th><td>{seconds(split?.etMs??null)}</td><td>{speed(split?.crossingSpeedMps??null)}</td><td>{speed(split?.trapSpeedMps??null)}</td></tr>;
+        })}</tbody>
+      </table>
+    </div>
+    <p className="muted">Trap speed averages the preceding 66 ft at applicable mile-fraction beams; missing or not applicable readings are shown as —.</p>
     <button type="button" disabled={handoff.phase!=="active"} onClick={runtime.stopRacePreview}>Stop race preview</button>
-    <p className="muted">Choose Race handoff preview in the tree controls. Choose a track and distance before preparing the car. A valid departure starts the selected race; the finish beam is measured from departure. Reset clock unlocks track and distance selection for the next run. Stop, reset or change screens to abort or clear the run. Basic finish time only; no rewards or checkpoint timing yet.</p>
+    <p className="muted">Choose Race handoff preview in the tree controls. Choose a track and distance before preparing the car. A valid departure starts the selected race; the finish beam is measured from departure. Reset clock unlocks track and distance selection for the next run. Stop, reset or change screens to abort or clear the run. RT, ET and checkpoint timing are available for valid race launches; no rewards or saved history yet.</p>
   </section>;
 }

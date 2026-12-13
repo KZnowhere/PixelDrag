@@ -9,7 +9,7 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
-| P05 Racing | R01–R03 CI passed; R04 implemented, verification pending | Draft PR #6; R05–R08 pending |
+| P05 Racing | R01–R04 CI passed; R05 implemented, verification pending | Draft PR #6; R06–R08 pending |
 | P06 AI | AI01–AI08 pending | Same physics required |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
@@ -117,3 +117,5 @@ R02: R01 CI 49087520558 passed (255 unit, 23 browser, one expected skip). Single
 R03: R02 final CI 49087845842 passed (264 unit, 23 browser, one expected skip). Selectable quarter/half/one mile, same finish detector and physics, locked configuration. Final regression pending; R04–R08 not started.
 
 R04: R03 final CI 49088529515 passed (273 unit, 24 browser, one expected skip). Six tracks, immutable road selection, actual surface/ambient physics and thermal exchange; final regression pending. R05–R08 not started.
+
+R05: R04 final CI 49088998286 passed (287 unit, 25 browser, one expected skip). Shared interpolation, RT/ET/total, applicable checkpoint splits and 66-ft average trap speed. Current-head regression pending; R06–R08 not started.

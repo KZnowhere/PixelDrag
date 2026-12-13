@@ -5,6 +5,7 @@ import {canReady,stagingPosition} from "../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../domain/burnout/tree";
 import {vehicleRegistry} from "../domain/vehicles/catalog";
 import {resolveTrack,type TrackId} from "../domain/racing/tracks";
+import {applicableCheckpoints,TRAP_LENGTH_M} from "../domain/racing/timing";
 import {raceDistances,type RaceDistanceId} from "../domain/racing/distances";
 
 // Same physical binary pedal approach as verified B06; no injection into runtime state.
@@ -119,6 +120,8 @@ describe("B08 race handoff integration",()=>{
     expect(launched.race.start).toBe(start);
     expect(launched.race.distanceId).toBe(distanceId);
     expect(launched.race.trackId).toBe(trackId);
+    expect(launched.race.timing.elapsedMs).toBeCloseTo(start.snapshotElapsedMs-start.departureElapsedMs);
+    expect(launched.race.timing.splits).toEqual([]);
     expect(start.road).toBe(resolveTrack(trackId).road);
     expect(launched.status).toBe("running");
     expect(game.getProgress()).toEqual(progress);
@@ -173,6 +176,23 @@ describe("B08 race handoff integration",()=>{
     expect(end.race.trackId).toBe(trackId);
     expect(end.race.finish.distanceM).toBe(distanceM);
     expect(end.race.finish.etMs).toBeGreaterThan(0);
+    const timing=end.race.timing;
+    const checkpoints=applicableCheckpoints(distanceId);
+    expect(timing.splits.map(s=>s.id)).toEqual(checkpoints.map(c=>c.id));
+    expect(end.race.finish.splits).toBe(timing.splits);
+    expect(timing.elapsedMs).toBeCloseTo(end.race.finish.etMs);
+    expect(end.race.finish.totalMs).toBeCloseTo(start.reactionMs+end.race.finish.etMs);
+    expect(end.race.finish.reactionMs).toBe(start.reactionMs);
+    for(const [i,split] of timing.splits.entries()){
+      expect(split.etMs).toBeGreaterThan(i?timing.splits[i-1].etMs:0);
+      expect(split.crossingSpeedMps).toBeGreaterThan(0);
+      if(checkpoints[i].trap){
+        expect(split.trapSpeedMps).toBeGreaterThan(0);
+        expect(split.trapSpeedMps).toBeCloseTo(TRAP_LENGTH_M*1000/(start.departureElapsedMs+split.etMs-timing.trapEntriesMs[split.id]));
+      }else expect(split.trapSpeedMps).toBeNull();
+    }
+    expect(end.race.finish.finishSpeedMps).toBe(timing.splits.at(-1)!.crossingSpeedMps);
+    expect(end.race.finish.trapSpeedMps).toBe(timing.splits.at(-1)!.trapSpeedMps);
     expect(end.race.finish.crossingElapsedMs-start.departureElapsedMs).toBeCloseTo(end.race.finish.etMs);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeGreaterThanOrEqual(-1e-6);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeLessThanOrEqual(STEP_MS+1e-6);
@@ -196,6 +216,7 @@ describe("B08 race handoff integration",()=>{
     const finished=vi.fn();game.on("raceFinished",finished);
     game.pause();game.advance(1000);
     expect(game.getSnapshot().race.phase).toBe("aborted");
+    expect("finish" in game.getSnapshot().race).toBe(false);
     expect(finished).not.toHaveBeenCalled();
   });
   it("rejects red light without emitting raceStarted",()=>{
