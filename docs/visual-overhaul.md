@@ -28,3 +28,11 @@ Local TypeScript and focused tests passed for src/game/presentation src/game/app
 ### A03 · Create the waterfront menu, profile pages and local save loading states
 
 Local TypeScript and focused tests passed for src/game/application/profiles src/game/presentation. Integration and visual gates are recorded in the final matrix.
+
+### A04 · Vehicle assets
+
+The original catalog has placeholder asset strings and authoritative SI dimensions. The new presentation manifest resolves a separate versioned key, silhouette, wheel and trim anchors per catalog entry at 48 px/m. The renderer may extend beyond the bounding box for accessories and reflections. The simulation never reads sprite data.
+
+### A04 · Define chassis-specific pixel proportions and accessory mounts
+
+Local TypeScript and focused tests passed for src/game/presentation/art. Integration and visual gates are recorded in the final matrix.
