@@ -1,4 +1,5 @@
 "use client";
+import {imageUrl} from "../art/assets";
 import {useLayoutEffect,useRef,type ReactNode} from "react";
 import type {VehicleConfiguration} from "../../domain/vehicles/definitions";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
@@ -10,7 +11,7 @@ import {dyno} from "../../domain/workshop";
 
 export function Bay({id,look,showroom,children}:{id:string;look?:Look;showroom?:boolean;children?:ReactNode}){
  const ref=useRef<HTMLDivElement>(null);
- useLayoutEffect(()=>{ref.current!.style.backgroundImage="url("+workshop(showroom).toDataURL()+")";},[showroom]);
+ useLayoutEffect(()=>{ref.current!.style.backgroundImage="url("+imageUrl("shop-"+showroom,()=>workshop(showroom).toDataURL())+")";},[showroom]);
  return <div ref={ref} className="bay"><div className="platform"><Car id={id} look={look}/></div>{children}</div>;
 }
 export function Specs({config,tires="Street",compare}:{config:VehicleConfiguration;tires?:string;compare?:VehicleConfiguration}){

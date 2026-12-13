@@ -114,3 +114,11 @@ Web Audio starts on a keyboard or pointer gesture. Original oscillators provide 
 ### A14 · Synthesize engine and interface audio and add scene loading recovery
 
 Local TypeScript and focused tests passed for src/game/presentation/audio src/game/application/settings.test.ts. Integration and visual gates are recorded in the final matrix.
+
+### A15 · Resource use
+
+Stable registry keys and two bounded caches retain 18 recent static previews and two courses. Each lane owns its current chassis and a finite set of reusable wheel frames. Smoke is computed from a bounded number of native pixel draws. Phaser renders from the fixed-step snapshots independently of input sampling. Secondary race chrome samples at 10 Hz and publishes phase changes immediately. The browser test now checks the countdown and green exactly at tick 54, avoiding ambiguity from virtual 16 ms frames.
+
+### A15 · Bound art caches and separate cockpit updates from input sampling
+
+Local TypeScript and focused tests passed for src/game/presentation/art src/game/application/assist.test.ts src/game/application/clock.test.ts. Integration and visual gates are recorded in the final matrix.

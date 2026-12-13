@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isRaceHandoffOpen } from "../domain/burnout/raceHandoff";
 import { isTreeWaiting } from "../domain/burnout/tree";
 import { createGameRuntime, type GameRuntime } from "../application/runtime";
@@ -54,4 +54,21 @@ export function useGameRuntime(): GameRuntime {
 export function useGameState() {
   const runtime = useGameRuntime();
   return useSyncExternalStore(runtime.subscribe, runtime.getSnapshot, runtime.getSnapshot);
+}
+
+/** Secondary UI updates at 10 Hz. Phase transitions and controls publish immediately. */
+export function useRaceSummary(){
+ const r=useGameRuntime();
+ const read=useMemo(()=>{
+  let last=r.getSnapshot();
+  return ()=>{
+   const s=r.getSnapshot();
+   if(s.tick<last.tick||s.tick-last.tick>=6||s.settings!==last.settings||
+     s.status!==last.status||s.tree.phase!==last.tree.phase||s.burnout.phase!==last.burnout.phase||
+     s.staging.phase!==last.staging.phase||s.staging.limiterEnabled!==last.staging.limiterEnabled||
+     s.aiMatch?.ready!==last.aiMatch?.ready||s.race.phase!==last.race.phase||s.tick===0)last=s;
+   return last;
+  };
+ },[r]);
+ return useSyncExternalStore(r.subscribe,read,read);
 }

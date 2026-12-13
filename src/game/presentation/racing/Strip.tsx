@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
-import {useGameState,useGameRuntime} from "../GameProvider";
+import {useRaceSummary,useGameRuntime} from "../GameProvider";
 import {GameHost} from "../GameHost";
 import {PlayPreview} from "../navigation/PlayPreview";
 import {DrivingControls} from "../input/DrivingControls";
@@ -24,7 +24,7 @@ export function Strip(){
  return <Race/>;
 }
 function Race(){
- const s=useGameState(),r=useGameRuntime(),track=resolveTrack(s.trackId),v=vehicleRegistry.getVehicle(s.selectedVehicleId);
+ const s=useRaceSummary(),r=useGameRuntime(),track=resolveTrack(s.trackId),v=vehicleRegistry.getVehicle(s.selectedVehicleId);
  const [level,setLevel]=useState<number>(s.aiMatch?.selection.difficulty??0),[kind,setKind]=useState<ArchetypeId|"any">("any");
  const auto=s.settings.automatic,assist=s.settings.stageAssist;
  const [mode,tree]=useState<TreeMode>("sportsman"),[section,select]=useState<"Track"|"Rival"|"Drive">("Track");

@@ -1,11 +1,13 @@
 import * as Phaser from "phaser";
 import type {GameRuntime,GameState} from "../../application/runtime";
+import {cache} from "../art/assets";
 import {camera,drawCourse,scenery} from "../art/course";
 import {CarAnimation} from "../art/motion";
 import {appearance} from "../../domain/store";
 import {active} from "../../domain/workshop";
 import {STAGE_END_M} from "../../domain/burnout/staging";
 
+const environments=cache<ReturnType<typeof scenery>>(2);
 export class StripScene extends Phaser.Scene {
  private last?:GameState;
  private track?:ReturnType<typeof scenery>;
@@ -28,7 +30,7 @@ export class StripScene extends Phaser.Scene {
  update(){
   const s=this.runtime.getSnapshot(),width=this.scale.width,height=this.scale.height;
   if(!width||!height||this.last===s&&this.image.displayWidth===width&&this.image.displayHeight===height)return;
-  if(!this.track||s.trackId!==this.last?.trackId)this.track=scenery(s.trackId);
+  if(!this.track||s.trackId!==this.last?.trackId)this.track=environments(s.trackId,()=>scenery(s.trackId));
   this.last=s;
   const ratio=width/height,density=s.settings.resolution/100;
   const w=Math.round(density*Math.max(288,Math.min(1200,240*ratio))),h=Math.min(800,Math.round(w/ratio));

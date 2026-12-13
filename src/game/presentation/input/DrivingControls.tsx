@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type PointerEvent } from "react";
 import { actions, actionLabels, keyLabel, type InputAction } from "../../application/input/bindings";
-import { useGameRuntime, useGameState } from "../GameProvider";
+import { useGameRuntime } from "../GameProvider";
 import type { TreeMode } from "../../domain/burnout/tree";
 import type { LaunchPurpose } from "../../domain/burnout/raceHandoff";
 import { racingHud } from "../racing/hudModel";
@@ -25,7 +25,9 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
   const t = useTranslation();
   const runtime = useGameRuntime();
   const { input } = runtime;
-  const gameState=useGameState();
+  const read=compact?()=>runtime.getSnapshot().settings:runtime.getSnapshot;
+  const view=useSyncExternalStore<ReturnType<typeof runtime.getSnapshot>|ReturnType<typeof runtime.getSnapshot>["settings"]>(runtime.subscribe,read,read);
+  const gameState="tick" in view?view:runtime.getSnapshot();
   const snapshot = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
 
   const hud=treeSelection?racingHud(gameState,snapshot.held):null;

@@ -43,7 +43,13 @@ test("R08 actual browser quarter-mile race through results and telemetry",async(
   await start.click();await controls.focus();
   // If clicking moved focus, reassert held commands via actual key events.
   await hold([]);await hold(["Space","s","w"]);
-  await advance(910);
+  // A virtual frame can end up to 16 ms short of the requested wall time.
+  // Verify both sides of the 54-tick Pro cutoff, including its exact tick.
+  const ticks=tree.getByLabel("Tree ticks",{exact:true});
+  await advance(868);
+  await expect(tree.getByLabel("Tree phase",{exact:true})).toHaveText("countdown");
+  for(let frame=0;frame<5&&Number(await ticks.textContent())<54;frame++)await advance(16);
+  await expect(ticks).toHaveText("54");
   await expect(tree.getByLabel("Tree phase",{exact:true})).toHaveText("green");
   await hold(["w"]);
   for(let i=0;i<1800;i++){

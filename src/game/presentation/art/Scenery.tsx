@@ -1,4 +1,5 @@
 "use client";
+import {imageUrl} from "../art/assets";
 import {useLayoutEffect,useRef} from "react";
 import {waterfront} from "./waterfront";
 
@@ -10,7 +11,7 @@ export function Scenery(){
    if(!el.clientHeight)return;
    const height=el.clientWidth<el.clientHeight?350:280;
    const width=Math.round(height*el.clientWidth/el.clientHeight);
-   el.style.backgroundImage="url("+waterfront(width,height).toDataURL()+")";
+   el.style.backgroundImage="url("+imageUrl("water-"+width+"-"+height,()=>waterfront(width,height).toDataURL())+")";
   });
   observer.observe(el);return ()=>observer.disconnect();
  },[]);
