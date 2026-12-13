@@ -21,7 +21,7 @@ export function ChristmasTree(){
       <option value="sportsman">Sportsman Tree</option><option value="pro">Pro Tree</option>
     </select></label>
     <label>Launch purpose <select aria-label="Launch purpose" value={tree.phase==="idle"?purpose:raceHandoff.phase==="idle"?"practice":"race"} disabled={tree.phase!=="idle"} onChange={e=>setPurpose(e.target.value==="race"?"race":"practice")}>
-      <option value="practice">Timed practice (3 seconds)</option><option value="race">Drag race (selected distance)</option>
+      <option value="practice">Timed practice (3 seconds)</option><option value="race">Race handoff preview</option>
     </select></label>
     <div className="christmas-tree" role="group" aria-label="Starting lights">
       {lamp("Pre-stage",positioning&&offset>=PRE_STAGE_M&&offset<=STAGE_END_M,"#f8db75")}
@@ -33,6 +33,6 @@ export function ChristmasTree(){
     <p>Tree: <output aria-label="Tree phase">{tree.phase}</output>{tree.reason&&" ("+tree.reason+")"}</p>
     <p>Reaction time: <output aria-label="Reaction time">{tree.reactionMs===null?"—":(tree.reactionMs/1000).toFixed(3)+" s"}</output></p>
     <button type="button" disabled={!startAllowed} onPointerDown={e=>e.preventDefault()} onClick={()=>runtime.startTree(mode,purpose)}>Start tree</button>
-    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or drag race before starting the tree. Drag race records ET at the selected finish beam; no rewards yet.</p>
+    <p className="muted">Stage and select Ready, then start the tree. Drive through the stage beam using the existing pedals after green. Crossing before green produces a red light. Reaction time is measured from simulated green to physical forward departure, not the button press. Choose timed practice or race handoff preview before starting the tree. No race ET, finish line or rewards yet.</p>
   </section>;
 }

@@ -66,7 +66,7 @@ PR #5 B01–B08 CI passed and merged at 764ab63d. Reuse P03 tire/thermal state a
 
 ## P05 — Drag Racing Engine
 
-PR #6 implementation and regression suite added; final CI pending. See [drag racing implementation](drag-racing.md). Uses B08 RaceStart, exact distances, interpolated finish and six tracks. AI and rewards remain future work.
+R01 implemented, verification pending in Draft PR #6. R02–R08 deferred for sequential implementation. See [race development](drag-racing.md). Consume B08 RaceStart and shared runtime without resetting launch state or double-stepping the crossing tick. Use exact distances 402.336, 804.672, 1609.344 m; finish interpolation, RT/ET, invalid-run policy.
 
 - R01 — Race Lifecycle
 - R02 — Quarter-Mile Racing

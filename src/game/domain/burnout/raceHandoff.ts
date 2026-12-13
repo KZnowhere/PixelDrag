@@ -7,7 +7,7 @@ import { STAGE_END_M, type StagingState } from "./staging";
 import { TREE_STEP_MS, treeSchedules, type TreeState } from "./tree";
 
 export type LaunchPurpose = "practice" | "race";
-export type HandoffReason = "falseStart" | "leftStage" | "invalidGear" | "timeout" | "pause" | "visibility" | "timeDropped" | "frameDelay" | "cancelled" | "previewStopped" | "raceFinished" | "raceTimeout";
+export type HandoffReason = "falseStart" | "leftStage" | "invalidGear" | "timeout" | "pause" | "visibility" | "timeDropped" | "frameDelay" | "cancelled" | "previewStopped";
 /** The boundary is the first fixed-tick snapshot after a valid physical beam crossing.
  * Departure time is interpolated; the captured vehicle is NOT rewound to that instant. */
 export interface RaceStart {
