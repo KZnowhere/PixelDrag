@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { GameRuntime } from "../../application/runtime";
 import { prototypeVehicle, validateVehicle } from "../../domain/vehicle";
 import { toVisualState, type VehicleRenderer, type VehicleVisualState } from "../contracts";

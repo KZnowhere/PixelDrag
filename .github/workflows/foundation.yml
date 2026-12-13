@@ -16,11 +16,7 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
-      - name: Lockfile bootstrap transfer
-        if: hashFiles('package-lock.json') != ''
-        run: |
-          node -e 'const s=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<s.length;i+=4000) console.log("LOCK_CHUNK:"+i+":"+s.slice(i,i+4000)); console.log("LOCK_LENGTH:"+s.length)'
+          npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

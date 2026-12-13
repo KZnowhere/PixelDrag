@@ -17,7 +17,7 @@ export function KeybindingEditor() {
         {actions.map(action => (
           <label key={action}>
             <span>{t(actionLabels[action])}</span>
-            <select value={bindings[action]} onChange={event => {
+            <select aria-label={t(actionLabels[action])} value={bindings[action]} onChange={event => {
               input.setBindings({ ...bindings, [action]: event.target.value });
             }}>
               {allowedCodes.map(code => (

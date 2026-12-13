@@ -41,7 +41,7 @@ export function SettingsPanel() {
       <h2 id="preferences-title">{t("Game preferences")}</h2>
       <p className="muted">{t("Preferences autosave locally. Display limits do not change the 60 Hz simulation.")}</p>
       <label>{t("Language")}
-        <select value={settings.language} onChange={e => change("language", e.target.value as GameSettings["language"])}>
+        <select aria-label={t("Language")} value={settings.language} onChange={e => change("language", e.target.value as GameSettings["language"])}>
           <option value="en">English</option><option value="th">ไทย</option>
         </select>
       </label>
@@ -57,12 +57,12 @@ export function SettingsPanel() {
         <p className="muted">{t("Audio preview only; game sound assets arrive in a later phase.")}</p>
       </fieldset>
       <fieldset><legend>{t("Display")}</legend>
-        <label>{t("Graphics detail")}<select value={settings.graphics} onChange={e => change("graphics", e.target.value as GameSettings["graphics"])}><option value="standard">{t("Standard")}</option><option value="simple">{t("Simple")}</option></select></label>
-        <label>{t("FPS limit")}<select value={settings.fpsLimit} onChange={e => change("fpsLimit", Number(e.target.value) as GameSettings["fpsLimit"])}><option value={30}>30</option><option value={60}>60</option><option value={0}>{t("Unlimited")}</option></select></label>
-        <label>{t("Viewport size")}<select value={settings.display} onChange={e => change("display", e.target.value as GameSettings["display"])}><option value="fit">{t("Fit")}</option><option value="compact">{t("Compact")}</option></select></label>
+        <label>{t("Graphics detail")}<select aria-label={t("Graphics detail")} value={settings.graphics} onChange={e => change("graphics", e.target.value as GameSettings["graphics"])}><option value="standard">{t("Standard")}</option><option value="simple">{t("Simple")}</option></select></label>
+        <label>{t("FPS limit")}<select aria-label={t("FPS limit")} value={settings.fpsLimit} onChange={e => change("fpsLimit", Number(e.target.value) as GameSettings["fpsLimit"])}><option value={30}>30</option><option value={60}>60</option><option value={0}>{t("Unlimited")}</option></select></label>
+        <label>{t("Viewport size")}<select aria-label={t("Viewport size")} value={settings.display} onChange={e => change("display", e.target.value as GameSettings["display"])}><option value="fit">{t("Fit")}</option><option value="compact">{t("Compact")}</option></select></label>
       </fieldset>
       <fieldset><legend>{t("Controls")}</legend>
-        <label>{t("Touch controls")}<select value={settings.touchControls} onChange={e => change("touchControls", e.target.value as GameSettings["touchControls"])}><option value="auto">{t("Auto")}</option><option value="show">{t("Show")}</option><option value="hide">{t("Hide")}</option></select></label>
+        <label>{t("Touch controls")}<select aria-label={t("Touch controls")} value={settings.touchControls} onChange={e => change("touchControls", e.target.value as GameSettings["touchControls"])}><option value="auto">{t("Auto")}</option><option value="show">{t("Show")}</option><option value="hide">{t("Hide")}</option></select></label>
         <label className="preference-check"><input type="checkbox" checked={settings.pauseOnBlur} onChange={e => change("pauseOnBlur", e.target.checked)} />{t("Pause when focus is lost")}</label>
       </fieldset>
       <button type="button" onClick={() => { runtime.resetSettings(); setMessage("Preferences reset. Player progress and keybindings are unchanged."); }}>{t("Restore default preferences")}</button>

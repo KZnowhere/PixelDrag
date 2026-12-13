@@ -5,7 +5,7 @@
 ## Development
 Requires Node.js 22 and npm.
 ```sh
-npm install
+npm ci
 npm run dev
 npm run lint
 npm run typecheck
