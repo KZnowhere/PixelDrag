@@ -1,3 +1,4 @@
+import { resolveInstallation, validateEnginePackage, validateTransmissionFitment } from "./fitment";
 import { gearboxKinds } from "../powertrain/transmission";
 import { validateCalibration } from "../powertrain/engine";
 import { prototypeCatalog } from "./stock";
@@ -16,6 +17,7 @@ function validateIdentity(value: { id: string; name: string }): void {
 export function validateEngine(e: EngineDefinition): void {
   validateIdentity(e);
   validateCalibration(e);
+  validateEnginePackage(e.packaging);
   if (!["petrol", "diesel"].includes(e.fuel) || !["inline", "v", "flat", "rotary"].includes(e.layout) ||
       !Number.isSafeInteger(e.cylinders) || e.cylinders < 1 || e.cylinders > 16 ||
       !positive(e.displacementM3) ||
@@ -24,6 +26,7 @@ export function validateEngine(e: EngineDefinition): void {
 }
 export function validateTransmission(t: TransmissionDefinition): void {
   validateIdentity(t);
+  validateTransmissionFitment(t.fitment);
   if (!gearboxKinds.includes(t.kind) || ![t.shiftTimeS, t.efficiency, t.capacityNm, t.stallMultiplier].every(positive) ||
       t.efficiency > 1 || t.stallMultiplier < 1 || t.stallMultiplier > 3 || !Array.isArray(t.forwardRatios) || !t.forwardRatios.length ||
       !Array.from(t.forwardRatios).every((ratio, i) => positive(ratio) && (i === 0 || ratio < t.forwardRatios[i - 1])) ||
@@ -53,8 +56,8 @@ function index<T extends { id: string }>(values: readonly T[], validate: (v: T) 
 }
 /** Registry copies inputs and exposes immutable values, not mutable maps. */
 export function createVehicleRegistry(data: VehicleCatalog) {
-  const engines = index(data.engines, validateEngine, v => Object.freeze({ ...v, torqueCurve: Object.freeze(v.torqueCurve.map(([rpm, nm]) => Object.freeze([rpm, nm] as const))) }));
-  const transmissions = index(data.transmissions, validateTransmission, v => Object.freeze({ ...v, forwardRatios: Object.freeze([...v.forwardRatios]) }));
+  const engines = index(data.engines, validateEngine, v => Object.freeze({ ...v, packaging: Object.freeze({ ...v.packaging }), torqueCurve: Object.freeze(v.torqueCurve.map(([rpm, nm]) => Object.freeze([rpm, nm] as const))) }));
+  const transmissions = index(data.transmissions, validateTransmission, v => Object.freeze({ ...v, fitment: Object.freeze({ ...v.fitment, layouts: Object.freeze([...v.fitment.layouts]) }), forwardRatios: Object.freeze([...v.forwardRatios]) }));
   const vehicles = index(data.vehicles, validateChassis, v => Object.freeze({ ...v }));
   if (!vehicles.size) fail("Empty vehicle registry");
   for (const v of vehicles.values()) {
@@ -74,9 +77,10 @@ export function createVehicleRegistry(data: VehicleCatalog) {
   };
   const resolveConfiguration = (config: VehicleConfiguration) => {
     const chassis = getVehicle(config.vehicleId);
-    // V01 deliberately accepts stock components only. Swaps require later compatibility rules.
-    if (config.engineId !== chassis.stockEngineId || config.transmissionId !== chassis.stockTransmissionId) fail("Unsupported powertrain configuration");
-    return Object.freeze({ chassis, engine: getEngine(config.engineId), transmission: getTransmission(config.transmissionId) });
+    const engine = getEngine(config.engineId);
+    const transmission = getTransmission(config.transmissionId);
+    const installed = resolveInstallation(chassis, getEngine(chassis.stockEngineId), engine, transmission, config);
+    return Object.freeze({ chassis, engine, transmission, ...installed });
   };
   return Object.freeze({ listVehicles: () => Object.freeze([...vehicles.values()]), getVehicle, getEngine, getTransmission, stockConfiguration, resolveConfiguration });
 }

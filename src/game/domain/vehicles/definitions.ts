@@ -1,3 +1,4 @@
+import type { EnginePackage, ConversionComponent, TransmissionFitment } from "./fitment";
 import type { GearboxKind } from "../powertrain/transmission";
 import type { inductionResponse } from "../powertrain/induction";
 import type { EngineCalibration } from "../powertrain/engine";
@@ -9,6 +10,7 @@ export type Drivetrain = VehicleDefinition["drivetrain"];
 export interface EngineDefinition extends EngineCalibration {
   readonly id: string;
   readonly name: string;
+  readonly packaging: EnginePackage;
   readonly fuel: "petrol" | "diesel";
   readonly layout: "inline" | "v" | "flat" | "rotary";
   /** Number of cylinders, or rotors for a rotary engine. */
@@ -22,6 +24,7 @@ export interface EngineDefinition extends EngineCalibration {
 export interface TransmissionDefinition {
   readonly id: string;
   readonly name: string;
+  readonly fitment: TransmissionFitment;
   readonly kind: GearboxKind;
   readonly shiftTimeS: number;
   readonly efficiency: number;
@@ -51,6 +54,8 @@ export interface ChassisDefinition extends VehicleDefinition {
   readonly visualAssetId: string;
 }
 export interface VehicleConfiguration {
+  readonly layout?: Drivetrain;
+  readonly conversionParts?: readonly ConversionComponent[];
   readonly vehicleId: string;
   readonly engineId: string;
   readonly transmissionId: string;
