@@ -132,3 +132,20 @@ describe("F14 wallet recovery boundaries",()=>{
   expect(store.commit).not.toHaveBeenCalled();
  });
 });
+
+it("commits purchases once and rejects a debit if a fitment edit fails",async()=>{
+ const {acquire,stock,toggle,parts}=await import("../../domain/store");
+ const {repo}=fixture();await repo.create(0,doc());
+ const change=vi.fn((p:ReturnType<typeof import("../../domain/progression").emptyProgression>)=>acquire(p,"coupe","prototype-rwd"));
+ await repo.transact(1,a,buy,time,change);
+ await repo.transact(1,a,buy,time,change);
+ expect(change).toHaveBeenCalledTimes(1);
+ const item=parts[1],request={...buy,id:"part1",kind:"partPurchase" as const,amount:item.price};
+ await expect(repo.transact(2,a,request,time,p=>toggle(p,p.vehicles[0],item))).rejects.toThrow();
+ expect((await repo.get(a))!.current.progress.player!.credits).toBe(6000);
+ await repo.transact(2,a,request,time,p=>toggle(stock(p,item,1),p.vehicles[0],item));
+ const p=(await repo.get(a))!.current.progress.player!.progression!;
+ expect(p.vehicles[0].installed).toEqual(["radial"]);
+ expect(()=>stock(p,item,-1)).toThrow();
+ expect(stock(toggle(p,p.vehicles[0],item),item,-1).parts).toHaveLength(0);
+});

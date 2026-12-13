@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {appearance,installed} from "../../domain/store";
 import Link from "next/link";
 import {vehicleRegistry as catalog, prototypeCatalog} from "../../domain/vehicles/catalog";
 import type {VehicleConfiguration} from "../../domain/vehicles/definitions";
@@ -25,7 +26,8 @@ export function Garage(){
  const [category,section]=useState<typeof categories[number]>("Engine");
  const options=onlyOwned&&p?.vehicles.length?p.vehicles.map(v=>catalog.getVehicle(v.configuration.vehicleId)):cars;
  const defaults={paint:manifests[vehicle.id].profile[6],stripe:vehicle.category==="coupe"?1:0,wing:/pickup|truck|classic|muscle/.test(vehicle.category)?0:1,kit:1};
- const look={...defaults,...owned?.style,...draft};
+ const locked=!!installed(owned,part==="wheel"?"Wheels":"Exhaust")&&(part==="wheel"||part==="pipe");
+ const look={...defaults,...appearance(owned),...draft};
  const select=(i:number)=>{
   const car=onlyOwned?p?.vehicles[i]:active(p,options[i].id);
   if(car&&p)runtime.updateGarage({...p,activeVehicleId:car.id});
@@ -56,17 +58,17 @@ export function Garage(){
     <Pager label="vehicle" count={options.length} index={Math.max(0,options.indexOf(vehicle))} change={select}>
      <select id="preview-vehicle" aria-label="Preview vehicle" value={vehicle.id} onChange={e=>select(options.findIndex(o=>o.id===e.target.value))}>{options.map((v,i)=><option key={i} value={v.id}>{v.name}</option>)}</select>
     </Pager>
-    <Specs config={config}/>
+    <Specs config={config} tires={installed(owned,"Tires")?.name}/>
     <div className="row"><button disabled={!p?.vehicles.length} aria-pressed={onlyOwned} onClick={()=>{if(!onlyOwned&&p?.vehicles.length)runtime.updateGarage({...p,activeVehicleId:p.vehicles[0].id});filter(!onlyOwned);}}>Owned · {p?.vehicles.length??0}</button><Link className="button primary" href="/play"><Icon name="race"/>Race</Link></div>
     </>:tab==="Style"?<>
       <select aria-label="Appearance" value={part} onChange={e=>choose(e.target.value as keyof Style)}>{Object.keys(styleOptions).map((name,i)=><option key={name} value={name}>{["Paint","Livery","Spoiler","Body kit","Wheels","Exhaust","Roll cage","Offset"][i]}</option>)}</select>
-      <div className="swatches">{styleOptions[part].map((name,i)=><button key={name} aria-pressed={(look[part]??0)===i} onClick={()=>edit({...draft,[part]:i})}>{part==="paint"&&<i style={{background:["#39eed1","#f3f6ff","#ff982c","#ff315e","#3886ff","#ae67ff"][i]}}/>}{name}</button>)}</div>
+      {locked&&<small>Remove installed part in Parts</small>}<div className="swatches">{styleOptions[part].map((name,i)=><button key={name} aria-pressed={(look[part]??0)===i} disabled={locked} onClick={()=>edit({...draft,[part]:i})}>{part==="paint"&&<i style={{background:["#39eed1","#f3f6ff","#ff982c","#ff315e","#3886ff","#ae67ff"][i]}}/>}{name}</button>)}</div>
     </>:<>
       <select aria-label="Assembly" value={category} onChange={e=>section(e.target.value as typeof category)}>{categories.map(c=><option key={c}>{c}</option>)}</select>
       <select aria-label={category} value={proposal[field]??vehicle.drivetrain} onChange={e=>swap({...target,[field]:e.target.value})}>{choices.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
       {warning?<p role="alert">{warning}</p>:<small>{catalog.resolveConfiguration(toFit).drive.layout} · {catalog.resolveConfiguration(toFit).massKg} kg · {toFit.conversionParts?.length??0} fittings</small>}
     </>}
-   {tab!=="Cars"&&owned&&<button className="primary" onClick={()=>void apply()} disabled={busy||!!warning||(tab==="Build"?!cost:!Object.keys(draft).length)}>Apply {tab==="Build"&&<Money credits={cost}/>}</button>}
+   {tab!=="Cars"&&owned&&<button className="primary" onClick={()=>void apply()} disabled={busy||locked||!!warning||(tab==="Build"?!cost:!Object.keys(draft).length)}>Apply {tab==="Build"&&<Money credits={cost}/>}</button>}
    {!owned&&<Link className="button" href={"/shop?tab=cars&id="+vehicle.id}>Dealership</Link>}
    {error&&<button onClick={()=>setError("")} role="alert">{error}</button>}
   </section>

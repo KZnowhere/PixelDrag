@@ -167,3 +167,10 @@ dd{text-align:right}
  .nameplate{padding:2px 6px}
  .nameplate h2{font-size:21px}
 }
+.store .pager{flex:none;gap:5px}
+.store .pager output{min-width:43px;font-size:12px}
+.part-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.part-grid .icon{height:25px;width:25px}
+.store .tabs button{padding-inline:3px}
+.store .tabs button:last-child{flex:1.35}
+@media(max-height:660px){.store{gap:5px}.store .tabs button{font-size:16px}}

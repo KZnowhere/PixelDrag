@@ -50,3 +50,11 @@ Test cars retain the old free selection flow. Stored builds belong to an owned c
 ### A06 · Connect workshop previews and fitment quotes to local profiles
 
 Local TypeScript and focused tests passed for src/game/domain/workshop.test.ts src/game/application/profiles src/game/application/vehicleSelection.test.ts. Integration and visual gates are recorded in the final matrix.
+
+### A07 · Local store assumptions
+
+No base catalog prices or installed parts existed. This branch supplies fictional integer-credit prices (3,100–13,300 per chassis and 250–940 per part), one purchase per chassis model, a half-price sale for uninstalled spares and free styling. Existing conversion labor and parts prices are unchanged. Pickup slicks are excluded. Wheels and exhaust are cosmetic, tire compounds and spring rates enter the simulation. No real currency or network requests. Tested the same three layout samples as the workshop.
+
+### A07 · Add paginated dealerships, parts and fitted inventory with atomic purchases
+
+Local TypeScript and focused tests passed for src/game/application/profiles src/game/domain/workshop.test.ts src/game/application/save. Integration and visual gates are recorded in the final matrix.

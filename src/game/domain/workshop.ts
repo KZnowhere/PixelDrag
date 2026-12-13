@@ -1,3 +1,4 @@
+import {installed} from "./store";
 import {vehicleRegistry as catalog} from "./vehicles/catalog";
 import {applyConversion,conversionComponents,type ConversionComponent} from "./vehicles/fitment";
 import type {VehicleConfiguration, EngineDefinition} from "./vehicles/definitions";
@@ -47,5 +48,12 @@ export function dyno(engine:EngineDefinition,ecu=stockEcu(engine)){
 }
 export function fitted(id:string,p?:PlayerProgression){
  const car=active(p,id);
- return stockPhysics(catalog.resolveConfiguration(car?.configuration??catalog.stockConfiguration(id)));
+ const setup=stockPhysics(catalog.resolveConfiguration(car?.configuration??catalog.stockConfiguration(id)));
+ const tires=installed(car,"Tires"),springs=installed(car,"Springs");
+ if(tires&&tires.slot==="Tires"){
+  // both axles retain catalog radii
+  Object.assign(setup,{frontTire:{...setup.frontTire,compound:tires.id},rearTire:{...setup.rearTire,compound:tires.id}});
+ }
+ if(springs)Object.assign(setup,{suspension:{...setup.suspension,springRateNm:springs.id==="rally"?70000:85000}});
+ return setup;
 }

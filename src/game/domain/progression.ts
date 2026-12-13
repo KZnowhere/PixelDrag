@@ -1,10 +1,11 @@
+import {validateInstalled} from "./store";
 import {parseStyle,type Style} from "./workshop";
 import {vehicleRegistry} from "./vehicles/catalog";
 import type {VehicleConfiguration} from "./vehicles/definitions";
 import {resolveRaceDistance,type RaceDistanceId} from "./racing/distances";
 import {resolveTrack,type TrackId} from "./racing/tracks";
 
-export interface OwnedVehicle {readonly style?:Style;readonly id:string;readonly configuration:VehicleConfiguration}
+export interface OwnedVehicle {readonly installed?:readonly string[];readonly style?:Style;readonly id:string;readonly configuration:VehicleConfiguration}
 export interface OwnedPart {readonly id:string;readonly partId:string;readonly quantity:number}
 export interface SavedBuild {readonly id:string;readonly vehicleId:string;readonly configuration:VehicleConfiguration}
 export interface TuningPreset {readonly id:string;readonly vehicleId:string;readonly name:string;readonly values:Readonly<Record<string,number>>}
@@ -35,7 +36,7 @@ export function emptyProgression():PlayerProgression{
 export function parseProgression(value:unknown):PlayerProgression{
  if(value===undefined)return emptyProgression();
  const p=obj(value);if(p.version!==1)throw new Error("Unsupported progression version");
- const vehicles=list(p.vehicles,x=>{const v=obj(x);return Object.freeze({id:id(v.id),configuration:configuration(v.configuration),...(v.style===undefined?{}:{style:parseStyle(v.style)})});},x=>x.id);
+ const vehicles=list(p.vehicles,x=>{const v=obj(x);return Object.freeze({id:id(v.id),configuration:configuration(v.configuration),...(v.installed===undefined?{}:{installed:list(v.installed,id,s=>s,12)}),...(v.style===undefined?{}:{style:parseStyle(v.style)})});},x=>x.id);
  const owns=(x:unknown)=>{const v=id(x);if(!vehicles.some(item=>item.id===v))throw new Error("Unowned vehicle reference");return v;};
  const parts=list(p.parts,x=>{const v=obj(x);return Object.freeze({id:id(v.id),partId:id(v.partId),quantity:integer(v.quantity,1)});},x=>x.id);
  const builds=list(p.builds,x=>{const v=obj(x),vehicleId=owns(v.vehicleId),c=configuration(v.configuration);
@@ -51,7 +52,8 @@ export function parseProgression(value:unknown):PlayerProgression{
  return Object.freeze({id:id(v.id),vehicleId:id(v.vehicleId),trackId,distanceId,rtMs:number(v.rtMs),etMs:number(v.etMs,Number.MIN_VALUE),trapMps:number(v.trapMps),completedAt});},x=>x.id,1000);
  const createdAt=date(p.createdAt),lastPlayedAt=date(p.lastPlayedAt);
  if(createdAt&&lastPlayedAt&&lastPlayedAt<createdAt)throw new Error("Invalid profile chronology");
- return Object.freeze({version:1,avatar:p.avatar===null?null:id(p.avatar),createdAt,lastPlayedAt,reputation:integer(p.reputation),vehicles,parts,
+ const parsed:PlayerProgression=Object.freeze({version:1,avatar:p.avatar===null?null:id(p.avatar),createdAt,lastPlayedAt,reputation:integer(p.reputation),vehicles,parts,
  activeVehicleId:p.activeVehicleId===null?null:owns(p.activeVehicleId),builds,tuningPresets,raceHistory,
  achievements:list(p.achievements,id,s=>s),unlocks:list(p.unlocks,id,s=>s)});
+ validateInstalled(parsed);return parsed;
 }
