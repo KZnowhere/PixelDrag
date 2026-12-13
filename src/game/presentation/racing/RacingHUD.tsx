@@ -39,6 +39,6 @@ export function RacingHUD(){
     <div className="hud-tires">
       {(["front","rear"] as const).map(axle=><div key={axle}><strong>{axle}</strong><span>{hud[axle].temperatureC.toFixed(1)} °C · Wear {(hud[axle].wear*100).toFixed(3)}% · Slip {(hud[axle].slip*100).toFixed(1)}%</span></div>)}
     </div>
-    <p className="muted hud-context">Pedals show current input commands; clutch 100% means pedal depressed. Shift light and wheelspin are diagnostic estimates. Solo run · Nitrous not installed.</p>
+    <p className="muted hud-context">Pedals show current input commands; clutch 100% means pedal depressed. Shift light and wheelspin are diagnostic estimates. {state.aiMatch?"AI opponent selected":"Solo run"} · Nitrous not installed.</p>
   </section>;
 }

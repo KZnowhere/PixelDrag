@@ -11,6 +11,7 @@ import { ChristmasTree } from "../burnout/ChristmasTree";
 import { StagingPanel } from "../burnout/StagingPanel";
 import { BurnoutPanel } from "../burnout/BurnoutPanel";
 import { RaceResults } from "../racing/RaceResults";
+import { OpponentPanel } from "../racing/OpponentPanel";
 import { RacingHUD } from "../racing/RacingHUD";
 import { DrivingControls } from "../input/DrivingControls";
 import { useSelectedVehicle } from "../vehicles/VehicleCatalogPanel";
@@ -28,6 +29,7 @@ export function PlayPreview() {
       <RacingHUD />
       <DrivingControls treeSelection={{mode,purpose}} />
     </div>
+    <OpponentPanel />
     <RaceResults />
     <RuntimeDebugPanel />
     <BurnoutPanel />

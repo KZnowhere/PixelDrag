@@ -72,7 +72,8 @@ function Performance({telemetry:t,et}:{telemetry:RaceTelemetry;et:number}){
   </>;
 }
 export function RaceResults(){
-  const {race,raceTelemetry}=useGameState(),runtime=useGameRuntime();
+  const {race,raceTelemetry,aiMatch}=useGameState(),runtime=useGameRuntime();
+  if(aiMatch?.phase==="running")return null;
   if(race.phase!=="finished"&&race.phase!=="aborted"&&race.phase!=="invalid")return null;
   const result=race.phase==="finished"?race.finish:null;
   const timing="timing" in race?race.timing:null;
@@ -88,6 +89,6 @@ export function RaceResults(){
     {timing&&<div className="race-results-table"><table aria-label="Result checkpoint splits"><thead><tr><th>Checkpoint</th><th>ET</th><th>Crossing speed</th><th>Trap speed</th></tr></thead><tbody>{timing.splits.map(s=><tr key={s.id}><th scope="row">{checkpoints.find(c=>c.id===s.id)?.label??s.id}</th><td>{time(s.etMs)}</td><td>{speed(s.crossingSpeedMps)}</td><td>{speed(s.trapSpeedMps)}</td></tr>)}</tbody></table></div>}
     {raceTelemetry&&timing?<Performance telemetry={raceTelemetry} et={timing.elapsedMs}/>:<p>No race telemetry captured.</p>}
     <button type="button" onClick={runtime.reset}>Prepare another run</button>
-    <p className="muted">Session-only solo results. Reset, change vehicle or reload discards this report. No rewards, rankings or persistent history.</p>
+    <p className="muted">Session-only lane results. Reset, change vehicle or reload discards this report. No rewards, rankings or persistent history.</p>
   </section>;
 }

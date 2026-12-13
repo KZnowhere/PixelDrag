@@ -23,7 +23,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       frameId = requestAnimationFrame(frame);
     };
-    const onBlur = () => { if (runtime.getSnapshot().settings.pauseOnBlur || isTreeWaiting(runtime.getSnapshot().tree) || isRaceHandoffOpen(runtime.getSnapshot().raceHandoff)) runtime.pause(); };
+    const onBlur = () => { if (runtime.getSnapshot().aiMatch?.phase==="running" || runtime.getSnapshot().settings.pauseOnBlur || isTreeWaiting(runtime.getSnapshot().tree) || isRaceHandoffOpen(runtime.getSnapshot().raceHandoff)) runtime.pause(); };
     const onVisibility = () => {
       previous = null;
       if (document.hidden) { runtime.discardFrameRemainder(); onBlur(); }

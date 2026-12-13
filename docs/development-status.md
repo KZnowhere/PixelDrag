@@ -9,8 +9,8 @@ Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles re
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
-| P05 Racing | R01–R07 CI passed; R08 regression added, verification pending | Draft PR #6; final release gate pending |
-| P06 AI | AI01–AI08 pending | Same physics required |
+| P05 Racing | R01–R08 final CI passed (360 unit, 31 E2E, one expected skip) | PR #6 merged at c158b50d; CI 49092591517 |
+| P06 AI | AI01–AI06 CI passed; AI07–AI08 implemented, verification pending | Draft PR #7; P06 final release gate pending |
 | P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
 | P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
 | P08 Customization | C01–C08 pending | — |
@@ -125,3 +125,7 @@ R06: R05 final CI 49089535036 passed (297 unit, 26 browser, one expected skip). 
 R07: R06 final CI 49091007045 passed (303 unit, 29 browser, one expected skip). Session-only race results and bounded fixed-tick telemetry; current-head verification pending. R08 not started.
 
 R08: R07 final CI 49091892732 passed (309 unit, 30 browser, one expected skip). Matrix and full browser regression added; see [P05 regression gate](p05-regression.md). Final verification pending. No merge or deployment.
+
+AI01: [driver architecture](ai-driver.md) with deterministic decisions, validated command boundary and isolated same-physics fixed-tick adapter. No live opponent integration yet. Final CI pending.
+
+AI02: AI01 CI 49094084492 passed (372 unit, 31 E2E, one expected skip). Seeded opponent generation, validated stock or explicit candidate configurations, independent participant factory; latest CI pending. No difficulty balancing, live match or economy changes.

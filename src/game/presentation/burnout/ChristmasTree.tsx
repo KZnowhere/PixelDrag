@@ -17,7 +17,7 @@ export function ChristmasTree({mode,purpose,setMode,setPurpose}:TreeSelection){
   const lights=treeLights(tree);
   const offset=stagingPosition(staging,vehicle.distanceM);
   const positioning=["approach","pre-stage","staged","ready"].includes(staging.phase);
-  const startAllowed=state.status==="running"&&tree.phase==="idle"&&staging.phase==="ready"&&canReady(staging,vehicle,powertrain)&&offset<STAGE_END_M;
+  const startAllowed=state.status==="running"&&tree.phase==="idle"&&staging.phase==="ready"&&canReady(staging,vehicle,powertrain)&&offset<STAGE_END_M&&!(purpose==="race"&&state.aiMatch&&!state.aiMatch.ready);
   const lamp=(name:string,on:boolean,color:string)=><span key={name} className="tree-lamp" data-lit={on} style={{background:on?color:"#343840"}} aria-label={name+": "+(on?"on":"off")}>{name}</span>;
   return <section className="screen-panel" aria-label="Christmas tree timing">
     <h2>Christmas tree timing</h2>
