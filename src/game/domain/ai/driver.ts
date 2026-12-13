@@ -24,6 +24,7 @@ export interface DriverObservation {
   readonly boostPa:number;
   readonly engineTempC:number;
   readonly frontDriveFraction:number;
+  readonly drivenWheelOmega:number;
   readonly frontSlip:number;
   readonly rearSlip:number;
   readonly frontTempC:number;

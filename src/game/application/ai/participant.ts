@@ -38,6 +38,7 @@ export function createAiParticipant(configuration:VehicleConfiguration,trackId:T
     rpm:s.powertrain.engine.rpm,idleRpm:car.engine.idleRpm,redlineRpm:car.engine.redlineRpm,limiterRpm:car.engine.limiterRpm,
     gear:s.powertrain.gearbox.gear,forwardGears:car.transmission.forwardRatios.length,shiftRemainingS:s.powertrain.gearbox.shiftRemainingS,
     boostPa:s.powertrain.engine.boostPa,engineTempC:s.powertrain.engine.temperatureC,frontDriveFraction:car.drive.frontFraction,
+    drivenWheelOmega:s.vehicle.front.omega*car.drive.frontFraction+s.vehicle.rear.omega*(1-car.drive.frontFraction),
     frontSlip:s.vehicle.front.slip,rearSlip:s.vehicle.rear.slip,frontTempC:s.vehicle.front.temperatureC,rearTempC:s.vehicle.rear.temperatureC,
     frontWear:s.vehicle.front.wear,rearWear:s.vehicle.rear.wear,
   });
