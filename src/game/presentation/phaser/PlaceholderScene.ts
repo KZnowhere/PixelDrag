@@ -1,54 +1,52 @@
 import * as Phaser from "phaser";
 import type { GameRuntime } from "../../application/runtime";
-import { prototypeVehicle, validateVehicle } from "../../domain/vehicle";
+import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { toVisualState, type VehicleRenderer, type VehicleVisualState } from "../contracts";
 import { projectVehicle } from "../placeholderGeometry";
 
 class PlaceholderVehicleRenderer implements VehicleRenderer {
   constructor(private readonly graphics: Phaser.GameObjects.Graphics, private readonly detailed: boolean) {}
-
   render(state: VehicleVisualState): void {
     const g = this.graphics;
-    const { x, length, rearAxleX, frontAxleX } = projectVehicle(state, 100, 36);
+    const { x, length, height, rearAxleX, frontAxleX, rearRadius, frontRadius } = projectVehicle(state, 100, 36);
+    const ground = 326, roofY = ground - height, bodyY = roofY + height * .37, lowerY = ground - Math.min(frontRadius, rearRadius) * .55;
+    const cabX = state.bodyStyle === "pickup" ? .43 : .2;
+    const cabWidth = state.bodyStyle === "pickup" ? .26 : state.bodyStyle === "hatchback" ? .58 : .48;
+    const color = state.bodyStyle === "pickup" ? 0x9b8265 : state.bodyStyle === "hatchback" ? 0x708e76 : 0x75869a;
     g.clear();
-    g.fillStyle(0x75869a).fillRect(x, 282, length, 31);
-    g.fillStyle(0x75869a).fillRect(x + length * .24, 263, length * .48, 19);
-    if (this.detailed) g.fillStyle(0xb5c4d1).fillRect(x + length * .29, 266, length * .36, 13);
-    for (const axleX of [rearAxleX, frontAxleX]) {
-      g.fillStyle(0x151719).fillCircle(axleX, 311, 15);
-      if (this.detailed) g.fillStyle(0x9099a2).fillCircle(axleX, 311, 7);
+    g.fillStyle(color).fillRect(x, bodyY, length, lowerY - bodyY);
+    g.fillStyle(color).fillRect(x + length * cabX, roofY, length * cabWidth, bodyY - roofY);
+    if (this.detailed) g.fillStyle(0xb5c4d1).fillRect(x + length * (cabX + .035), roofY + 3, length * (cabWidth - .07), Math.max(2, bodyY - roofY - 6));
+    for (const [axleX, radius] of [[rearAxleX, rearRadius], [frontAxleX, frontRadius]]) {
+      g.fillStyle(0x151719).fillCircle(axleX, ground - radius, radius);
+      if (this.detailed) g.fillStyle(0x9099a2).fillCircle(axleX, ground - radius, radius * .45);
     }
   }
 }
-
 export class PlaceholderScene extends Phaser.Scene {
   private vehicleRenderer?: VehicleRenderer;
   private diagnostics?: Phaser.GameObjects.Text;
   private lastTick = -1;
   private lastStatus = "";
-
+  private lastVehicleId = "";
   constructor(private readonly runtime: GameRuntime) { super("architecture-preview"); }
-
   create(): void {
     const track = this.add.graphics();
     track.fillStyle(0x353a42).fillRect(0, 326, 960, 214);
     track.lineStyle(2, 0x9ca3af).lineBetween(0, 326, 960, 326);
-    this.add.text(24, 24, "PIXELDRAG / F02", { fontSize: "20px", color: "#e5e7eb" });
+    this.add.text(24, 24, "PIXELDRAG / V01", { fontSize: "20px", color: "#e5e7eb" });
     this.add.text(24, 54, "Side-view renderer smoke scene", { fontSize: "14px", color: "#a1a1aa" });
-    validateVehicle(prototypeVehicle);
     this.vehicleRenderer = new PlaceholderVehicleRenderer(this.add.graphics(), this.runtime.getSnapshot().settings.graphics === "standard");
     this.diagnostics = this.add.text(24, 80, "", { fontSize: "14px", color: "#e5e7eb" });
-    this.lastTick = -1;
-    this.lastStatus = "";
+    this.lastTick = -1; this.lastStatus = ""; this.lastVehicleId = "";
     this.update();
   }
-
   update(): void {
     const state = this.runtime.getSnapshot();
-    if (this.lastTick === state.tick && this.lastStatus === state.status) return;
-    this.lastTick = state.tick;
-    this.lastStatus = state.status;
-    this.vehicleRenderer?.render(toVisualState(prototypeVehicle, state.vehicle));
-    this.diagnostics?.setText(state.status + " | tick " + state.tick);
+    if (this.lastTick === state.tick && this.lastStatus === state.status && this.lastVehicleId === state.selectedVehicleId) return;
+    this.lastTick = state.tick; this.lastStatus = state.status; this.lastVehicleId = state.selectedVehicleId;
+    const vehicle = vehicleRegistry.getVehicle(state.selectedVehicleId);
+    this.vehicleRenderer?.render(toVisualState(vehicle, state.vehicle));
+    this.diagnostics?.setText(vehicle.name + " | " + state.status + " | tick " + state.tick);
   }
 }
