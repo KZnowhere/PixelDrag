@@ -1,0 +1,104 @@
+import type { GameRuntime } from "../runtime";
+import { createPlayerProfile } from "../../domain/player";
+import { defaultBindings } from "../input/bindings";
+import { defaultSettings } from "../settings";
+import { makeSave,parseSave,type SaveDocument } from "../save/schema";
+import { SaveConflictError } from "../save/storage";
+import { initialSaveStatus,type SaveStatus } from "../save/manager";
+import { emptyProfiles,type ProfileRepository,type ProfileSnapshot } from "./repository";
+
+const fingerprint=(value:unknown)=>JSON.stringify(value);
+export interface ProfileSessionState {
+  readonly snapshot:ProfileSnapshot;
+  readonly activeId:string|null;
+  readonly busy:boolean;
+  readonly error:string|null;
+}
+/** One active identity per runtime/tab. All operations are serialized, and the
+ * outgoing identity is flushed before switching. The repo owns persisted data. */
+export function createProfileSession(runtime:GameRuntime,repo:ProfileRepository,now:()=>Date=()=>new Date()){
+  let snapshot=emptyProfiles,activeId:string|null=null,baseline="",known=false,conflict=false,applying=false;
+  let initializing:Promise<void>|undefined,queue=Promise.resolve(),busy=false;
+  let status=initialSaveStatus;
+  let view:ProfileSessionState=Object.freeze({snapshot,activeId,busy:true,error:null});
+  const listeners=new Set<()=>void>();
+  const current=()=>snapshot.profiles.find(p=>p.id===activeId);
+  const dirty=()=>activeId!==null&&fingerprint(runtime.getProgress())!==baseline;
+  const update=(phase:SaveStatus["phase"],error:string|null=null)=>{
+    status=Object.freeze({phase,error,dirty:dirty(),lastSavedAt:current()?.current.savedAt??null,
+      hasBackup:!!current()?.backup,canSave:known&&!conflict&&activeId!==null,canRestore:known&&!conflict&&activeId!==null});
+    view=Object.freeze({snapshot,activeId,busy,error});
+    for(const fn of [...listeners])fn();
+  };
+  const apply=(doc:SaveDocument|null)=>{
+    applying=true;
+    try{
+      runtime.pause();runtime.input.clear();
+      runtime.restoreProgress(doc?.progress??{player:null,bindings:defaultBindings,settings:defaultSettings});
+      activeId=doc?.progress.player?.id??null;
+      baseline=fingerprint(runtime.getProgress());
+    }finally{applying=false;}
+  };
+  const initialize=()=>initializing??=(async()=>{
+    try{snapshot=await repo.read();known=true;apply(null);busy=false;update("ready");}
+    catch(e){busy=false;update("error",e instanceof Error?e.message:String(e));}
+  })();
+  const requireReady=()=>{if(!known||conflict)throw new Error("Profile storage blocked; export changes and reload.");};
+  const flush=async()=>{
+    requireReady();
+    if(!activeId||!dirty())return;
+    const doc=makeSave(runtime.getProgress(),now());
+    if(doc.progress.player?.id!==activeId)throw new Error("Active profile identity mismatch");
+    snapshot=await repo.save(snapshot.revision,activeId,doc);
+    baseline=fingerprint(doc.progress);
+  };
+  const run=(phase:"saving"|"restoring",op:()=>Promise<void>)=>{
+    const result=queue.then(async()=>{
+      await initialize();busy=true;update(phase);
+      try{requireReady();await op();busy=false;update("ready");}
+      catch(e){if(e instanceof SaveConflictError)conflict=true;busy=false;update("error",e instanceof Error?e.message:String(e));throw e;}
+    });
+    queue=result.catch(()=>{});
+    return result;
+  };
+  const save=()=>run("saving",flush);
+  const select=(id:string)=>run("restoring",async()=>{
+    if(id===activeId)return;
+    if(!snapshot.profiles.some(p=>p.id===id))throw new Error("Profile not found");
+    await flush();
+    apply(snapshot.profiles.find(p=>p.id===id)!.current);
+  });
+  const create=(id:string,name:string)=>run("restoring",async()=>{
+    const player=createPlayerProfile(id,name);
+    await flush();
+    const doc=makeSave({player,bindings:defaultBindings,settings:defaultSettings},now());
+    snapshot=await repo.create(snapshot.revision,doc);
+    apply(doc);
+  });
+  const restore=(value:unknown)=>{
+    const doc=parseSave(value);
+    return run("restoring",async()=>{
+      if(!activeId||doc.progress.player?.id!==activeId)throw new Error("Backup belongs to another profile");
+      const next=makeSave(doc.progress,now());
+      snapshot=await repo.save(snapshot.revision,activeId,next);apply(next);
+    });
+  };
+  const changed=()=>{
+    if(!known||applying||!activeId)return;
+    if(dirty()&&!busy&&status.canSave&&status.phase!=="error")void save().catch(()=>{});
+  };
+  const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};};
+  return {initialize,save,select,create,restore,
+    restoreBackup:()=>{const backup=current()?.backup;return backup?restore(backup):Promise.reject(new Error("No profile backup"));},
+    exportCurrent:()=>makeSave(runtime.getProgress(),now()),
+    getSnapshot:()=>status,getProfileSnapshot:()=>view,subscribe,
+    connect:()=>{
+      let bindings=runtime.input.getSnapshot().bindings;
+      const a=runtime.on("stateChanged",({previous,current})=>{
+        if(previous.player!==current.player||previous.settings!==current.settings)changed();
+      });
+      const b=runtime.input.subscribe(()=>{const next=runtime.input.getSnapshot().bindings;if(next!==bindings){bindings=next;changed();}});
+      return()=>{a();b();};
+    }};
+}
+export type ProfileSession=ReturnType<typeof createProfileSession>;
