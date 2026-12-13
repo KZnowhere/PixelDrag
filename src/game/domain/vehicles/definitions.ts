@@ -1,13 +1,15 @@
+import type { EngineCalibration } from "../powertrain/engine";
 import type { PlatformId, VehicleCategory } from "./platform";
 import type { VehicleDefinition } from "../vehicle";
 
 /** All quantities use SI units except explicitly named RPM and dimensionless ratios. */
 export type Drivetrain = VehicleDefinition["drivetrain"];
-export interface EngineDefinition {
+export interface EngineDefinition extends EngineCalibration {
   readonly id: string;
   readonly name: string;
   readonly fuel: "petrol" | "diesel";
-  readonly layout: "inline" | "v";
+  readonly layout: "inline" | "v" | "flat" | "rotary";
+  /** Number of cylinders, or rotors for a rotary engine. */
   readonly cylinders: number;
   readonly displacementM3: number;
   readonly induction: "naturally-aspirated" | "turbocharged" | "supercharged";

@@ -4,11 +4,21 @@ import { prototypeVehicle } from "../vehicle";
 /** Fictional engineering fixtures, not real manufacturer specifications. */
 export const prototypeCatalog: VehicleCatalog = {
   engines: [
-    { id: "petrol-i4-na", name: "1.6 L I4 petrol", fuel: "petrol", layout: "inline", cylinders: 4, displacementM3: .0016, induction: "naturally-aspirated", idleRpm: 800, redlineRpm: 7000, limiterRpm: 7300 },
-    { id: "petrol-i6-turbo", name: "3.0 L I6 turbo petrol", fuel: "petrol", layout: "inline", cylinders: 6, displacementM3: .003, induction: "turbocharged", idleRpm: 800, redlineRpm: 7200, limiterRpm: 7500 },
-    { id: "diesel-i4-turbo", name: "2.8 L I4 turbo diesel", fuel: "diesel", layout: "inline", cylinders: 4, displacementM3: .0028, induction: "turbocharged", idleRpm: 750, redlineRpm: 4200, limiterRpm: 4500 },
-    { id: "petrol-v8-na", name: "5.0 L V8 petrol", fuel: "petrol", layout: "v", cylinders: 8, displacementM3: .005, induction: "naturally-aspirated", idleRpm: 750, redlineRpm: 6400, limiterRpm: 6700 },
-    { id: "petrol-v8-turbo", name: "4.0 L V8 turbo petrol", fuel: "petrol", layout: "v", cylinders: 8, displacementM3: .004, induction: "turbocharged", idleRpm: 850, redlineRpm: 7700, limiterRpm: 8000 },
+    { id: "petrol-i4-na", name: "1.6 L I4 petrol", fuel: "petrol", layout: "inline", cylinders: 4, displacementM3: .0016, induction: "naturally-aspirated", idleRpm: 800, redlineRpm: 7000, limiterRpm: 7300,
+      torqueCurve: [[800, 78], [2500, 131], [4800, 156], [6200, 141], [7300, 102]], inertiaKgM2: 0.17, frictionNm: 11,
+      throttleTimeS: 0.12, compressionRatio: 10.5, volumetricEfficiency: 0.93, reliability: 0.95 },
+    { id: "petrol-i6-turbo", name: "3.0 L I6 turbo petrol", fuel: "petrol", layout: "inline", cylinders: 6, displacementM3: .003, induction: "turbocharged", idleRpm: 800, redlineRpm: 7200, limiterRpm: 7500,
+      torqueCurve: [[800, 110], [2500, 231], [4500, 278], [6500, 249], [7500, 208]], inertiaKgM2: 0.24, frictionNm: 18,
+      throttleTimeS: 0.14, compressionRatio: 9.5, volumetricEfficiency: 0.95, reliability: 0.92 },
+    { id: "diesel-i4-turbo", name: "2.8 L I4 turbo diesel", fuel: "diesel", layout: "inline", cylinders: 4, displacementM3: .0028, induction: "turbocharged", idleRpm: 750, redlineRpm: 4200, limiterRpm: 4500,
+      torqueCurve: [[750, 160], [1600, 248], [2600, 270], [3800, 199], [4500, 135]], inertiaKgM2: 0.42, frictionNm: 28,
+      throttleTimeS: 0.19, compressionRatio: 16.4, volumetricEfficiency: 0.88, reliability: 0.96 },
+    { id: "petrol-v8-na", name: "5.0 L V8 petrol", fuel: "petrol", layout: "v", cylinders: 8, displacementM3: .005, induction: "naturally-aspirated", idleRpm: 750, redlineRpm: 6400, limiterRpm: 6700,
+      torqueCurve: [[750, 180], [2400, 354], [4400, 468], [6000, 402], [6700, 314]], inertiaKgM2: 0.31, frictionNm: 23,
+      throttleTimeS: 0.15, compressionRatio: 11.2, volumetricEfficiency: 0.96, reliability: 0.9 },
+    { id: "petrol-v8-turbo", name: "4.0 L V8 turbo petrol", fuel: "petrol", layout: "v", cylinders: 8, displacementM3: .004, induction: "turbocharged", idleRpm: 850, redlineRpm: 7700, limiterRpm: 8000,
+      torqueCurve: [[850, 144], [2800, 310], [4900, 386], [7200, 345], [8000, 292]], inertiaKgM2: 0.26, frictionNm: 19,
+      throttleTimeS: 0.11, compressionRatio: 9.6, volumetricEfficiency: 0.98, reliability: 0.88 },
   ],
   transmissions: [
     { id: "manual-5-compact", name: "5-speed manual", kind: "manual", forwardRatios: [3.5, 1.95, 1.32, 1.03, .82], reverseRatio: -3.2, finalDriveRatio: 4.1 },

@@ -1,3 +1,4 @@
+import { validateCalibration } from "../powertrain/engine";
 import { prototypeCatalog } from "./stock";
 export { prototypeCatalog } from "./stock";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
@@ -13,7 +14,8 @@ function validateIdentity(value: { id: string; name: string }): void {
 }
 export function validateEngine(e: EngineDefinition): void {
   validateIdentity(e);
-  if (!["petrol", "diesel"].includes(e.fuel) || !["inline", "v"].includes(e.layout) ||
+  validateCalibration(e);
+  if (!["petrol", "diesel"].includes(e.fuel) || !["inline", "v", "flat", "rotary"].includes(e.layout) ||
       !Number.isSafeInteger(e.cylinders) || e.cylinders < 1 || e.cylinders > 16 ||
       !positive(e.displacementM3) || !["naturally-aspirated", "turbocharged", "supercharged"].includes(e.induction) ||
       ![e.idleRpm, e.redlineRpm, e.limiterRpm].every(positive) ||
@@ -49,7 +51,7 @@ function index<T extends { id: string }>(values: readonly T[], validate: (v: T) 
 }
 /** Registry copies inputs and exposes immutable values, not mutable maps. */
 export function createVehicleRegistry(data: VehicleCatalog) {
-  const engines = index(data.engines, validateEngine, v => Object.freeze({ ...v }));
+  const engines = index(data.engines, validateEngine, v => Object.freeze({ ...v, torqueCurve: Object.freeze(v.torqueCurve.map(([rpm, nm]) => Object.freeze([rpm, nm] as const))) }));
   const transmissions = index(data.transmissions, validateTransmission, v => Object.freeze({ ...v, forwardRatios: Object.freeze([...v.forwardRatios]) }));
   const vehicles = index(data.vehicles, validateChassis, v => Object.freeze({ ...v }));
   if (!vehicles.size) fail("Empty vehicle registry");

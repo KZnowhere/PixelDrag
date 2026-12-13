@@ -5,7 +5,7 @@ The master roadmap supplies the milestone IDs below. PR #2 originally called the
 | Phase | Completed | Partial | Pending | Blocked verification |
 | --- | --- | --- | --- | --- |
 | P01 Foundation | F01–F08 within the scope merged in PR #1 | Expanded menu, multi-profile LocalStorage and advanced settings from the master brief | Gameplay-dependent menu actions and control bindings | Physical-device checks require devices |
-| P02 Vehicle and engine | V01–V02 stock registry, chassis and catalog | — | V03–V08 | — |
+| P02 Vehicle and engine | V01–V03 stock registry, chassis catalog and engine | — | V04–V08 | — |
 | P03 Physics | — | PH01 diagnostic fixed-step clock | PH02–PH08 and race clock integration | — |
 | P04 Burnout and launch | — | — | B01–B08 | — |
 | P05 Racing | — | — | R01–R08 | — |
@@ -30,3 +30,7 @@ PR #1 merged at bbe1f93. The GitHub Actions verification job passed on its final
 ## V02 verification
 
 Eleven fictional stock vehicles resolve through the shared registry. Four platforms define engine-bay limits, suspension and compatible layouts. The Garage displays the selected chassis and platform. Updated files are the vehicle definitions, catalog, stock data, platform definitions, garage panel, catalog tests and desktop garage regression. The Node 22 run passed lint, strict type checking, 117 Vitest cases, a production build and both targeted desktop Chromium scenarios. Stock parts remain fixed until V07. Next milestone is V03 engine simulation.
+
+## V03 verification
+
+The pure powertrain/engine module integrates crank inertia, load, friction, throttle and heat. It derives watts from crank torque and angular speed. Stock definitions supply atmospheric torque curves, thermal reliability and response parameters. The registry freezes curves on ingestion. Angular acceleration and thermal limits are simplified engineering estimates. Engine, catalog and definition files and engine unit tests changed. Lint, TypeScript and all 121 unit tests passed. V04 adds forced induction and ECU control.
