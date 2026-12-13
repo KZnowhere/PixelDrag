@@ -1,3 +1,4 @@
+import { gearboxKinds } from "../powertrain/transmission";
 import { validateCalibration } from "../powertrain/engine";
 import { prototypeCatalog } from "./stock";
 export { prototypeCatalog } from "./stock";
@@ -23,7 +24,8 @@ export function validateEngine(e: EngineDefinition): void {
 }
 export function validateTransmission(t: TransmissionDefinition): void {
   validateIdentity(t);
-  if (t.kind !== "manual" || !Array.isArray(t.forwardRatios) || !t.forwardRatios.length ||
+  if (!gearboxKinds.includes(t.kind) || ![t.shiftTimeS, t.efficiency, t.capacityNm, t.stallMultiplier].every(positive) ||
+      t.efficiency > 1 || t.stallMultiplier < 1 || t.stallMultiplier > 3 || !Array.isArray(t.forwardRatios) || !t.forwardRatios.length ||
       !Array.from(t.forwardRatios).every((ratio, i) => positive(ratio) && (i === 0 || ratio < t.forwardRatios[i - 1])) ||
       !Number.isFinite(t.reverseRatio) || t.reverseRatio >= 0 || !positive(t.finalDriveRatio)) fail("Invalid transmission: " + t.id);
 }

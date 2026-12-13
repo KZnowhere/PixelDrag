@@ -5,7 +5,7 @@ The master roadmap supplies the milestone IDs below. PR #2 originally called the
 | Phase | Completed | Partial | Pending | Blocked verification |
 | --- | --- | --- | --- | --- |
 | P01 Foundation | F01–F08 within the scope merged in PR #1 | Expanded menu, multi-profile LocalStorage and advanced settings from the master brief | Gameplay-dependent menu actions and control bindings | Physical-device checks require devices |
-| P02 Vehicle and engine | V01–V05 | — | V06–V08 | — |
+| P02 Vehicle and engine | V01–V06 | — | V07–V08 | — |
 | P03 Physics | — | PH01 diagnostic fixed-step clock | PH02–PH08 and race clock integration | — |
 | P04 Burnout and launch | — | — | B01–B08 | — |
 | P05 Racing | — | — | R01–R08 | — |
@@ -42,3 +42,7 @@ The engine and stock definitions now use pressure in pascals, engine-specific sp
 ## V05 verification
 
 The drivetrain module and its tests model signed front and rear torque, shaft capacity, center coupling, split-grip differential limits, rotating inertia, losses and assembly mass. The differential model approximates locking as bounded torque transfer. Wheel dynamics follow in P03. Local lint, strict type checking and all 128 unit tests passed. Next milestone is V06–V08.
+
+## V06 verification
+
+Transmission definitions and stock vehicles include five gearbox types. The transmission module and tests cover signed gearing, manual clutch and missed shifts, automatic strategy, downshift protection, shift cuts and converter multiplication. Converter slip is modeled without hydraulic transients. Local lint, strict type checking and all 131 unit tests passed. Next milestone is V07–V08.

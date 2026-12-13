@@ -1,3 +1,4 @@
+import type { GearboxKind } from "../powertrain/transmission";
 import type { inductionResponse } from "../powertrain/induction";
 import type { EngineCalibration } from "../powertrain/engine";
 import type { PlatformId, VehicleCategory } from "./platform";
@@ -21,7 +22,11 @@ export interface EngineDefinition extends EngineCalibration {
 export interface TransmissionDefinition {
   readonly id: string;
   readonly name: string;
-  readonly kind: "manual";
+  readonly kind: GearboxKind;
+  readonly shiftTimeS: number;
+  readonly efficiency: number;
+  readonly capacityNm: number;
+  readonly stallMultiplier: number;
   readonly forwardRatios: readonly number[];
   readonly reverseRatio: number;
   readonly finalDriveRatio: number;
