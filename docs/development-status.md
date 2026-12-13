@@ -1,31 +1,40 @@
-# Development status
+# Development status — 2026-12-13
 
-The master roadmap supplies the milestone IDs below. PR #2 originally called the engine milestone V02. On this roadmap V02 covers stock chassis content and V03 covers engine simulation. Existing PR and commit descriptions retain their original numbering.
+Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles retain historical numbering. See [complete roadmap](development-roadmap.md). This status distinguishes merged main, verified integration branch, and incomplete features.
 
-| Phase | Completed | Partial | Pending | Blocked verification |
-| --- | --- | --- | --- | --- |
-| P01 Foundation | F01–F08 within the scope merged in PR #1 | Expanded menu, multi-profile LocalStorage and advanced settings from the master brief | Gameplay-dependent menu actions and control bindings | Physical-device checks require devices |
-| P02 Vehicle and engine | V01–V08 (PR #2, CI 49079065737) | — | — | — |
-| P03 Physics | PH01–PH07 | PH08 integration implemented, browser CI pending | — | — |
-| P04 Burnout and launch | — | — | B01–B08 | — |
-| P05 Racing | — | — | R01–R08 | — |
-| P06 AI | — | — | AI01–AI08 | — |
-| P07 Garage | — | G01 read-only garage | G02–G08 | — |
-| P08 Customization | — | — | C01–C08 | — |
-| P09 Tuning | — | — | T01–T08 | — |
-| P10 Economy and progression | — | — | E01–E08 | — |
-| P11 Modes and career | — | — | M01–M08 | — |
-| P12 Presentation | — | U01, U02, U05–U07 prototype renderer, audio preview and settings | U03, U04, U08 | — |
-| P13 Release verification | — | — | Q01–Q08 | Requires integrated gameplay |
+| Phase | Implementation / verification | Integration / remaining work |
+| --- | --- | --- |
+| P01 Foundation | F01–F08 baseline passed | PR #1 merged; expanded menus, controls, multiple profiles, LocalStorage and settings remain |
+| P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
+| P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 merged into P02 feature branch; reconciled in PR #4, not main yet |
+| P03.1 Integration | I01–I04 verified; I05 docs implemented | Draft PR #4; latest-head CI and merge review pending |
+| P04 Burnout and launch | B01–B08 pending | Next after integration |
+| P05 Racing | R01–R08 pending | No race timing/results yet |
+| P06 AI | AI01–AI08 pending | Same physics required |
+| P06.1 Profile and transactions | F09–F14, E01–E02 pending | Before P07; retain legacy saves |
+| P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
+| P08 Customization | C01–C08 pending | — |
+| P09 Tuning | Engine/ECU foundation exists | T01–T08 pending |
+| P10 Economy | Existing profile balance/stats only | E01–E02 earlier in P06.1; E03–E08 pending |
+| P11 Modes and career | M01–M08 pending | — |
+| P12 Presentation | Prototype renderer, audio preview, responsive UI and partial locale | U01–U08 incomplete; placeholder art only |
+| P13 Release verification | Q01–Q08 pending | Requires complete gameplay |
+| P14 Final pixel art | Deferred | After P13 |
+| P15 Google authentication/cloud | Deferred | After P13 |
+| P16 Advanced online features | Deferred | After P13 |
 
-PR #1 merged at bbe1f93. The GitHub Actions verification job passed on its final head. Draft PR #2 began with V01. Its verification run 49077140840 completed successfully at dd43fbd.
+## Verified integration baseline
 
-## Integration work identified at audit
+Main: 93145453206e1020dc7931a6c4532970549255e5. I01 two-parent integration dd3f9f67 preserved P03 source contents. I01 CI 49081456550 passed. I02 audit 53b2d726 records ten findings. I03 code commit 6c3fbc13378b387965ca0e5b36be151b1008faf0 passed CI 49081761564 (165 Vitest tests in 25 files; 16 Playwright passed, 1 expected WebKit CDP skip, zero failures). I04 verified completed logs; [regression report](integration-regression.md). I05 synchronizes this document, README and roadmap. This is documentation-only relative to tested code; latest PR head still requires CI confirmation. PR #4 remains Draft; main unchanged.
 
-- Profile persistence currently stores one v2 save in IndexedDB. Introduce profile selection and a validated LocalStorage provider with legacy import before ownership and economy write new data. Preserve recovery and revision checks.
-- The starting balance is currently 10,000 credits. Set the 15,000 default for new profiles through the economy service. Existing saves retain their balances.
-- The clock currently drops excess catch-up time and the renderer observes a stationary vehicle. Race timing needs a fixed-step domain clock and finish-line interpolation.
-- Production artwork, authentication and online play belong after P13.
+## Current runtime and outstanding requirements
+
+Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay, race eligibility and timing interpolation are not implemented. See [clock policy](simulation-clock-policy.md).
+Existing persistence remains single-profile IndexedDB v2, 10,000 starting credits. Multi-profile LocalStorage provider and 15,000 new-profile starting balance are scheduled for P06.1, not implemented now. Existing player balances must survive migration. Physical device verification and calibration remain outstanding.
+
+## Historical milestone notes
+
+The following entries describe results and limitations at the time of the original milestones, not current pending status. Later integration supersedes old next-milestone and CI references.
 
 ## V02 verification
 
