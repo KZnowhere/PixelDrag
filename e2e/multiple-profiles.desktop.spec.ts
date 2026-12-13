@@ -1,10 +1,11 @@
 import {test,expect} from "@playwright/test";
 import {openGame,createProfile,nav,waitSaved} from "./helpers";
-test("F11 local profiles persist independently and legacy save is not migrated",async({page})=>{
+test("F11 local profiles persist independently and legacy save is migrated without deleting source",async({page})=>{
   await openGame(page);await createProfile(page,"Legacy Racer");
   await page.getByRole("button",{name:"Open multiple profiles",exact:true}).click();
   const workspace=page.getByRole("region",{name:"Local profiles",exact:true});
   await expect(workspace).toBeVisible();
+  await expect(workspace.getByRole("button",{name:/Play as Legacy Racer/})).toBeVisible();
   const create=async(name:string)=>{
     await workspace.getByLabel("New profile name").fill(name);
     await workspace.getByRole("button",{name:"Create local profile",exact:true}).click();

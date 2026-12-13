@@ -13,6 +13,7 @@ export interface ProfileSnapshot {
   readonly version: typeof PROFILE_REPOSITORY_VERSION;
   readonly revision: number;
   readonly profiles: readonly ProfileRecord[];
+  readonly legacyMigrated?: true;
 }
 /** Implementations must compare revision and replace the WHOLE document atomically.
  * null denotes a genuinely absent document; read/parse errors must reject instead.
@@ -56,7 +57,8 @@ export function parseProfileSnapshot(value:unknown):ProfileSnapshot {
   if(rev===0||!Array.isArray(raw.profiles))throw new Error("Invalid stored repository");
   const profiles=Array.from(raw.profiles,record);
   if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw new Error("Duplicate profile identity");
-  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles)});
+  if(raw.legacyMigrated!==undefined&&raw.legacyMigrated!==true)throw new Error("Invalid migration marker");
+  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles),...(raw.legacyMigrated===true?{legacyMigrated:true as const}:{})});
 }
 /** Storage-independent repository. Revision checks are optimistic; the provider
  * must also compare at commit to prevent a race between reading and writing. */
@@ -77,7 +79,7 @@ export function createProfileRepository(store:ProfileStore):ProfileRepository {
     if(before.revision===Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
     const nextRecord=Object.freeze({id:target,current:save,backup:existing?.current??null});
     const profiles=existing?before.profiles.map(p=>p.id===target?nextRecord:p):[...before.profiles,nextRecord];
-    const next=Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:before.revision+1,profiles:Object.freeze(profiles)});
+    const next=Object.freeze({...before,revision:before.revision+1,profiles:Object.freeze(profiles)});
     await store.commit(before.revision,next);
     return next;
   }

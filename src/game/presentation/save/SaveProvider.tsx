@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createSaveManager, type SaveManager } from "../../application/save/manager";
 import { createIndexedDbStorage } from "../../infrastructure/save/indexedDbStorage";
+import { migrateLegacySave } from "../../application/profiles/migration";
 import { createProfileRepository } from "../../application/profiles/repository";
 import { createProfileSession } from "../../application/profiles/session";
 import { createLocalStorageSaveProvider } from "../../infrastructure/save/localStorageSaveProvider";
@@ -59,7 +60,7 @@ function LegacySaveProvider({ children,enter }: { children: ReactNode; enter:()=
       </div>
       <div className="save-actions"><button type="button" disabled={switching||!status.canSave||status.phase==="saving"||status.phase==="restoring"} onClick={async()=>{
         setSwitching(true);setSwitchError("");
-        try{if(manager.getSnapshot().dirty)await manager.save();if(manager.getSnapshot().dirty)throw new Error("Unsaved edits; retry");enter();}
+        try{if(manager.getSnapshot().dirty)await manager.save();if(manager.getSnapshot().dirty)throw new Error("Unsaved edits; retry");await migrateLegacySave(createIndexedDbStorage(),createLocalStorageSaveProvider());enter();}
         catch(e){setSwitchError(e instanceof Error?e.message:String(e));setSwitching(false);}
       }}>Open multiple profiles</button></div>
       {switchError&&<p role="alert">{switchError}</p>}
@@ -102,7 +103,7 @@ function ProfileWorkspace({children,leave}:{children:ReactNode;leave:()=>void}){
   return <SaveContext.Provider value={session}>
     <section className="screen-panel" aria-label="Local profiles">
       <h2>Local profiles</h2>
-      <p>Separate LocalStorage workspace. Existing IndexedDB saves remain unchanged until migration is available.</p>
+      <p>LocalStorage profiles. Original IndexedDB saves are retained for recovery.</p>
       <p className="save-banner" aria-live="polite">{status.phase==="error"?"Save unavailable: "+status.error:status.dirty?"Unsaved changes":view.busy?"Working…":view.activeId?"Local save up to date":"Choose or create a profile"}</p>
       <div className="save-actions">{view.snapshot.profiles.map(p=><button key={p.id} disabled={locked||p.id===view.activeId} type="button" onClick={()=>void run(()=>session.select(p.id))}>Play as {p.current.progress.player!.name} · {p.id.slice(-4)}{p.id===view.activeId?" (active)":""}</button>)}</div>
       <form onSubmit={e=>{e.preventDefault();void run(async()=>{await session.create(crypto.randomUUID(),name);setName("");});}}>
