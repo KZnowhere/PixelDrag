@@ -1,17 +1,14 @@
 import type { VehicleVisualState } from "./contracts";
 
-/** Projection only. The simulation never consumes screen dimensions. */
+/** Right-facing side view. Origin is rear extremity; front axle lies to its right. */
 export function projectVehicle(state: VehicleVisualState, originX: number, pixelsPerMeter: number) {
-  if (!Number.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0) {
-    throw new RangeError("Invalid display scale");
-  }
+  if (!Number.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0) throw new RangeError("Invalid display scale");
   const length = state.lengthM * pixelsPerMeter;
-  const wheelbase = state.wheelbaseM * pixelsPerMeter;
   const x = originX + state.distanceM * pixelsPerMeter;
+  const frontAxleX = x + length - state.frontOverhangM * pixelsPerMeter;
   return {
-    x,
-    length,
-    rearAxleX: x + (length - wheelbase) / 2,
-    frontAxleX: x + (length + wheelbase) / 2,
+    x, length, height: state.heightM * pixelsPerMeter,
+    rearAxleX: frontAxleX - state.wheelbaseM * pixelsPerMeter, frontAxleX,
+    frontRadius: state.frontTireRadiusM * pixelsPerMeter, rearRadius: state.rearTireRadiusM * pixelsPerMeter,
   };
 }

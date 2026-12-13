@@ -66,3 +66,5 @@ select:focus-visible { outline: 3px solid #f4cb75; outline-offset: 3px; }
 html[data-game-display="compact"] .game-host { max-width: 640px; margin-inline: auto; }
 html[data-touch-controls="hide"] .driving-grid { display: none; }
 @media (pointer: fine) { html[data-touch-controls="auto"] .driving-grid { display: none; } }
+
+#preview-vehicle { min-height: 44px; font: inherit; max-width: 100%; }
