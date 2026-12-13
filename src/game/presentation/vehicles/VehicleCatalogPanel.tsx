@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, useState } from "react";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
+import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { useGameRuntime } from "../GameProvider";
 
 const vehicles = vehicleRegistry.listVehicles();
@@ -13,6 +14,7 @@ export function useSelectedVehicle() {
 export function VehicleCatalogPanel() {
   const runtime = useGameRuntime();
   const selected = useSelectedVehicle();
+  const platform = vehiclePlatforms[selected.platformId];
   const [error, setError] = useState("");
   const { engine, transmission } = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(selected.id));
   return (
@@ -29,6 +31,9 @@ export function VehicleCatalogPanel() {
       {error && <p role="alert">{error}</p>}
       <h3>{selected.name}</h3>
       <dl className="vehicle-data">
+        <dt>Category</dt><dd>{selected.category}</dd>
+        <dt>Suspension</dt><dd>{platform.suspension}</dd>
+        <dt>Supported layouts</dt><dd>{platform.layouts.join(" / ")}</dd>
         <dt>Drivetrain</dt><dd>{selected.drivetrain}</dd>
         <dt>Mass</dt><dd>{selected.massKg} kg</dd>
         <dt>Length</dt><dd>{selected.lengthM} m</dd>

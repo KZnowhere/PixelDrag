@@ -1,3 +1,4 @@
+import type { PlatformId, VehicleCategory } from "./platform";
 import type { VehicleDefinition } from "../vehicle";
 
 /** All quantities use SI units except explicitly named RPM and dimensionless ratios. */
@@ -24,6 +25,8 @@ export interface TransmissionDefinition {
 }
 export interface ChassisDefinition extends VehicleDefinition {
   readonly name: string;
+  readonly category: VehicleCategory;
+  readonly platformId: PlatformId;
   readonly bodyStyle: "hatchback" | "coupe" | "pickup";
   readonly widthM: number;
   readonly heightM: number;

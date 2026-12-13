@@ -1,10 +1,12 @@
+import { categories } from "./platform";
 import { describe, expect, it } from "vitest";
 import { createVehicleRegistry, prototypeCatalog, vehicleRegistry, validateChassis, validateEngine, validateTransmission, DEFAULT_VEHICLE_ID } from "./catalog";
 
 describe("V01 vehicle catalog", () => {
   it("resolves all stock vehicles and three drive layouts", () => {
     const cars = vehicleRegistry.listVehicles();
-    expect(cars.map(v => v.drivetrain).sort()).toEqual(["AWD", "FWD", "RWD"]);
+    expect([...new Set(cars.map(v => v.drivetrain))].sort()).toEqual(["AWD", "FWD", "RWD"]);
+    expect(new Set(cars.map(v => v.category))).toEqual(new Set(categories));
     for (const car of cars) {
       const stock = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(car.id));
       expect(stock.chassis).toBe(car);
@@ -12,6 +14,9 @@ describe("V01 vehicle catalog", () => {
       expect(stock.transmission.id).toBe(car.stockTransmissionId);
     }
     expect(vehicleRegistry.getVehicle(DEFAULT_VEHICLE_ID).massKg).toBe(1250);
+  });
+  it("rejects chassis layouts unavailable on the platform", () => {
+    expect(() => validateChassis({ ...prototypeCatalog.vehicles[1], platformId: "sport" })).toThrow(/platform/);
   });
   it("supports diesel and petrol without claiming simulated outputs", () => {
     expect(vehicleRegistry.getEngine("diesel-i4-turbo").fuel).toBe("diesel");

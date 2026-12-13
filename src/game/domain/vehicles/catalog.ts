@@ -1,3 +1,6 @@
+import { prototypeCatalog } from "./stock";
+export { prototypeCatalog } from "./stock";
+import { categories, vehiclePlatforms, type Platform } from "./platform";
 import { prototypeVehicle, validateVehicle } from "../vehicle";
 import type { ChassisDefinition, EngineDefinition, TransmissionDefinition, VehicleCatalog, VehicleConfiguration } from "./definitions";
 
@@ -24,6 +27,8 @@ export function validateTransmission(t: TransmissionDefinition): void {
 }
 export function validateChassis(v: ChassisDefinition): void {
   validateVehicle(v);
+  const platform: Platform | undefined = vehiclePlatforms[v.platformId];
+  if (!categories.includes(v.category) || !Object.prototype.hasOwnProperty.call(vehiclePlatforms, v.platformId) || !platform.layouts.includes(v.drivetrain)) fail("Invalid chassis platform");
   validateIdentity(v);
   if (!["hatchback", "coupe", "pickup"].includes(v.bodyStyle) ||
       ![v.widthM, v.heightM, v.frontOverhangM, v.centerOfGravityHeightM, v.dragCoefficient, v.frontalAreaM2, v.frontTireRadiusM, v.rearTireRadiusM].every(positive) ||
@@ -72,23 +77,5 @@ export function createVehicleRegistry(data: VehicleCatalog) {
   return Object.freeze({ listVehicles: () => Object.freeze([...vehicles.values()]), getVehicle, getEngine, getTransmission, stockConfiguration, resolveConfiguration });
 }
 
-/** Fictional engineering fixtures, not real manufacturer specifications. */
-export const prototypeCatalog: VehicleCatalog = {
-  engines: [
-    { id: "petrol-i4-na", name: "1.6 L I4 petrol", fuel: "petrol", layout: "inline", cylinders: 4, displacementM3: .0016, induction: "naturally-aspirated", idleRpm: 800, redlineRpm: 7000, limiterRpm: 7300 },
-    { id: "petrol-i6-turbo", name: "3.0 L I6 turbo petrol", fuel: "petrol", layout: "inline", cylinders: 6, displacementM3: .003, induction: "turbocharged", idleRpm: 800, redlineRpm: 7200, limiterRpm: 7500 },
-    { id: "diesel-i4-turbo", name: "2.8 L I4 turbo diesel", fuel: "diesel", layout: "inline", cylinders: 4, displacementM3: .0028, induction: "turbocharged", idleRpm: 750, redlineRpm: 4200, limiterRpm: 4500 },
-  ],
-  transmissions: [
-    { id: "manual-5-compact", name: "5-speed manual", kind: "manual", forwardRatios: [3.5, 1.95, 1.32, 1.03, .82], reverseRatio: -3.2, finalDriveRatio: 4.1 },
-    { id: "manual-6-sport", name: "6-speed manual", kind: "manual", forwardRatios: [3.8, 2.2, 1.52, 1.19, 1, .8], reverseRatio: -3.5, finalDriveRatio: 3.7 },
-    { id: "manual-6-pickup", name: "6-speed manual", kind: "manual", forwardRatios: [4.3, 2.33, 1.44, 1, .83, .67], reverseRatio: -4, finalDriveRatio: 3.9 },
-  ],
-  vehicles: [
-    { ...prototypeVehicle, name: "Prototype RWD", bodyStyle: "coupe", widthM: 1.8, heightM: 1.35, frontOverhangM: .95, frontMassFraction: .52, centerOfGravityHeightM: .48, dragCoefficient: .32, frontalAreaM2: 2.05, frontTireRadiusM: .32, rearTireRadiusM: .33, frontDriveFraction: 0, stockEngineId: "petrol-i6-turbo", stockTransmissionId: "manual-6-sport", visualAssetId: "placeholder-coupe" },
-    { id: "prototype-fwd", name: "Prototype FWD", bodyStyle: "hatchback", drivetrain: "FWD", lengthM: 3.95, wheelbaseM: 2.45, massKg: 1050, widthM: 1.7, heightM: 1.45, frontOverhangM: .78, frontMassFraction: .62, centerOfGravityHeightM: .52, dragCoefficient: .34, frontalAreaM2: 2.1, frontTireRadiusM: .29, rearTireRadiusM: .29, frontDriveFraction: 1, stockEngineId: "petrol-i4-na", stockTransmissionId: "manual-5-compact", visualAssetId: "placeholder-hatchback" },
-    { id: "prototype-awd-diesel", name: "Prototype AWD Diesel", bodyStyle: "pickup", drivetrain: "AWD", lengthM: 5.2, wheelbaseM: 3.1, massKg: 1850, widthM: 1.85, heightM: 1.8, frontOverhangM: .95, frontMassFraction: .56, centerOfGravityHeightM: .75, dragCoefficient: .43, frontalAreaM2: 2.8, frontTireRadiusM: .36, rearTireRadiusM: .36, frontDriveFraction: .4, stockEngineId: "diesel-i4-turbo", stockTransmissionId: "manual-6-pickup", visualAssetId: "placeholder-pickup" },
-  ],
-};
 export const vehicleRegistry = createVehicleRegistry(prototypeCatalog);
 export const DEFAULT_VEHICLE_ID = prototypeVehicle.id;

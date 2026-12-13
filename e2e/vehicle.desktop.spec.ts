@@ -30,3 +30,13 @@ test("V01 selects stock prototypes, keeps selection across routes and resets onl
   await nav(page, "/garage");
   await expect(selector).toHaveValue("prototype-rwd");
 });
+
+test("garage inspects the drag chassis and resolves its stock powertrain", async ({ page }) => {
+  await openGame(page, "/garage");
+  await page.getByLabel("Preview vehicle", { exact: true }).selectOption("rail-special");
+  const catalog = page.getByRole("region", { name: "Prototype vehicle catalog" });
+  await expect(catalog.getByRole("heading", { name: "Rail Special" })).toBeVisible();
+  await expect(catalog).toContainText("4.0 L V8 turbo petrol");
+  await expect(catalog).toContainText("980 kg");
+  await expect(catalog).toContainText("double-wishbone");
+});
