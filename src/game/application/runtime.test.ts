@@ -92,8 +92,8 @@ describe("runtime", () => {
     expect(next).toHaveBeenCalledTimes(2);
     expect(game.getSnapshot().tick).toBe(2);
   });
-  it("emits dropped wall time", () => {
-    const game = createGameRuntime();
+  it("emits dropped wall time in explicit legacy drop mode", () => {
+    const game = createGameRuntime(console.error, "drop");
     const fn = vi.fn();
     game.on("timeDropped", fn);
     game.start();

@@ -24,11 +24,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const onBlur = () => { if (runtime.getSnapshot().settings.pauseOnBlur) runtime.pause(); };
     const onVisibility = () => {
       previous = null;
-      runtime.discardFrameRemainder();
-      if (document.hidden) onBlur();
+      if (document.hidden) { runtime.discardFrameRemainder(); onBlur(); }
     };
-    const off = runtime.on("stateChanged", ({ action }) => {
-      if (action !== "tick") previous = null;
+    const off = runtime.on("stateChanged", ({ action, previous: before, current }) => {
+      if (before.status !== current.status || action === "reset" || action === "vehicleSelected" || action === "progressRestored") previous = null;
     });
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
