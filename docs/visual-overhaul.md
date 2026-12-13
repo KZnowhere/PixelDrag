@@ -66,3 +66,11 @@ Tuning stores a validated map per owned chassis with one named quick preset. Cha
 ### A08 · Apply vehicle tuning and compare calibrated torque and power curves
 
 Local TypeScript and focused tests passed for src/game/domain/workshop.test.ts src/game/domain/powertrain src/game/application/runtime.test.ts. Integration and visual gates are recorded in the final matrix.
+
+### A09 · Course art
+
+A seeded four-layer panorama uses the existing track IDs and SI world distance, with repeatable scenery and an independent road layer. Timing beams align to the nose at the configured distance. Camera projections are tested in tall and wide scenes. Integration with Phaser follows in A10.
+
+### A09 · Draw six layered strips with track furniture, timing lights and finish beams
+
+Local TypeScript and focused tests passed for src/game/presentation/art src/game/domain/racing. Integration and visual gates are recorded in the final matrix.
