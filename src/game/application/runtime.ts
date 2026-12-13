@@ -1,4 +1,5 @@
 import { canPrepareBurnout, idleBurnout, isBurnoutOpen, transitionBurnout, type BurnoutCommand, type BurnoutState } from "../domain/burnout/session";
+import { burnoutDriverInput } from "../domain/burnout/drivePolicy";
 import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { dryStrip } from "../domain/physics/resistance";
@@ -71,8 +72,9 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
     const inputFrame = action === "tick" ? input.consumeFrame() : undefined;
     if (current.selectedVehicleId !== previous.selectedVehicleId) setup = stockPhysics(stockPowertrain(current.selectedVehicleId));
     if (inputFrame) {
-      const next = stepVehicle(setup, previous.vehicle, previous.powertrain,
-        { ...inputFrame, automatic: false }, dryStrip, STEP_MS / 1000);
+      const pedals = { ...inputFrame, automatic: false };
+      const driver = previous.burnout.phase === "active" ? burnoutDriverInput(setup.powertrain.drive, pedals) : pedals;
+      const next = stepVehicle(setup, previous.vehicle, previous.powertrain, driver, dryStrip, STEP_MS / 1000);
       const burnout = transitionBurnout(previous.burnout, "tick");
       const ended = previous.burnout.phase === "active" && burnout.phase === "completed";
       if (ended) input.clear();

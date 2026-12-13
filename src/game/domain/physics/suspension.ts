@@ -15,8 +15,8 @@ export function stepSuspension(setup: Suspension, pitch: Pitch, transferN: numbe
   const transferTravelM = clamp(free, -.15, .15);
   return { transferTravelM, travelRateMps: free === transferTravelM ? travelRateMps : 0 };
 }
-export function axleBrakes(setup: Suspension, pedal: number) {
+export function axleBrakes(setup: Suspension, pedal: number, axles: "front" | "rear" | "both" = "both") {
   if (!Number.isFinite(pedal) || pedal < 0 || pedal > 1) throw new RangeError("Invalid brake input");
   const total = pedal * setup.maxBrakeTorqueNm;
-  return { frontNm: total * setup.frontBrakeFraction, rearNm: total * (1 - setup.frontBrakeFraction) };
+  return { frontNm: axles === "rear" ? 0 : total * setup.frontBrakeFraction, rearNm: axles === "front" ? 0 : total * (1 - setup.frontBrakeFraction) };
 }
