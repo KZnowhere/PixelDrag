@@ -32,7 +32,7 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
   const ready=(hud?.canStartTree??false)&&!(treeSelection?.purpose==="race"&&gameState.aiMatch&&!gameState.aiMatch.ready);
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      if (document.hidden || event.defaultPrevented || event.isComposing ||
+      if (document.hidden || document.querySelector("dialog[open]") || event.defaultPrevented || event.isComposing ||
           event.ctrlKey || event.metaKey || event.altKey || blocksDrivingKey(event)) return;
       if (event.code === "Escape" && !isInteractive(event.target) && runtime.getSnapshot().status === "running") {
         event.preventDefault(); input.clear(); runtime.pause(); return;
@@ -41,13 +41,15 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
     };
     const up = (event: KeyboardEvent) => { input.keyUp(event.code); };
     const clear = () => { input.clear(); };
-    const focus = (event: FocusEvent) => { if (isInteractive(event.target)) clear(); };
+    const focus = (event: FocusEvent) => { if (isInteractive(event.target)&&!(event.target instanceof Element&&event.target.closest(".driving-grid,.race-actions"))) clear(); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", clear);
     window.addEventListener("pagehide", clear);
     document.addEventListener("visibilitychange", clear);
     document.addEventListener("focusin", focus);
+    window.addEventListener("orientationchange",clear);
+    screen.orientation?.addEventListener("change",clear);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -55,6 +57,8 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
       window.removeEventListener("pagehide", clear);
       document.removeEventListener("visibilitychange", clear);
       document.removeEventListener("focusin", focus);
+      window.removeEventListener("orientationchange",clear);
+      screen.orientation?.removeEventListener("change",clear);
       clear();
     };
   }, [input, runtime]);
@@ -63,6 +67,7 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
     if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    if(gameState.settings.vibration&&event.pointerType==="touch")navigator.vibrate?.(12);
     input.press("pointer:" + event.pointerId, action);
   };
   const pointerEnd = (event: PointerEvent<HTMLButtonElement>) => {
@@ -112,7 +117,7 @@ export function DrivingControls({treeSelection,compact=false,automatic=false}:{c
               }
             }}>
             <strong>{t(actionLabels[action])}</strong>
-            <kbd>{keyLabel(snapshot.bindings[action])}</kbd>
+            <kbd>{keyLabel(snapshot.bindings[action])}</kbd><kbd className="pad-key">{{throttle:"RT",brake:"LT",clutch:"X",shiftUp:"RB",shiftDown:"LB"}[action].replace(/^[LR]/,m=>gameState.settings.padLayout==="standard"?m:m==="R"?"L":"R")}</kbd>
             <span>{t(snapshot.held[action] ? "Pressed" : "Released")}</span>
           </button>
         ))}

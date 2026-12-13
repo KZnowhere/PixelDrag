@@ -261,3 +261,13 @@ dd{text-align:right}
 .bench .driving-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr))}
 .bench .driving-key-guide{display:flex;flex-wrap:wrap;gap:10px}
 [data-game-display=compact] .bench .game-host{max-width:640px}
+.instruments[data-left=true] .driving-grid{direction:rtl}
+.racing-input .driving-grid{gap:clamp(4px,var(--pad-gap),1.5vmin);opacity:var(--pad-alpha)}
+.racing-input .driving-button{scale:var(--pad-size);direction:ltr}
+:root[data-touch-controls=hide] .racing-input,:root[data-touch-controls=auto][data-touch=false] .racing-input{align-self:center;pointer-events:none}
+:root[data-touch-controls=hide] .racing-input button,:root[data-touch-controls=auto][data-touch=false] .racing-input button{background:none;border:none;box-shadow:none;min-height:0}
+:root[data-touch-controls=hide] .driving-button:before,:root[data-touch-controls=auto][data-touch=false] .driving-button:before{display:none}
+:root[data-input=gamepad] :focus{outline:3px solid var(--gold)}
+:root[data-input=touch] .racing-input kbd{display:none}
+.driving-button .pad-key,:root[data-input=gamepad] .driving-button kbd:first-of-type{display:none}
+:root[data-input=gamepad] .driving-button .pad-key{display:block}

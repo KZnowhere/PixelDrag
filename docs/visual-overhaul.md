@@ -90,3 +90,11 @@ The Race scene uses a full-width strip, adaptive gauges, independent pedals, tra
 ### A11 · Drive the tree, burnout and cockpit through the real race lifecycle
 
 Local TypeScript and focused tests passed for src/game/application/assist.test.ts src/game/application/ai src/game/domain/burnout src/game/presentation/racing. Integration and visual gates are recorded in the final matrix.
+
+### A12 · Input
+
+Pointer captures and pressed state remain per physical source. Trigger magnitude is combined with other held sources by maximum. Two mirrored standard-pad mappings, deadzone and D-pad menu navigation use the browser Gamepad API. Hardware verification remains open. Clutch, brake and gas are available together. Automatic mode hides shift buttons on the race screen. There is no installed nitrous system in the catalog, so no fictitious NOS control or thrust is offered.
+
+### A12 · Mix analog triggers, remapped keys and individual pointers with driving preferences
+
+Local TypeScript and focused tests passed for src/game/application/input src/game/application/assist.test.ts src/game/application/settings.test.ts src/game/application/save. Integration and visual gates are recorded in the final matrix.

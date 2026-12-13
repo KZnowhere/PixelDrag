@@ -20,6 +20,7 @@ const emptyHeld = (): HeldActions => Object.freeze({
 
 /** Pure input aggregator. Each physical source owns its own press. */
 export function createInputController() {
+  const levels=new Map<string,number>();
   const sources = new Map<string, InputAction>();
   const listeners = new Set<() => void>();
   let pending: ShiftCommand[] = [];
@@ -42,10 +43,11 @@ export function createInputController() {
     publish();
   };
   const release = (source: string) => {
+    levels.delete(source);
     if (sources.delete(source)) publish();
   };
   const clear = () => {
-    sources.clear();
+    sources.clear();levels.clear();
     pending = [];
     publish();
   };
@@ -56,6 +58,11 @@ export function createInputController() {
       return () => { listeners.delete(listener); };
     },
     press, release, clear,
+    analog:(source:string,action:"throttle"|"clutch"|"brake",value:number)=>{
+      if(!Number.isFinite(value)||value<=0){release(source);return;}
+      levels.set(source,Math.min(1,value));
+      press(source,action);
+    },
     keyDown: (code: string, repeat = false): boolean => {
       const action = actions.find(action => snapshot.bindings[action] === code);
       if (!action) return false;
@@ -65,15 +72,20 @@ export function createInputController() {
     keyUp: (code: string) => release("key:" + code),
     setBindings: (bindings: KeyBindings) => {
       validateBindings(bindings);
-      sources.clear();
+      sources.clear();levels.clear();
       pending = [];
       publish(Object.freeze({ ...bindings }));
     },
     consumeFrame: (): InputFrame => {
-      const { held } = snapshot;
+      const amount=(action:InputAction)=>{
+       if(!snapshot.held[action])return 0;
+       let value=0;
+       for(const [source,held] of sources)if(held===action)value=Math.max(value,levels.get(source)??1);
+       return value;
+      };
       const shifts = Object.freeze(pending);
       pending = [];
-      return Object.freeze({ throttle: Number(held.throttle), brake: Number(held.brake), clutch: Number(held.clutch), shifts });
+      return Object.freeze({ throttle: amount("throttle"), brake: amount("brake"), clutch: amount("clutch"), shifts });
     },
   };
 }

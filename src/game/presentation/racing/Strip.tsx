@@ -25,7 +25,7 @@ export function Strip(){
 function Race(){
  const s=useGameState(),r=useGameRuntime(),track=resolveTrack(s.trackId),v=vehicleRegistry.getVehicle(s.selectedVehicleId);
  const [level,setLevel]=useState<number>(s.aiMatch?.selection.difficulty??0),[kind,setKind]=useState<ArchetypeId|"any">("any");
- const [auto,setAuto]=useState(true),[assist,setAssist]=useState(true);
+ const auto=s.settings.automatic,assist=s.settings.stageAssist;
  const [mode,tree]=useState<TreeMode>("sportsman"),[section,select]=useState<"Track"|"Rival"|"Drive">("Track");
  const [error,fail]=useState(""),[paused,setPause]=useState(false),[details,show]=useState(false);
  const {staging:st,burnout:b,tree:t,aiMatch:m}=s;
@@ -72,7 +72,7 @@ function Race(){
      <small>{m?.definition.vehicleName??"Solo"}</small>
     </>:<>
      <select aria-label="Tree mode" value={mode} onChange={e=>tree(e.target.value as TreeMode)}><option value="sportsman">Sportsman tree</option><option value="pro">Pro tree</option></select>
-     <div className="row"><button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{auto?"Automatic":"Manual"}</button><button aria-pressed={assist} onClick={()=>setAssist(!assist)}>Stage assist</button></div>
+     <div className="row"><button aria-pressed={auto} onClick={()=>r.updateSettings({automatic:!auto})}>{auto?"Automatic":"Manual"}</button><button aria-pressed={assist} onClick={()=>r.updateSettings({stageAssist:!assist})}>Stage assist</button></div>
      <Link className="button" href="/play?view=bench">Test bench</Link>
     </>}
     {error?<span role="alert">{error}</span>:<button disabled={s.tick>0} className="primary" onClick={prepare}>Race · {m?difficulties[m.selection.difficulty-1].name:"Solo"}</button>}
@@ -82,12 +82,12 @@ function Race(){
     <PixelIconButton icon="pause" label="Pause" onClick={()=>{r.input.clear();setPause(true);}}/>
     {b.phase==="ready"?<><button onClick={begin}>Skip burnout</button><button className="primary" onClick={r.beginBurnout}>Burnout</button></>:heat?<><span>{temp}</span><button disabled={rolling} className="primary" onClick={r.finishBurnout}>{rolling?"Release":"Finish"}</button></>:st.phase==="idle"?<><span>{temp}</span><button onClick={begin} className="primary">Stage</button></>:
      t.phase==="idle"?<>
-      <button aria-pressed={st.limiterEnabled} onPointerDown={e=>e.preventDefault()} onClick={()=>r.configureLaunch(!st.limiterEnabled,st.targetRpm)}>LC {st.targetRpm}</button>
+      <button data-launch="" aria-pressed={st.limiterEnabled} onPointerDown={e=>e.preventDefault()} onClick={()=>r.configureLaunch(!st.limiterEnabled,st.targetRpm)}>LC {st.targetRpm}</button>
       <button className="primary" disabled={!armed} onClick={run}>{armed?"Start tree":ready?"Wait for AI":progress.toFixed(2)+" m"}</button>
      </>:<button className="secondary" onClick={()=>show(!details)}>{auxiliary}</button>}
     <span className={"signal "+t.phase}>{b.phase==="ready"?"Warm tires":heat?"Hold gas":st.phase==="idle"?"Ready":status}</span>
    </div>
-   <div className="instruments"><Dashboard/><DrivingControls compact automatic={auto}/></div>
+   <div className="instruments" data-left={s.settings.leftHanded} style={{"--pad-alpha":s.settings.controlOpacity/100,"--pad-size":s.settings.controlScale/100,"--pad-gap":s.settings.controlSpacing/10+"px"} as React.CSSProperties}><Dashboard/><DrivingControls compact automatic={auto}/></div>
    {paused&&<PixelDialog title="Pause menu" close={()=>setPause(false)}>
     <p>{s.status==="running"?"The race clock is live. Leaving or stopping ends this attempt.":"Clock stopped"}</p>
     <button onClick={()=>setPause(false)}>Back to track</button><button onClick={()=>{r.pause();setPause(false);}}>End attempt</button><button onClick={reset}>Reset</button>
