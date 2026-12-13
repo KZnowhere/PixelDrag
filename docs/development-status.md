@@ -58,3 +58,7 @@ The assembly module couples crank load to shaft output. Play uses the app-root c
 ## PH01
 
 Extend the existing fixed-step clock to retain sim time across delayed race frames. The focused Vitest run passed 13 cases in src/game/application/runtime.test.ts and strict type checking passed. Next milestone is PH02.
+
+## PH02
+
+Integrate longitudinal motion from signed net force and configured mass. The focused Vitest run passed 1 cases in src/game/domain/physics/longitudinal.test.ts and strict type checking passed. Next milestone is PH03.
