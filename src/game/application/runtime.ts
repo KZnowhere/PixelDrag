@@ -1,5 +1,5 @@
-import { idleRace, synchronizeRace, advanceQuarterMile, type RaceState } from "../domain/racing/session";
-import type { QuarterMileFinish } from "../domain/racing/quarterMile";
+import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
+import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId, type RaceFinish } from "../domain/racing/distances";
 import { idleRaceHandoff, beginRaceHandoff, resolveRaceHandoff, interruptRaceHandoff, isRaceHandoffOpen, type RaceHandoff, type RaceStart, type LaunchPurpose, type HandoffReason } from "../domain/burnout/raceHandoff";
 import { idleTree, startTree, stepTree, cancelTree, isTreeWaiting, TREE_MAX_FRAME_MS, type TreeState, type TreeMode, type TreeCancelReason } from "../domain/burnout/tree";
 import { idleStaging, canReady, STAGE_END_M, stagingPosition, beginStaging, configureLaunch, armStaging, releasePractice, cancelStaging, isStagingOpen, stepStaging, stagingDriverInput, type StagingState, type StageReason } from "../domain/burnout/staging";
@@ -26,35 +26,41 @@ export interface GameState {
   readonly tree: TreeState;
   readonly raceHandoff: RaceHandoff;
   readonly race: RaceState;
+  readonly raceDistanceId: RaceDistanceId;
   readonly powertrain: PowertrainState;
   readonly selectedVehicleId: string;
   readonly player: PlayerProfile | null;
   readonly settings: GameSettings;
 }
 
+/** Configuration is transient and editable only before preparation or the first simulation tick. */
+export function canConfigureRaceDistance(state: GameState): boolean {
+  return state.status === "paused" && state.tick === 0 && state.burnout.phase === "idle" && state.race.phase === "idle";
+}
+
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
-export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged" | "stagingChanged" | "treeChanged" | "raceHandoffChanged";
+export type GameAction = SimulationAction | "profileCreated" | "profileRenamed" | "progressRestored" | "settingsChanged" | "vehicleSelected" | "burnoutChanged" | "stagingChanged" | "treeChanged" | "raceHandoffChanged" | "raceDistanceChanged";
 export interface GameEvents {
   stateChanged: Readonly<{ previous: GameState; current: GameState; action: GameAction }>;
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   raceStarted: RaceStart;
-  raceFinished: QuarterMileFinish;
+  raceFinished: RaceFinish;
   timeDropped: Readonly<{ droppedMs: number }>;
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
 
 const stockPowertrain = (id: string) => vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
-export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID): GameState {
+export function initialGameState(selectedVehicleId = DEFAULT_VEHICLE_ID, raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE): GameState {
   return Object.freeze({ status: "paused", tick: 0, elapsedMs: 0,
-    player: null, settings: defaultSettings, burnout: idleBurnout, staging: idleStaging, tree: idleTree, raceHandoff: idleRaceHandoff, race: idleRace, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
+    player: null, settings: defaultSettings, burnout: idleBurnout, staging: idleStaging, tree: idleTree, raceHandoff: idleRaceHandoff, race: idleRace, raceDistanceId, selectedVehicleId, powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId)), vehicle: parkedVehicle(dryStrip.ambientC) });
 }
 
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start": return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause": return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
-    case "reset": return Object.freeze({ ...initialGameState(state.selectedVehicleId), player: state.player, settings: state.settings, selectedVehicleId: state.selectedVehicleId });
+    case "reset": return Object.freeze({ ...initialGameState(state.selectedVehicleId, state.raceDistanceId), player: state.player, settings: state.settings, selectedVehicleId: state.selectedVehicleId });
     case "tick": {
       if (state.status !== "running") return state;
       const tick = state.tick + 1;
@@ -105,7 +111,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if (ended) input.clear();
       current = Object.freeze({ ...current, ...next, burnout, staging, tree, raceHandoff, status: ended ? "paused" : current.status });
     }
-    let race = synchronizeRace(current.race, current.raceHandoff);
+    let race = synchronizeRace(current.race, current.raceHandoff, current.raceDistanceId);
     if (inputFrame && previous.race.phase === "racing" && race.phase === "racing") {
       race = advanceQuarterMile(race, previous.vehicle, current.vehicle, previous.elapsedMs, current.elapsedMs, current.tick);
     }
@@ -156,6 +162,11 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
   };
   return {
     input,
+    configureRaceDistance: (id: RaceDistanceId) => exclusive(() => {
+      resolveRaceDistance(id);
+      if (!canConfigureRaceDistance(state) || id === state.raceDistanceId) return;
+      publish("raceDistanceChanged", Object.freeze({ ...state, raceDistanceId: id }));
+    }),
     stopRacePreview: () => exclusive(() => stopRaceHandoff("previewStopped")),
     beginStaging: () => exclusive(() => {
       if(state.status!=="paused")return;
@@ -181,7 +192,7 @@ export function createGameRuntime(report: (error: unknown) => void = console.err
       if (state.selectedVehicleId === id) return;
       clock.reset();
       input.clear();
-      publish("vehicleSelected", Object.freeze({ ...initialGameState(id), settings: state.settings, player: state.player }));
+      publish("vehicleSelected", Object.freeze({ ...initialGameState(id, state.raceDistanceId), settings: state.settings, player: state.player }));
     }),
     getProgress: (): SavedProgress => Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
     restoreProgress: (value: unknown) => exclusive(() => {

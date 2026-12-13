@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUARTER_MILE_M, QUARTER_MILE_LIMIT_MS, quarterMileFinish, quarterMileProgress } from "./quarterMile";
-import { advanceQuarterMile, idleRace, synchronizeRace, type RaceState } from "./session";
+import { advanceRaceDistance, idleRace, synchronizeRace, type RaceState } from "./session";
 import { vehicleRegistry } from "../vehicles/catalog";
 import { parkedVehicle } from "../physics/vehicle";
 import { parkedPowertrain } from "../powertrain/assembly";
@@ -13,7 +13,7 @@ const start:RaceStart=Object.freeze({configuration,road:dryStrip,burnout:transit
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,snapshotTick:73,snapshotElapsedMs:73*1000/60,
   startBeamM:5,distanceAfterBeamM:.5,vehicle:{...parkedVehicle(20),distanceM:5.5},
   powertrain:parkedPowertrain(vehicleRegistry.resolveConfiguration(configuration))});
-const race:RaceState=Object.freeze({phase:"racing",start});
+const race:RaceState=Object.freeze({phase:"racing",distanceId:"quarter",start});
 const beam=start.startBeamM+QUARTER_MILE_M;
 const motion=(distanceM:number)=>({distanceM,speedMps:40,accelerationMps2:0});
 
@@ -36,20 +36,20 @@ describe("R02 quarter-mile finish",()=>{
     expect(quarterMileFinish(start,motion(beam-2),motion(beam-1),2000,2020,122)).toBeNull();
   });
   it("does not repeat the handoff tick and ignores non-racing states",()=>{
-    expect(advanceQuarterMile(race,motion(beam-1),motion(beam),1200,1216.67,73)).toBe(race);
-    expect(advanceQuarterMile(idleRace,motion(beam-1),motion(beam),2000,2020,122)).toBe(idleRace);
+    expect(advanceRaceDistance(race,motion(beam-1),motion(beam),1200,1216.67,73)).toBe(race);
+    expect(advanceRaceDistance(idleRace,motion(beam-1),motion(beam),2000,2020,122)).toBe(idleRace);
   });
   it("finishes once and remains terminal even when the handoff stops",()=>{
-    const ended=advanceQuarterMile(race,motion(beam-1),motion(beam+1),2000,2020,122);
+    const ended=advanceRaceDistance(race,motion(beam-1),motion(beam+1),2000,2020,122);
     expect(ended).toMatchObject({phase:"finished",start,finish:{etMs:810}});
-    expect(advanceQuarterMile(ended,motion(beam-1),motion(beam+1),2000,2020,122)).toBe(ended);
+    expect(advanceRaceDistance(ended,motion(beam-1),motion(beam+1),2000,2020,122)).toBe(ended);
     expect(synchronizeRace(ended,{phase:"stopped",start,reason:"raceFinished"})).toBe(ended);
   });
   it("aborts timeout without finish and gives precedence only to crossings within the limit",()=>{
     const end=start.departureElapsedMs+QUARTER_MILE_LIMIT_MS;
-    expect(advanceQuarterMile(race,motion(0),motion(0),end-10,end,10873)).toMatchObject({phase:"aborted",reason:"raceTimeout"});
-    expect(advanceQuarterMile(race,motion(beam-1),motion(beam+1),end-15,end+5,10873)).toMatchObject({phase:"finished"});
-    const late=advanceQuarterMile(race,motion(beam-1),motion(beam+1),end-5,end+15,10873);
+    expect(advanceRaceDistance(race,motion(0),motion(0),end-10,end,10873)).toMatchObject({phase:"aborted",reason:"raceTimeout"});
+    expect(advanceRaceDistance(race,motion(beam-1),motion(beam+1),end-15,end+5,10873)).toMatchObject({phase:"finished"});
+    const late=advanceRaceDistance(race,motion(beam-1),motion(beam+1),end-5,end+15,10873);
     expect(late).toMatchObject({phase:"aborted",reason:"raceTimeout"});
     expect("finish" in late).toBe(false);
   });
