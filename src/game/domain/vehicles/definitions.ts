@@ -26,6 +26,8 @@ export interface EngineDefinition extends EngineCalibration {
 export interface TransmissionDefinition {
   /** Torque transmitted per rad/s of speed difference across the coupling. */
   readonly couplingNmS?: number;
+  /** Cross-check automatic shifts against vehicle speed during wheelspin. */
+  readonly roadSpeedSensor?: boolean;
   readonly id: string;
   readonly name: string;
   readonly fitment: TransmissionFitment;

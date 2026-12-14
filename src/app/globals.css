@@ -799,6 +799,22 @@ dd {
   justify-content: center;
   gap: clamp(8px, 2vh, 28px);
 }
+.fitting dialog:has(.build-note) .money {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.fitting dialog:has(.build-note) .row > button {
+  flex: none;
+  width: 44px;
+}
+@container (max-width: 360px) {
+  .nameplate:has(+ .inspect) {
+    max-width: calc(90% - 68px);
+  }
+  .nameplate:has(+ .inspect) h2 {
+    font-size: 17px;
+  }
+}
 .fitting > .tabs {
   flex-wrap: nowrap;
 }

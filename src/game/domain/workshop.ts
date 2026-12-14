@@ -1,3 +1,4 @@
+import { kairoId } from "./vehicles/kairo";
 import { dieselHardware, turboSpec } from "./vehicles/dieselParts";
 import { installed, compatible, parts } from "./store";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
@@ -82,8 +83,14 @@ export function conversionPreview(car: OwnedVehicle, patch: Partial<VehicleConfi
     if (!item || !compatible(after.chassis, item, { ...car, configuration: q.configuration }))
       throw Error("Remove " + (item?.name ?? id) + " first");
   }
+  const layoutOnly = before.chassis.id === kairoId && before.drive.layout !== after.drive.layout &&
+    before.engine.id === after.engine.id && before.transmission.id === after.transmission.id;
+  const retainedTune = layoutOnly && car.tune
+    ? Object.fromEntries(Object.entries(car.tune).filter(([k]) => k !== "diff" && k !== "split"))
+    : undefined;
   return {
     ...q,
+    retainedTune,
     required: q.configuration.conversionParts.filter((k) => !car.configuration.conversionParts?.includes(k)),
     before,
     after,
@@ -169,7 +176,7 @@ export function fitted(id: string, p?: PlayerProgression) {
         inertiaKgM2: engine.inertiaKgM2 * mult("alloy", 0.92) * mult("rods", 0.95) * mult("crank", 0.88),
         throttleTimeS: engine.throttleTimeS * mult("jets", 0.8) * mult("ecu", 0.82),
         frictionNm: engine.frictionNm * mult("valve", 0.85),
-        volumetricEfficiency: engine.volumetricEfficiency * mult("cooler", 1.07) * mult("kd-inlet", 1.12),
+        volumetricEfficiency: engine.volumetricEfficiency * mult("cooler", 1.07) * mult("kd-ice", 1.19) * mult("kd-inlet", 1.12),
         coolingFactor: mult("rad", 1.6),
         induction: has("blower")
           ? ("supercharged" as const)

@@ -1,7 +1,11 @@
 "use client";
 import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
-import { appearance, installed } from "../../domain/store";
+import { ReferenceBuilds } from "./ReferenceBuilds";
+import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
+import { d300Spec, kairoId } from "../../domain/vehicles/kairo";
+import { emptyProgression } from "../../domain/progression";
+import { acquire, appearance, installed } from "../../domain/store";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
@@ -23,6 +27,8 @@ const trimLabels: Record<keyof Style, string> = {
 };
 const cars = catalog.listVehicles(),
   tabs = ["Cars", "Build", "Style"] as const;
+const pickupTabs = [...tabs, "Presets"] as const;
+const demonstrator = acquire(emptyProgression(), "preview", kairoId);
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
   const player = usePlayerProfile(),
@@ -38,7 +44,8 @@ export function Garage() {
   const [pit, openPit] = useState(false);
   const [page, flip] = useState<"Specs" | "Installed" | "Factory" | "Class">("Specs");
   const [inspect, show] = useState(false);
-  const [tab, set] = useState<(typeof tabs)[number]>("Cars");
+  const [tab, set] = useState<(typeof pickupTabs)[number]>("Cars");
+  const [preset, selectPreset] = useState(1);
   const [onlyOwned, filter] = useState(false),
     [error, setError] = useState(""),
     [busy, lock] = useState(false);
@@ -51,6 +58,9 @@ export function Garage() {
       ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId))
       : cars;
   const pickup = manifests[vehicle.id].pickup;
+  const preview = pickup && tab === "Presets"
+    ? planKairoBuild(owned && p ? p : demonstrator, owned?.id ?? "preview", kairoBuilds[preset])
+    : undefined;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
     stripe: vehicle.category === "coupe" ? 1 : 0,
@@ -97,7 +107,7 @@ export function Garage() {
       else
         await session.transact(
           { id: crypto.randomUUID(), kind: "service", reference: owned.id, amount: cost },
-          (garage) => replace(garage, { ...owned, tune: undefined, configuration: toFit }),
+          (garage) => replace(garage, { ...owned, tune: plan?.retainedTune, configuration: toFit }),
         );
       swap({});
       edit({});
@@ -117,10 +127,12 @@ export function Garage() {
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
-      <Bay id={vehicle.id} look={look}>
+      <Bay id={vehicle.id} look={preview ? appearance(preview.car) : look}>
         <div className="nameplate">
           <small>
-            {owned ? "OWNED" : "TEST CAR"} • {vehicle.category} · {pi.grade} {pi.points}
+            {preview ? "PREVIEW · " + kairoBuilds[preset].name : <>
+              {owned ? "OWNED" : "TEST CAR"} • {vehicle.category} · {pi.grade} {pi.points}
+            </>}
           </small>
           <h2>{vehicle.name}</h2>
         </div>
@@ -144,7 +156,7 @@ export function Garage() {
               {Math.round(plan.after.drive.efficiency * 100)}%
             </small>
             <small>New fittings · {plan.required.join(", ") || "None"}</small>
-            <small>Conversion resets the active tune</small>
+            <small>{plan.retainedTune ? "Resets differential and torque split" : "Conversion resets the active tune"}</small>
           </div>
         </PixelDialog>
       )}
@@ -215,7 +227,14 @@ export function Garage() {
               </Link>
             </div>
           ) : page === "Factory" ? (
-            <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config} />
+            <>
+              <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config} />
+              {pickup && <div className="specs">
+                <small>{d300Spec.manufacturer} · {d300Spec.year} · {d300Spec.fuelSystem} · {d300Spec.tankL} L</small>
+                <small>215/70 R15 · {d300Spec.clearanceMm} mm clearance</small>
+                <small>{d300Spec.front} / {d300Spec.rear}</small>
+              </div>}
+            </>
           ) : (
             <dl className="vehicle-data">
               <dt>Length</dt>
@@ -240,7 +259,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={tabs}
+          items={pickup ? pickupTabs : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -250,7 +269,10 @@ export function Garage() {
             edit({});
           }}
         />
-        {tab === "Cars" ? (
+        {preview ? (
+          <ReferenceBuilds plan={preview} index={preset} select={selectPreset}
+            credits={owned ? player?.credits : undefined} done={() => set("Cars")} />
+        ) : tab === "Cars" ? (
           <>
             <Pager
               label="vehicle"
@@ -365,7 +387,7 @@ export function Garage() {
             )}
           </>
         )}
-        {tab !== "Cars" && owned && (
+        {!preview && tab !== "Cars" && owned && (
           <button
             className="primary"
             onClick={() => void apply()}
@@ -379,7 +401,7 @@ export function Garage() {
             Apply {tab === "Build" && <Money credits={cost} />}
           </button>
         )}
-        {!owned && (
+        {!preview && !owned && (
           <Link className="button" href={"/shop?tab=cars&id=" + vehicle.id}>
             Dealership
           </Link>

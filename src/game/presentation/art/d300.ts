@@ -3,7 +3,7 @@ import type { Manifest } from "./manifest";
 import { brush, surface } from "./pixels";
 
 type Brush = ReturnType<typeof brush>;
-const ink = "#080e1b", rubber = "#151c2a", iron = "#2a3448", steel = "#55647c";
+const ink = "#080e1b", iron = "#2a3448", steel = "#55647c";
 const alloy = "#899bb1", chrome = "#d6e6ef", white = "#f5ffff", red = "#f43f3b";
 
 // Paintable clusters use a single indexed ramp, from roof glint to panel seam.

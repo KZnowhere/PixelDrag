@@ -23,7 +23,7 @@ async function race(page: Page) {
   await waitSaved(page);
   return driver(page);
 }
-test("the dealer groups only the original eleven by class, drivetrain and category", async ({ page }) => {
+test("the dealer groups all twelve cars by class, drivetrain and category", async ({ page }) => {
   await openGame(page, "/shop?tab=cars");
   const category = page.getByLabel("Category", { exact: true });
   const seen = new Set<string>();
@@ -38,11 +38,13 @@ test("the dealer groups only the original eleven by class, drivetrain and catego
       if (index < count - 1) await action(page, "Next car").click();
     }
   }
-  expect(seen.size).toBe(11);
+  expect(seen.size).toBe(12);
   await category.selectOption("AWD");
   await expect(page.locator(".pager output")).toContainText("1 / 2");
   await category.selectOption("diesel-truck");
   await expect(page.locator(".nameplate h2")).toHaveText("Prototype AWD Diesel");
+  await action(page, "Next car").click();
+  await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
 });
 test.describe("profile events", () => {
   test.beforeEach(async ({ page }) => {

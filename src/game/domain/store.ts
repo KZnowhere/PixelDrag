@@ -68,6 +68,7 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
     case "kd-fuel":
     case "kd-rail":
     case "kd-pump":
+    case "kd-ice":
     case "kd-inlet":
       return engine.injectionMg !== undefined;
     case "kd-clutch":

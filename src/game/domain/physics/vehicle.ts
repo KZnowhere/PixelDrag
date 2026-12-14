@@ -58,7 +58,8 @@ function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: 
   }
   const loads = axleLoads(car.massKg, car.frontMassFraction, car.chassis.wheelbaseM, car.chassis.centerOfGravityHeightM, vehicle.accelerationMps2);
   const powertrain = stepPowertrain(car, previous, input, vehicle.front.omega, vehicle.rear.omega,
-    dt, input.automatic, { ambientC: road.ambientC, ...input.engineControls });
+    dt, input.automatic, { ambientC: road.ambientC, ...input.engineControls },
+    car.transmission.roadSpeedSensor ? vehicle.speedMps / radiusM(setup.rearTire) : undefined);
   const brakes = axleBrakes(setup.suspension, input.brake, input.brakeAxles);
   const axle = (wheel: "front" | "rear", loadN: number, torqueNm: number) => {
     const front = wheel === "front";
@@ -88,7 +89,18 @@ function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: 
 export function stepVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: PowertrainState,
     input: DriverInput, road: Road, dt: number) {
   if (!Number.isFinite(dt) || dt <= 0 || dt > .1) throw new RangeError("Invalid physics step");
-  const count = Math.ceil(dt * 240);
+  // Keep the viscous coupling stable in short gears. Its fastest mode depends
+  // on wheel inertia reflected through the square of the total gear ratio.
+  const { transmission: box, engine, drive } = setup.powertrain;
+  let frequency = 240;
+  if (box.couplingNmS) {
+    const gear = Math.max(1, previous.gearbox.gear);
+    const ratio = Math.max(box.forwardRatios[gear - 1], gear === 1 ? -box.reverseRatio : 0) * box.finalDriveRatio;
+    const wheelInertia = 2.4 + drive.inertiaKgM2;
+    const inverseInertia = 1 / engine.inertiaKgM2 + ratio ** 2 * box.stallMultiplier / wheelInertia;
+    frequency = Math.min(4800, Math.max(frequency, box.couplingNmS * inverseInertia));
+  }
+  const count = Math.ceil(dt * frequency);
   let result = { vehicle, powertrain: previous };
   const held = input.shifts.length ? { ...input, shifts: [] } : input;
   for (let i = 0; i < count; i++) result = integrateVehicle(setup, result.vehicle, result.powertrain, i === 0 ? input : held, road, dt / count);

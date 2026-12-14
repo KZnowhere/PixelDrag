@@ -21,10 +21,10 @@ export function parkedPowertrain(car: Powertrain, ambientC = 20): PowertrainStat
 }
 
 export function stepPowertrain(car: Powertrain, state: PowertrainState, input: Pedals, frontOmega: number, rearOmega: number,
-    dt: number, automatic = false, controls: Omit<EngineInput, "loadNm" | "throttle"> = {}): PowertrainState {
+    dt: number, automatic = false, controls: Omit<EngineInput, "loadNm" | "throttle"> = {}, roadOmega?: number): PowertrainState {
   const wheelOmega = frontOmega * car.drive.frontFraction + rearOmega * (1 - car.drive.frontFraction);
   const gearbox = advanceGearbox(car.transmission, car.engine, state.gearbox, {
-    rpm: state.engine.rpm, wheelOmega, clutchPedal: input.clutch, automatic, shifts: input.shifts,
+    rpm: state.engine.rpm, wheelOmega, roadOmega, clutchPedal: input.clutch, automatic, shifts: input.shifts,
     shiftRpm: controls.shiftTarget??Math.min(controls.ecu?.revLimitRpm ?? car.engine.limiterRpm, car.engine.redlineRpm) * .96,
   }, dt);
   const free = stepEngine(car.engine, state.engine, { ...controls, throttle: gearbox.shiftRemainingS > 0 && automatic ? 0 : input.throttle, loadNm: 0 }, dt);
