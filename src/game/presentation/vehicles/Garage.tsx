@@ -7,7 +7,7 @@ import {garageLinks} from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
-import { active, replace, quote, styleOptions, type Style } from "../../domain/workshop";
+import { active, replace, conversionPreview, styleOptions, type Style } from "../../domain/workshop";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
@@ -28,6 +28,7 @@ export function Garage() {
     owned = active(p, vehicle.id);
   const pi=rating(vehicle.id,p);
   const config = owned?.configuration ?? catalog.stockConfiguration(vehicle.id);
+  const [details,showPlan]=useState(false),[itemIndex,setItem]=useState(0);
   const [pit,openPit]=useState(false);
   const [page, flip] = useState<"Specs"|"Installed"|"Factory"|"Class">("Specs");
   const [inspect, show] = useState(false);
@@ -60,11 +61,13 @@ export function Garage() {
   };
   const proposal = { ...config, ...target };
   const { engine, drive, transmission } = runtime.getSetup().powertrain;
+  let plan:ReturnType<typeof conversionPreview>|undefined;
   let cost = 0,
     warning = "",
     toFit = config;
   try {
-    const q = quote(config, target);
+    const q = conversionPreview(owned??{id:"loan",configuration:config}, target);
+      plan=q;
     cost = q.cost;
     toFit = q.configuration;
   } catch (e) {
@@ -113,6 +116,15 @@ export function Garage() {
           Specs
         </button>
       </Bay>
+      {details&&plan&&<PixelDialog title="Conversion" close={()=>showPlan(false)}>
+        <div className="stack">
+          <strong>{plan.before.drive.layout} → {plan.after.drive.layout} · <Money credits={plan.cost}/></strong>
+          <small>Mass {plan.before.massKg} → {plan.after.massKg} kg · Front {Math.round(plan.before.frontMassFraction*100)} → {Math.round(plan.after.frontMassFraction*100)}%</small>
+          <small>Drive efficiency {Math.round(plan.before.drive.efficiency*100)} → {Math.round(plan.after.drive.efficiency*100)}%</small>
+          <small>New fittings · {plan.required.join(", ")||"None"}</small>
+          <small>Conversion resets the active tune</small>
+        </div>
+      </PixelDialog>}
       {pit && <PixelDialog title="Garage" close={()=>openPit(false)}>
         <nav className="game-nav menu-dialog">{garageLinks.map(([name,url])=><Link key={url} href={url} onClick={()=>openPit(false)}>{name}</Link>)}</nav>
       </PixelDialog>}
@@ -123,7 +135,7 @@ export function Garage() {
           <div className="row">{Object.values(pi.time).map((n,i)=><span key={i}>{["¼","½","1"][i]} mi<br/>{n?n.toFixed(2)+" s":"DNF"}</span>)}</div></div>:page==="Installed"? <div className="stack">
           <p>{engine.name} · {drive.layout}</p>
           <p>{transmission.name}</p>
-          <p>{owned?.installed?.length ? owned.installed.join(" · ") : "Factory equipment"}</p>
+          <div>{owned?.installed?.length ? <Pager label="installed part" count={owned.installed.length} index={itemIndex} change={setItem}><span>{owned.installed[itemIndex%owned.installed.length]}</span></Pager> : "Factory equipment"}</div>
           <Link href="/shop?tab=inventory" className="button">Inventory</Link>
         </div> : page==="Factory" ? <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config}/> :
           <dl className="vehicle-data">
@@ -251,10 +263,7 @@ export function Garage() {
             {warning ? (
               <p role="alert">{warning}</p>
             ) : (
-              <small>
-                {catalog.resolveConfiguration(toFit).drive.layout} · {catalog.resolveConfiguration(toFit).massKg}{" "}
-                kg · {toFit.conversionParts?.length ?? 0} fittings
-              </small>
+              <button onClick={()=>showPlan(true)}>Compare · {plan?.after.drive.layout} · {plan?.after.massKg} kg</button>
             )}
           </>
         )}

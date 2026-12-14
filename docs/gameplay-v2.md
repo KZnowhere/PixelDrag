@@ -48,3 +48,7 @@ Catalog expansion was deferred on request. D through X use an interpolated stand
 ### M05 · Resolve fitted parts and validate slot compatibility
 
 35 items share purchase, fit, reserve, remove and resale rules. Components change geometry, load, torque curves, cooling, throttle response or drivetrain parameters through fitted(). Existing cosmetic tips remain visual. Launch hardware and nitrous inputs are integrated in M08–10. TypeScript and 54 targeted tests passed.
+
+### M06 · Preview conversions and catch conflicting equipment before purchase
+
+Compare shows new fittings, costs, weight distribution and efficiency from the installation resolver. A stock layout reselected in the UI carries zero labor. All nine quote and fitment tests passed.

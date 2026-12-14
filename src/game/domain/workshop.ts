@@ -1,4 +1,4 @@
-import { installed } from "./store";
+import { installed, compatible,parts } from "./store";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { applyConversion, conversionComponents, type ConversionComponent } from "./vehicles/fitment";
 import type { VehicleConfiguration, EngineDefinition } from "./vehicles/definitions";
@@ -54,6 +54,18 @@ export function quote(current: VehicleConfiguration, patch: Partial<VehicleConfi
     }
   }
   throw new Error("Incompatible conversion");
+}
+export function conversionPreview(car:OwnedVehicle,patch:Partial<VehicleConfiguration>){
+ const before=catalog.resolveConfiguration(car.configuration);
+ const request={...patch};
+ if(request.layout===before.drive.layout)delete request.layout;
+ const q=quote(car.configuration,request);
+ const after=catalog.resolveConfiguration(q.configuration);
+ for(const id of car.installed??[]){
+  const item=parts.find(p=>p.id===id);
+  if(!item||!compatible(after.chassis,item,{...car,configuration:q.configuration}))throw Error("Remove "+(item?.name??id)+" first");
+ }
+ return {...q,required:q.configuration.conversionParts.filter(k=>!car.configuration.conversionParts?.includes(k)),before,after};
 }
 export function dyno(engine: EngineDefinition, ecu = stockEcu(engine)) {
   const curve = Array.from({ length: 81 }, (_, i) => {

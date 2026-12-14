@@ -2,7 +2,7 @@ import { active as selectedCar } from "./workshop";
 import { it, expect } from "vitest";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { emptyProgression, parseProgression } from "./progression";
-import { dyno, fitted, quote } from "./workshop";
+import { dyno, fitted, quote, conversionPreview } from "./workshop";
 const configuration = catalog.stockConfiguration("prototype-rwd");
 it("uses the existing fitment quote and installs AWD on both save and simulation", () => {
   const q = quote(configuration, { layout: "AWD" });
@@ -20,6 +20,14 @@ it("uses the existing fitment quote and installs AWD on both save and simulation
   expect(() =>
     parseProgression({ ...garage, vehicles: [{ id: "one", configuration, style: { paint: 100 } }] }),
   ).toThrow();
+});
+it("quotes only new conversion hardware and rejects conflicting parts",()=>{
+ const car={configuration,id:"one"};
+ expect(conversionPreview(car,{layout:"RWD"}).cost).toBe(0);
+ const swap=conversionPreview(car,{layout:"AWD"});
+ expect(swap.required).toContain("transferCase");
+ expect(swap.after.frontMassFraction).not.toBe(swap.before.frontMassFraction);
+ expect(()=>conversionPreview({...car,installed:["lock"]},{layout:"AWD"})).toThrow("Remove");
 });
 it("samples power at real torque points", () => {
   const result = dyno(catalog.getEngine(configuration.engineId));
