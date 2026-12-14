@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGameRuntime, initialGameState, reduceGameState } from "./runtime";
-import { createCatalogAvailability, fixtureCatalog, productionCatalog } from "../domain/vehicles/availability";
+import { createCatalogAvailability, fixtureCatalog } from "../domain/vehicles/availability";
 import { emptyProgression } from "../domain/progression";
 import { acquire } from "../domain/store";
 import { createPlayerProfile } from "../domain/player";
@@ -10,7 +10,7 @@ const legacy = acquire(emptyProgression(), "old-car", "prototype-rwd", fixtureCa
 const selected = "prototype-fwd";
 // Non-fixture policy with an injected test-only model, never registered for production.
 const simulatedRelease = createCatalogAvailability([selected]);
-const runtime = (availability = productionCatalog) => createGameRuntime(console.error, "retain", availability);
+const runtime = (availability = createCatalogAvailability([])) => createGameRuntime(console.error, "retain", availability);
 
 describe("VC05 empty and owned vehicle runtime", () => {
   it("does not resolve or start a vehicle in an empty catalog", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { categoryIds, categoryRegistry } from "./categories";
 import { createContentVehicleRegistry, prototypeCatalog, vehicleContent, vehicleRegistry } from "./catalog";
-import { productionCatalog, fixtureCatalog } from "./availability";
+import { createCatalogAvailability, productionCatalog, fixtureCatalog } from "./availability";
 import { vehicleAssetRoot, type ContentLibrary, type VehicleContentPackage } from "./contentPackage";
 
 // Test-only synthetic data derived from a verified mechanical fixture. Never registered in content/.
@@ -17,6 +17,7 @@ function sample(id = "test-content-pickup"): VehicleContentPackage {
     compatibleBuilds: [],
   };
 }
+const empty = createCatalogAvailability([]);
 const library = (vehicles: readonly VehicleContentPackage[]): ContentLibrary =>
   ({ vehicles, engines: [], transmissions: [] });
 
@@ -24,10 +25,10 @@ describe("VC03 category and individual content registry", () => {
   it("preserves stable categories including empty production groups", () => {
     expect(categoryIds).toHaveLength(11);
     expect(categoryRegistry.get("diesel-truck").label).toBe("Diesel Pickup");
-    expect(productionCatalog.listCategories()).toHaveLength(11);
-    expect(productionCatalog.listCategories().every(c => c.count === 0)).toBe(true);
-    expect(productionCatalog.listCategories(false)).toEqual([]);
-    expect(productionCatalog.listByCategory("diesel-truck")).toEqual([]);
+    expect(empty.listCategories()).toHaveLength(11);
+    expect(empty.listCategories().every(c => c.count === 0)).toBe(true);
+    expect(empty.listCategories(false)).toEqual([]);
+    expect(empty.listByCategory("diesel-truck")).toEqual([]);
     expect(fixtureCatalog.listByCategory("diesel-truck")).toHaveLength(1);
     expect(() => categoryRegistry.get("unknown")).toThrow("Unknown");
   });
@@ -45,8 +46,9 @@ describe("VC03 category and individual content registry", () => {
       expect(content.getPackage(pkg.chassis.id)?.priceCredits).toBe(12500);
     }
     expect(content.registry.getEngine(a.chassis.stockEngineId)).toBe(content.registry.getEngine(b.chassis.stockEngineId));
-    expect(vehicleContent.listPackages()).toEqual([]);
-    expect(vehicleRegistry.listVehicles()).toHaveLength(11);
+    expect(vehicleContent.getPackage(a.chassis.id)).toBeUndefined();
+    expect(vehicleContent.getPackage(b.chassis.id)).toBeUndefined();
+    expect(vehicleRegistry.listVehicles().some(v => v.id === a.chassis.id || v.id === b.chassis.id)).toBe(false);
     expect(productionCatalog.has(a.chassis.id)).toBe(false);
   });
   it("rejects duplicate model IDs, reused assets, and invalid component references", () => {

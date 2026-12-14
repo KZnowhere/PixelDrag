@@ -17,7 +17,9 @@
     "test:e2e": "playwright test -c playwright.catalog.config.ts && playwright test",
     "test:e2e:catalog": "playwright test -c playwright.catalog.config.ts",
     "test:e2e:fixtures": "playwright test",
-    "test:visual": "playwright test -c playwright.visual.config.ts"
+    "test:visual": "playwright test -c playwright.visual.config.ts",
+    "test:catalog:smoke": "node --test scripts/catalog-smoke.mjs",
+    "test:catalog:full": "node scripts/verify-catalog.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",

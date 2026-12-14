@@ -1,6 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { eligibleOpponentVehicles,generateOpponent,type OpponentRequest,type OpponentConstraints } from "./opponents";
 import { vehicleRegistry } from "../vehicles/catalog";
+import { fixtureCatalog } from "../vehicles/availability";
 import type { VehicleConfiguration } from "../vehicles/definitions";
 const request:OpponentRequest={raceId:"race-001",slot:0,seed:0};
 const stock=(id="prototype-fwd")=>vehicleRegistry.stockConfiguration(id);
@@ -9,7 +10,7 @@ const automatic:VehicleConfiguration={...stock(),transmissionId:"automatic-6",co
 describe("AI02 opponent vehicle generation",()=>{
   it("uses every existing stock chassis and authoritative mechanical configuration",()=>{
     const pool=eligibleOpponentVehicles();
-    expect(pool).toHaveLength(vehicleRegistry.listVehicles().length);
+    expect(pool).toHaveLength(fixtureCatalog.listVehicles().length);
     expect(new Set(pool.map(v=>v.drivetrain))).toEqual(new Set(["FWD","RWD","AWD"]));
     expect(new Set(pool.map(v=>v.fuel))).toEqual(new Set(["petrol","diesel"]));
     for(const v of pool){

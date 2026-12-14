@@ -1,5 +1,6 @@
 import type { GarageChange } from "./repository";
 import { closeUnavailableCup } from "../../domain/competitionArchive";
+import type { CatalogAvailability } from "../../domain/vehicles/availability";
 import type { TransactionRequest } from "../../domain/economy/ledger";
 import type { GameRuntime } from "../runtime";
 import { createPlayerProfile } from "../../domain/player";
@@ -23,7 +24,7 @@ export function createProfileSession(
   runtime: GameRuntime,
   repo: ProfileRepository,
   now: () => Date = () => new Date(),
-  options: { guest?: boolean; preferredId?: () => string | null; selectSingle?: boolean } = {},
+  options: { guest?: boolean; preferredId?: () => string | null; selectSingle?: boolean; availability?: CatalogAvailability } = {},
 ) {
   let snapshot = emptyProfiles,
     activeId: string | null = null,
@@ -224,7 +225,7 @@ export function createProfileSession(
       const doc = current()!.current;
       const player = doc.progress.player!;
       if (!player.progression) throw new Error("No saved event");
-      const progression = closeUnavailableCup(player.progression, expectedId);
+      const progression = closeUnavailableCup(player.progression, expectedId, options.availability);
       const next = makeSave({ ...doc.progress, player: { ...player, progression } }, now());
       snapshot = await repo.save(snapshot.revision, target, next);
       apply(next);

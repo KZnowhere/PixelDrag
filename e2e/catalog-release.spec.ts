@@ -103,3 +103,31 @@ test("unavailable legacy cup remains saved until explicit closure without payout
   await page.reload();
   await expect(close).toHaveCount(0);
 });
+
+
+test("zero-car screens keep essential navigation within representative viewports", async ({ page }) => {
+  test.setTimeout(90000);
+  for (const [width, height] of [[320,568], [568,320], [390,844], [844,390], [768,1024], [1280,720], [1920,1080]]) {
+    await page.setViewportSize({ width, height });
+    for (const route of ["/", "/garage", "/shop?tab=cars", "/play?mode=quick"]) {
+      await openGame(page, route);
+      const notice = page.getByRole("region", { name: "Vehicle catalog status" });
+      await expect(notice).toBeVisible();
+      await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+      const boxes = await notice.locator("h2, a.button").evaluateAll(nodes => nodes.map(node => {
+        const r = node.getBoundingClientRect();
+        return { text: node.textContent, left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+          width: innerWidth, height: innerHeight };
+      }));
+      expect(boxes.length).toBeGreaterThan(2);
+      for (const b of boxes) {
+        expect(b.left, b.text ?? "").toBeGreaterThanOrEqual(-1);
+        expect(b.top, b.text ?? "").toBeGreaterThanOrEqual(-1);
+        expect(b.right, b.text ?? "").toBeLessThanOrEqual(b.width + 1);
+        expect(b.bottom, b.text ?? "").toBeLessThanOrEqual(b.height + 1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 &&
+        document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+    }
+  }
+});

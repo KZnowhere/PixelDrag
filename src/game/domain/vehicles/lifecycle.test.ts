@@ -28,10 +28,9 @@ const record = (states: readonly VehicleStatus[]): VehicleLifecycleRecord => ({
 const content = createContentVehicleRegistry(prototypeCatalog, { vehicles: [pkg], engines: [], transmissions: [] });
 const packages = content.listPackages();
 describe("VC04 vehicle lifecycle", () => {
-  it("starts production empty and plans Kairo without a fake chassis", () => {
-    expect(vehicleLifecycle.get("kairo-d300-ec-2026")?.status).toBe("PLANNED");
-    expect(vehicleLifecycle.releasedIds()).toEqual([]);
-    expect(productionCatalog.listVehicles()).toEqual([]);
+  it("production eligibility equals released lifecycle IDs and excludes legacy fixtures", () => {
+    expect(productionCatalog.listVehicles().map(v => v.id)).toEqual(vehicleLifecycle.releasedIds());
+    expect(prototypeCatalog.vehicles.every(v => !productionCatalog.has(v.id))).toBe(true);
     expect(fixtureCatalog.listVehicles()).toHaveLength(11);
   });
   it("only RELEASED enters production eligibility; retired content remains mechanically resolvable", () => {

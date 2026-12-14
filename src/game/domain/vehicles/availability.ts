@@ -5,10 +5,11 @@ import { vehicleLifecycle } from "./releaseCatalog";
 /** VC04: availability derives from validated lifecycle records, not a manual ID allowlist. */
 export const releasedVehicleIds = vehicleLifecycle.releasedIds();
 
-export function createCatalogAvailability(ids: readonly string[], fixtures = false) {
+export function createCatalogAvailability(ids: readonly string[], fixtures = false,
+  resolver: Pick<typeof vehicleRegistry, "getVehicle"> = vehicleRegistry) {
   const unique = new Set(ids);
   if (unique.size !== ids.length) throw new Error("Duplicate available vehicle");
-  const vehicles = Object.freeze(ids.map(id => vehicleRegistry.getVehicle(id)));
+  const vehicles = Object.freeze(ids.map(id => resolver.getVehicle(id)));
   return Object.freeze({
     fixtures,
     listVehicles: () => vehicles,

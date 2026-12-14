@@ -151,3 +151,36 @@ CI policy from VC03: user requested no GitHub Actions because the included minut
 - No CI dispatch; commit uses [skip ci] per user. Local checkout/build/test execution remains pending. No merge/deploy.
 
 - Added production browser regression for declined/confirmed unavailable cup closure, unchanged balance and ownership, retained blueprint and original IndexedDB source. Live opponent match metadata exposes installed upgrade count without persisting AI builds.
+
+
+## VC08 — Regression matrix and local verification (partial verification; merge blocked)
+
+Source baseline: VC07 c411fc126edbef44656aeab1e1d0e25decf1d86b. The complete tree was retrieved (449 entries including directories, 104 test/spec files). Local git ls-remote failed with "Could not resolve host: github.com"; the working environment has Node 22.16.0 and TypeScript 5.8.3 but lacks the checked-out project and installed locked dependencies. No Vercel sandbox or GitHub Actions was started.
+
+Actual executed check: 18/18 standalone Node test cases passed, zero failures, zero skips, on Linux with four exact source blobs copied from the pinned GitHub commit. Git hash-object matched all four files: categories.ts 5f65059c084f815cc31398e15c16c06e736a65b3; contentPackage.ts cf81e01fc82400c293ef7b30b940296ce14d0e61; lifecycle.ts 30cc630cdea392143094671917c8612a200a6e2f; releaseFiles.node.ts 89218c60f519f99461bbc594c05cc51bc9a92f8f. The reproducible smoke script was also run against those copied modules (18 passed); its Git blob is b0e5fd8560a30b04df6fd8b2b64f6991af732d1c. These are actual module tests using synthetic metadata/evidence bytes, not a full TypeScript check, mechanical simulation, released vehicle certification or a full project checkout.
+
+| Verification | Observed status |
+| --- | --- |
+| Category registry smoke | 2 passed |
+| Content package smoke | 5 passed |
+| Lifecycle smoke | 5 passed |
+| Evidence and filesystem smoke | 6 passed |
+| Lint / project typecheck | Not run |
+| Full Vitest incl. physics, profile, runtime, AI, cups | Not run |
+| Production Next.js build + actual release gate | Not run |
+| Production E2E / responsive viewport tests | Not run |
+| Isolated fixture gameplay E2E / visual snapshots | Not run |
+| Physical device testing | Not run |
+
+Regression changes: correct the Playwright saved progression type and career test mutable/readonly assignment; isolate explicit empty catalog tests from future real releases; keep historical fixture pool and silhouettes scoped to legacy content; test actual independent package IDs with zero/one/two released entries, all lifecycle stages and retirement in a local registry; add persisted unavailable-cup closure and no-repeat coverage; add seven representative viewport checks for reachable navigation without page scrolling. Synthetic approvals and vehicles are test-only; no production content added.
+
+Local verification from a complete checkout on Node 22.x:
+
+    npm ci
+    npx playwright install chromium webkit
+    npm run test:catalog:smoke
+    npm run test:catalog:full
+
+The full runner uses local processes only, clears inherited fixture/remote test URL settings, runs smoke/lint/typecheck/unit/release validator/production build, then production E2E and independently built fixture E2E and visual regression. A nonzero or blocked check means NOT verified. Run the production zero-car E2E contract before adding the first real vehicle; its expectations must be updated when a released model actually exists. The runtime tests currently use injected legacy mechanical models to simulate available ownership, not actual Kairo behavior. No snapshot baselines are automatically updated. Do not merge/deploy this PR or start the individual vehicle release until outstanding executable checks pass. CI remains paused per the user.
+
+Added an atomic failed-cup-entry repository regression: no fee, revision or saved profile mutation when eligibility rejects the entry. Test authored; execution pending.

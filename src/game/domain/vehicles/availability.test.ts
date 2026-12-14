@@ -1,31 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { vehicleRegistry } from "./catalog";
-import { assertNewOwnership, fixtureCatalog, productionCatalog } from "./availability";
+import { assertNewOwnership, createCatalogAvailability, fixtureCatalog, productionCatalog } from "./availability";
 import { acquire } from "../store";
 import { emptyProgression, parseProgression } from "../progression";
 import { createGameRuntime } from "../../application/runtime";
 
+const empty = createCatalogAvailability([]);
+
 describe("VC02 production availability and legacy resolution", () => {
   it("excludes all prototype cars while preserving validated resolver definitions", () => {
-    expect(productionCatalog.listVehicles()).toEqual([]);
+    expect(empty.listVehicles()).toEqual([]);
     expect(fixtureCatalog.listVehicles()).toHaveLength(11);
     for (const car of fixtureCatalog.listVehicles()) {
       expect(productionCatalog.has(car.id)).toBe(false);
-      expect(() => productionCatalog.require(car.id)).toThrow("unavailable");
+      expect(() => empty.require(car.id)).toThrow("unavailable");
       expect(vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(car.id)).chassis.id).toBe(car.id);
-      expect(() => acquire(emptyProgression(), "owned", car.id, productionCatalog)).toThrow("unavailable");
+      expect(() => acquire(emptyProgression(), "owned", car.id, empty)).toThrow("unavailable");
     }
   });
   it("retains a legacy save and rejects only new ownership", () => {
     const saved = parseProgression(acquire(emptyProgression(), "old-car", "prototype-rwd", fixtureCatalog));
     expect(parseProgression(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
-    expect(() => assertNewOwnership(saved, saved, productionCatalog)).not.toThrow();
-    expect(() => assertNewOwnership(emptyProgression(), saved, productionCatalog)).toThrow("unavailable");
+    expect(() => assertNewOwnership(saved, saved, empty)).not.toThrow();
+    expect(() => assertNewOwnership(emptyProgression(), saved, empty)).toThrow("unavailable");
     const added = acquire(saved, "new-car", "prototype-fwd", fixtureCatalog);
-    expect(() => assertNewOwnership(saved, added, productionCatalog)).toThrow("unavailable");
+    expect(() => assertNewOwnership(saved, added, empty)).toThrow("unavailable");
   });
   it("never starts simulation, burnout or an opponent with zero released cars", () => {
-    const runtime = createGameRuntime(console.error, "retain", productionCatalog);
+    const runtime = createGameRuntime(console.error, "retain", empty);
     runtime.start();
     runtime.prepareBurnout();
     runtime.beginBurnout();

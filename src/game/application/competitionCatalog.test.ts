@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCatalogAvailability, productionCatalog, fixtureCatalog } from "../domain/vehicles/availability";
+import { createCatalogAvailability, fixtureCatalog } from "../domain/vehicles/availability";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { emptyProgression, parseProgression, type RaceRecord } from "../domain/progression";
 import { acquire } from "../domain/store";
@@ -13,10 +13,11 @@ import { enterCup, cupOpponentPool } from "./bracket";
 import { closeUnavailableCup } from "../domain/competitionArchive";
 import { projectVehicleOwnership } from "../domain/vehicles/legacyOwnership";
 import { goals, redeemBlueprint, completeGoals } from "../domain/goals";
-import { createPlayerProfile } from "../domain/player";
+import { createPlayerProfile, type PlayerProfile } from "../domain/player";
 import { settleFinish, verifyRaceWallet } from "../domain/economy/settlement";
 import { createGameRuntime } from "./runtime";
 
+const empty = createCatalogAvailability([]);
 const model = "prototype-rwd";
 const single = createCatalogAvailability([model]); // non-fixture rules over a test-only resolved chassis
 const two = createCatalogAvailability([model, "prototype-fwd"]);
@@ -32,12 +33,12 @@ const open = cups.find(c => c.id === "open")!;
 describe("VC07 released opponent selection", () => {
   it("keeps all seven levels empty with zero released models", () => {
     for (const level of difficulties) {
-      expect(difficultyConstraints(level.level, {}, productionCatalog).vehicleIds).toEqual([]);
+      expect(difficultyConstraints(level.level, {}, empty).vehicleIds).toEqual([]);
       expect(() => createDifficultyOpponent(request, level.level, "professional", "quarter", "pro",
-        undefined, undefined, productionCatalog)).toThrow("No eligible");
+        undefined, undefined, empty)).toThrow("No eligible");
     }
-    expect(eligibleOpponentVehicles({}, undefined, productionCatalog)).toEqual([]);
-    expect(() => generateOpponent(request, productionCatalog)).toThrow("No eligible");
+    expect(eligibleOpponentVehicles({}, undefined, empty)).toEqual([]);
+    expect(() => generateOpponent(request, empty)).toThrow("No eligible");
   });
 
   it("uses the single model at every level with deterministic real parts and tune", () => {
@@ -68,10 +69,10 @@ describe("VC07 released opponent selection", () => {
 
 describe("VC07 career, rewards and cups with limited content", () => {
   it("keeps career IDs and rewards but resolves all seven invitations from the single available model", () => {
-    expect(rivalVehicle(rivals[0], productionCatalog)).toBeNull();
-    expect(available(garage, rivals[0], productionCatalog)).toBe(false);
+    expect(rivalVehicle(rivals[0], empty)).toBeNull();
+    expect(available(garage, rivals[0], empty)).toBe(false);
     expect(available(emptyProgression(), rivals[0], single)).toBe(false);
-    let p = player;
+    let p: PlayerProfile = player;
     for (const r of rivals) {
       const invite = challenge(p.progression, r, single);
       expect(invite.fixedVehicle).toBe(model);
@@ -84,12 +85,12 @@ describe("VC07 career, rewards and cups with limited content", () => {
       verifyRaceWallet(p, next, single);
       p = { ...next, progression: next.progression! };
     }
-    expect(p.progression.unlocks).not.toContain("blueprint-arc");
+    expect(p.progression!.unlocks).not.toContain("blueprint-arc");
   });
 
   it("counts released collection entries and retains unavailable blueprint entitlement", () => {
     const old = { ...garage, unlocks: ["blueprint-arc"] };
-    expect(goals(old, now, productionCatalog)).toMatchObject({ collection: 0, target: 0, blueprint: true, blueprintAvailable: false });
+    expect(goals(old, now, empty)).toMatchObject({ collection: 0, target: 0, blueprint: true, blueprintAvailable: false });
     expect(goals(old, now, single)).toMatchObject({ collection: 1, target: 1 });
     expect(() => redeemBlueprint(old, single)).toThrow("retained");
     const result = completeGoals({ ...garage, raceHistory: [{ ...pass, won: true }] }, { ...pass, won: true }, 3, single);
@@ -103,9 +104,9 @@ describe("VC07 career, rewards and cups with limited content", () => {
     expect(entered.bracket?.field.every(o => o.vehicle === model)).toBe(true);
     expect(new Set(entered.bracket?.field.map(o => o.seed)).size).toBe(7);
     expect(projectVehicleOwnership(entered, single).blockedEvent).toBe(false);
-    expect(cupOpponentPool(open, productionCatalog)).toEqual([]);
+    expect(cupOpponentPool(open, empty)).toEqual([]);
     expect(cupOpponentPool(cups.find(c => c.id === "FWD")!, single)).toEqual([]);
-    expect(() => enterCup(garage, open, "empty-cup", 42, productionCatalog)).toThrow("unavailable");
+    expect(() => enterCup(garage, open, "empty-cup", 42, empty)).toThrow("unavailable");
     expect(() => enterCup(garage, cups.find(c => c.id === "FWD")!, "wrong-class", 42, single)).toThrow("Ineligible");
     expect(advanceCup(entered, true).bracket?.round).toBe(1);
   });

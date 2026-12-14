@@ -5,7 +5,8 @@ import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { createCatalogAvailability, productionCatalog } from "../../domain/vehicles/availability";
 import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { planTransaction, type TransactionRequest } from "../../domain/economy/ledger";
-import { buildLock } from "../../domain/cup";
+import { buildLock, cupById } from "../../domain/cup";
+import { enterCup } from "../bracket";
 import { createLocalStorageSaveProvider, PROFILE_STORAGE_KEY, type ProfileLock } from "../../infrastructure/save/localStorageSaveProvider";
 import { defaultBindings } from "../input/bindings";
 import { defaultSettings } from "../settings";
@@ -180,4 +181,43 @@ describe("VC06 archive and recovery write boundaries", () => {
     expect(runtime.getSetupOrNull()).toBeNull();
     expect((await repo.get(id))?.current).toEqual(doc);
   });
+});
+
+
+it("VC08 explicitly closes a blocked historical cup exactly once through the persisted profile session", async () => {
+  const f = memory(), repo = f.repo();
+  const field = Array.from({ length: 7 }, (_, i) => ({ vehicle: model, seed: i + 1, difficulty: 1 as const }));
+  const p = parseProgression({ ...progression, bracket: { version: 1, id: "pending-cup", cup: "open",
+    owner: archivedCar.id, lock: buildLock(archivedCar), round: 1, field,
+    opponents: [field[0], field[2], field[3]] } });
+  const saved = change(p);
+  const runtime = createGameRuntime(console.error, "retain", productionCatalog);
+  const session = createProfileSession(runtime, repo, () => time, { guest: true, availability: productionCatalog });
+  await session.initialize();
+  await session.restore(saved);
+  expect(runtime.getSnapshot().player?.progression?.bracket?.id).toBe("pending-cup");
+  await session.archiveUnavailableCup("pending-cup");
+  const record = (await repo.get(id))!;
+  expect(record.backup).toEqual(saved);
+  expect(record.current.progress.player?.credits).toBe(saved.progress.player?.credits);
+  expect(record.current.progress.player?.ledger).toEqual(saved.progress.player?.ledger);
+  expect(record.current.progress.player?.progression?.vehicles).toEqual(p.vehicles);
+  expect(record.current.progress.player?.progression?.bracket).toBeUndefined();
+  expect(record.current.progress.player?.progression?.cupHistory?.[0]).toEqual({ id: "pending-cup", cup: "open", wins: 1 });
+  const raw = f.data.get(PROFILE_STORAGE_KEY);
+  await expect(session.archiveUnavailableCup("pending-cup")).rejects.toThrow("no longer matches");
+  expect(f.data.get(PROFILE_STORAGE_KEY)).toBe(raw);
+});
+
+
+it("VC08 never debits a failed cup entry when no released vehicle qualifies", async () => {
+  const f = memory(), repo = f.repo();
+  await repo.importProfile(0, doc);
+  const before = await repo.read(), raw = f.data.get(PROFILE_STORAGE_KEY);
+  const cup = cupById("open");
+  await expect(repo.transact(before.revision, id,
+    { id: "blocked-entry", reference: cup.id, kind: "service", amount: cup.fee },
+    time, p => enterCup(p, cup, "blocked-entry", 42, productionCatalog))).rejects.toThrow("unavailable");
+  expect(await repo.read()).toEqual(before);
+  expect(f.data.get(PROFILE_STORAGE_KEY)).toBe(raw);
 });
