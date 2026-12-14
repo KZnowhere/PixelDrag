@@ -36,3 +36,7 @@ M01 findings are based on the source, supplied material and baseline tests. The 
 ### M02 · Connect the garage to race and workshop shortcuts
 
 The garage Hub opens the dealer, parts, inventory, dyno, free test, Rookie race and profile destinations. All 11 navigation tests passed. The visual sweep is tracked in M16.
+
+### M03 · Inspect the selected build and retain styling in part previews
+
+Specs has installed and factory views. Switching to owned cars retains the current purchase. Eight workshop and selection cases passed.

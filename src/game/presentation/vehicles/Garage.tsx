@@ -27,6 +27,7 @@ export function Garage() {
     owned = active(p, vehicle.id);
   const config = owned?.configuration ?? catalog.stockConfiguration(vehicle.id);
   const [pit,openPit]=useState(false);
+  const [page, flip] = useState<"Specs"|"Installed"|"Factory">("Specs");
   const [inspect, show] = useState(false);
   const [tab, set] = useState<(typeof tabs)[number]>("Cars");
   const [onlyOwned, filter] = useState(false),
@@ -115,6 +116,13 @@ export function Garage() {
       </PixelDialog>}
       {inspect && (
         <PixelDialog title={vehicle.name} close={() => show(false)}>
+          <Tabs label="Inspect build" items={["Specs","Installed","Factory"] as const} active={page} select={flip}/>
+        {page==="Installed"? <div className="stack">
+          <p>{engine.name} · {drive.layout}</p>
+          <p>{transmission.name}</p>
+          <p>{owned?.installed?.length ? owned.installed.join(" · ") : "Factory equipment"}</p>
+          <Link href="/shop?tab=inventory" className="button">Inventory</Link>
+        </div> : page==="Factory" ? <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config}/> :
           <dl className="vehicle-data">
             <dt>Length</dt>
             <dd>{vehicle.lengthM} m</dd>
@@ -132,7 +140,7 @@ export function Garage() {
             </dd>
             <dt>Fittings</dt>
             <dd>{config.conversionParts?.join(", ") || "Stock"}</dd>
-          </dl>
+          </dl>}
         </PixelDialog>
       )}
       <section className="panel fitting" aria-label="Workshop">
@@ -175,7 +183,7 @@ export function Garage() {
                 aria-pressed={onlyOwned}
                 onClick={() => {
                   if (!onlyOwned && p?.vehicles.length)
-                    runtime.updateGarage({ ...p, activeVehicleId: p.vehicles[0].id });
+                    runtime.updateGarage({ ...p, activeVehicleId: owned?.id ?? p.vehicles[0].id });
                   filter(!onlyOwned);
                 }}
               >
@@ -251,7 +259,7 @@ export function Garage() {
           <button
             className="primary"
             onClick={() => void apply()}
-            disabled={busy || locked || !!warning || (tab === "Build" ? !cost : !Object.keys(draft).length)}
+            disabled={busy || (tab==="Style" && locked) || !!warning || (tab === "Build" ? !cost : !Object.keys(draft).length)}
           >
             Apply {tab === "Build" && <Money credits={cost} />}
           </button>

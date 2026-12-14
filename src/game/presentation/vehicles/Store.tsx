@@ -106,6 +106,7 @@ export function Store() {
     item && fit && (!inv || current !== item)
       ? appearance({
           id: "display",
+          style: owned?.style,
           configuration: catalog.stockConfiguration(v.id),
           installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
         })
