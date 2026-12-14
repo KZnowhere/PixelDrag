@@ -3,6 +3,21 @@ import { createGameRuntime } from "./runtime";
 import { canReady } from "../domain/burnout/staging";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 
+it("amateur shifts a manual with automatic clutch while expert must press it",()=>{
+ const trial=(autoClutch:boolean)=>{
+  const r=createGameRuntime();
+  r.setAssists({automatic:false,stage:false,autoClutch});r.start();r.input.keyDown("KeyE");r.advance(1000/60);
+  return r.getSnapshot().powertrain.gearbox;
+ };
+ expect(trial(true).gear).toBe(1);
+ expect(trial(false).missed).toBe(true);
+});
+it("shares the auxiliary control between a captured touch and keyboard without releasing gas",()=>{
+ const input=createGameRuntime().input;
+ input.press("pedal","throttle");input.auxiliary("finger");input.keyDown("ShiftLeft");input.release("finger");
+ expect(input.getSnapshot().auxiliary).toBe(true);input.keyUp("ShiftLeft");expect(input.getSnapshot().auxiliary).toBeFalsy();
+ expect(input.consumeFrame().throttle).toBe(1);input.auxiliary("finger");input.clear();expect(input.getSnapshot().auxiliary).toBeFalsy();
+});
 for (const v of vehicleRegistry.listVehicles())
   it("stages through the real pedals and runs " + v.name, () => {
     const r = createGameRuntime();

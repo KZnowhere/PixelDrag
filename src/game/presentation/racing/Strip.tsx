@@ -74,7 +74,7 @@ function Race({quick}:{quick:boolean}) {
     }
   }, [level, kind, s.trackId, s.raceDistanceId, r, setup, s.status, s.tick]);
   const prepare = () => {
-    r.setAssists({ stage: assist, automatic: auto });
+    r.setAssists({ stage: assist, automatic: auto,autoClutch:s.settings.autoClutch||auto });
     r.prepareBurnout();
   };
   const reset = () => {
@@ -245,9 +245,12 @@ function Race({quick}:{quick:boolean}) {
                     Stage assist
                   </button>
                 </div>
-                <Link className="button" href="/play?view=bench">
-                  Test bench
-                </Link>
+                <select aria-label="Driving mode" value={auto?"Beginner":s.settings.autoClutch?"Amateur":"Expert"} onChange={e=>{
+                  const mode=e.target.value;
+                  r.updateSettings({automatic:mode==="Beginner",autoClutch:mode!=="Expert",stageAssist:mode!=="Expert"});
+                }}>
+                  <option value="Beginner">Beginner · Automatic</option><option value="Amateur">Amateur · Auto clutch</option><option value="Expert">Expert · Full manual</option>
+                </select>
               </>
             )}
             {error ? (

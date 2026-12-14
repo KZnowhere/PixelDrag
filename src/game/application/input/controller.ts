@@ -4,6 +4,7 @@ export type ShiftCommand = "shiftUp" | "shiftDown";
 export type HeldActions = Readonly<Record<InputAction, boolean>>;
 export interface InputSnapshot {
   readonly held: HeldActions;
+  readonly auxiliary?:boolean;
   readonly bindings: KeyBindings;
 }
 export interface InputFrame {
@@ -25,6 +26,7 @@ const emptyHeld = (): HeldActions =>
 
 /** Pure input aggregator. Each physical source owns its own press. */
 export function createInputController() {
+  const auxiliary=new Set<string>();
   const levels = new Map<string, number>();
   const sources = new Map<string, InputAction>();
   const listeners = new Set<() => void>();
@@ -36,9 +38,9 @@ export function createInputController() {
     const held = Object.freeze(
       Object.fromEntries(actions.map((action) => [action, active.has(action)])) as Record<InputAction, boolean>,
     );
-    if (bindings === snapshot.bindings && actions.every((action) => held[action] === snapshot.held[action]))
+    if (!!snapshot.auxiliary===(auxiliary.size>0) && bindings === snapshot.bindings && actions.every((action) => held[action] === snapshot.held[action]))
       return;
-    snapshot = Object.freeze({ held, bindings });
+    snapshot = Object.freeze({ held, bindings,...(auxiliary.size?{auxiliary:true}:{}) });
     for (const listener of [...listeners]) listener();
   };
   const press = (source: string, action: InputAction) => {
@@ -52,9 +54,10 @@ export function createInputController() {
   };
   const release = (source: string) => {
     levels.delete(source);
-    if (sources.delete(source)) publish();
+    if (sources.delete(source)||auxiliary.delete(source)) publish();
   };
   const clear = () => {
+    auxiliary.clear();
     sources.clear();
     levels.clear();
     pending = [];
@@ -69,6 +72,7 @@ export function createInputController() {
       };
     },
     press,
+    auxiliary:(source:string)=>{auxiliary.add(source);publish()},
     release,
     clear,
     analog: (source: string, action: "throttle" | "clutch" | "brake", value: number) => {
@@ -80,6 +84,7 @@ export function createInputController() {
       press(source, action);
     },
     keyDown: (code: string, repeat = false): boolean => {
+      if(code==="ShiftLeft"){auxiliary.add("key:"+code);publish();return true}
       const action = actions.find((action) => snapshot.bindings[action] === code);
       if (!action) return false;
       if (!repeat) press("key:" + code, action);
@@ -88,6 +93,7 @@ export function createInputController() {
     keyUp: (code: string) => release("key:" + code),
     setBindings: (bindings: KeyBindings) => {
       validateBindings(bindings);
+      auxiliary.clear();
       sources.clear();
       levels.clear();
       pending = [];

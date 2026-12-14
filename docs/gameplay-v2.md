@@ -56,3 +56,7 @@ Compare shows new fittings, costs, weight distribution and efficiency from the i
 ### M07 · Tune individual gears and inspect crank and wheel output
 
 Four independent slots store validated presets. Per-gear boost, shift point, ride height, traction and ratio edits reach the physical step. The interactive steady-state dyno samples the curve and calculates wheel and loss estimates from the fitted transmission and drive. Record pull retains a comparison until leaving the screen. TypeScript and 23 focused tests passed.
+
+### M08 · Separate driving assistance from opponent level
+
+Beginner keeps automatic shifts. Amateur applies clutch through each manual change. Expert starts with the assists off. Independent auxiliary sources use left Shift, left stick click or a captured touch. All 38 assist, binding, settings and pad tests passed.
