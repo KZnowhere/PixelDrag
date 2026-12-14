@@ -7,6 +7,7 @@ export function padAdapter(input: InputController) {
   let held = new Set<number>();
   let blocked = false;
   const release = () => {
+    input.release(prefix+"aux");
     for (const key of ["throttle", "brake", "clutch", "shiftUp", "shiftDown"]) input.release(prefix + key);
   };
   return {
@@ -31,6 +32,7 @@ export function padAdapter(input: InputController) {
         right: tap(15),
       };
       if (drive && !blocked) {
+        if (down.has(10)) input.auxiliary(prefix+"aux"); else input.release(prefix+"aux");
         input.analog(prefix + "throttle", "throttle", axis(swapped ? 6 : 7));
         input.analog(prefix + "brake", "brake", axis(swapped ? 7 : 6));
         input.analog(prefix + "clutch", "clutch", axis(2));

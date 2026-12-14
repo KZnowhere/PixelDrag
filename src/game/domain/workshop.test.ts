@@ -1,7 +1,8 @@
+import { active as selectedCar } from "./workshop";
 import { it, expect } from "vitest";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { emptyProgression, parseProgression } from "./progression";
-import { dyno, fitted, quote } from "./workshop";
+import { dyno, fitted, quote, conversionPreview } from "./workshop";
 const configuration = catalog.stockConfiguration("prototype-rwd");
 it("uses the existing fitment quote and installs AWD on both save and simulation", () => {
   const q = quote(configuration, { layout: "AWD" });
@@ -20,10 +21,27 @@ it("uses the existing fitment quote and installs AWD on both save and simulation
     parseProgression({ ...garage, vehicles: [{ id: "one", configuration, style: { paint: 100 } }] }),
   ).toThrow();
 });
+it("quotes only new conversion hardware and rejects conflicting parts",()=>{
+ const car={configuration,id:"one"};
+ expect(conversionPreview(car,{layout:"RWD"}).cost).toBe(0);
+ const swap=conversionPreview(car,{layout:"AWD"});
+ expect(swap.required).toContain("transferCase");
+ expect(swap.after.frontMassFraction).not.toBe(swap.before.frontMassFraction);
+ expect(()=>conversionPreview({...car,installed:["lock"]},{layout:"AWD"})).toThrow("Remove");
+});
 it("samples power at real torque points", () => {
   const result = dyno(catalog.getEngine(configuration.engineId));
   expect(result.hp).toBeGreaterThan(100);
   expect(result.curve[2].hp).toBeCloseTo((result.curve[2].torque * result.curve[2].rpm) / 7120.91, 1);
+});
+it("keeps two independently styled builds separate from loaners",async()=>{
+ const { emptyProgression }=await import("./progression");
+ const a={id:"one",configuration:catalog.stockConfiguration("arc-sport"),style:{paint:2}};
+ const b={id:"two",configuration:catalog.stockConfiguration("iron-eight"),style:{paint:3}};
+ const p={...emptyProgression(),vehicles:[a,b],activeVehicleId:b.id};
+ expect(selectedCar(p)).toEqual(b);
+ expect(selectedCar(p,"arc-sport")).toEqual(a);
+ expect(selectedCar(p,"prototype-fwd")).toBeUndefined();
 });
 it("calibrates actual pressure, torque ceiling and gearing and refuses invalid ECU maps", async () => {
   const { parseTune, calibrate } = await import("./tuning");

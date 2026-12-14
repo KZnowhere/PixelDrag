@@ -26,9 +26,64 @@ export const parts = [
   { id: "snow", slot: "Wheels", name: "Ice forged", price: 360, stat: "5 spoke" },
   { id: "rose", slot: "Wheels", name: "Rose dish", price: 320, stat: "4 spoke" },
   { id: "titanium", slot: "Exhaust", name: "Burnt tip", price: 250, stat: "Titanium" },
+  { id: "bore", slot: "Block", name: "Big bore block", price: 1650, stat: "+6% swept volume" },
+  { id: "alloy", slot: "Pistons", name: "Alloy pistons", price: 480, stat: "−8% inertia" },
+  { id: "rods", slot: "Rods", name: "Titanium rods", price: 640, stat: "−5% inertia" },
+  { id: "crank", slot: "Crank", name: "Light crank", price: 720, stat: "−12% inertia" },
+  { id: "cam", slot: "Cam", name: "Long duration cam", price: 590, stat: "High RPM flow" },
+  { id: "port", slot: "Head", name: "Ported head", price: 840, stat: "+4% flow" },
+  { id: "valve", slot: "Valves", name: "Roller followers", price: 340, stat: "−15% friction" },
+  { id: "turbo", slot: "Induction", name: "Quick spool turbo", price: 1450, stat: "Earlier boost" },
+  { id: "blower", slot: "Induction", name: "Belt blower", price: 1570, stat: "45 kPa" },
+  { id: "cooler", slot: "Charge", name: "Intercooler", price: 600, stat: "Denser charge" },
+  { id: "jets", slot: "Fuel", name: "Fast injectors", price: 390, stat: "−20% lag" },
+  { id: "pump", slot: "Pump", name: "High flow pump", price: 490, stat: "High RPM fuel" },
+  { id: "ecu", slot: "ECU", name: "Sport ECU", price: 670, stat: "−18% lag" },
+  { id: "header", slot: "Exhaust", name: "Equal length header", price: 530, stat: "Midrange flow" },
+  { id: "rad", slot: "Cooling", name: "Race radiator", price: 600, stat: "Faster cooling" },
+  { id: "clutch", slot: "Clutch", name: "Twin plate", price: 800, stat: "−18% shift time" },
+  { id: "stall", slot: "Converter", name: "High stall converter", price: 850, stat: "+0.25 stall" },
+  { id: "lsd", slot: "Differential", name: "Torque bias kit", price: 710, stat: "Limited slip" },
+  { id: "shaft", slot: "Shaft", name: "Carbon driveshaft", price: 590, stat: "−18% inertia" },
+  { id: "axles", slot: "Axles", name: "Race half shafts", price: 650, stat: "+20% capacity" },
+  { id: "case", slot: "Transfer", name: "Low loss transfer", price: 820, stat: "+3% efficiency" },
+  { id: "discs", slot: "Brakes", name: "Track brakes", price: 710, stat: "8200 Nm" },
+  { id: "strip", slot: "Mass", name: "Interior strip", price: 500, stat: "−45 kg" },
+  { id: "n2o", slot: "Nitrous", name: "Wet nitrous kit", price: 1250, stat: "4 s charge" },
+  { id: "lock", slot: "Launch", name: "Line lock", price: 300, stat: "Front hold" },
+  { id: "trans", slot: "Launch", name: "Transbrake", price: 760, stat: "Stage hold" },
 ] as const;
 export type Part = (typeof parts)[number];
-export const compatible = (v: ChassisDefinition, item: Part) => !(item.id === "slick" && v.bodyStyle === "pickup");
+export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle) {
+  const { engine, transmission, drive } = catalog.resolveConfiguration(
+    car?.configuration ?? catalog.stockConfiguration(v.id),
+  );
+  const auto = transmission.kind === "automatic" || transmission.kind === "drag-automatic";
+  switch (item.id) {
+    case "slick":
+      return v.bodyStyle !== "pickup";
+    case "lock":
+      return drive.layout === "RWD";
+    case "trans":
+    case "stall":
+      return auto;
+    case "clutch":
+      return !auto;
+    case "case":
+      return drive.layout === "AWD";
+    case "shaft":
+      return drive.layout !== "FWD";
+    case "turbo":
+    case "cooler":
+      return engine.maxBoostPa > 0;
+    case "blower":
+      return !engine.maxBoostPa && engine.fuel === "petrol";
+    case "n2o":
+      return engine.fuel === "petrol";
+    default:
+      return true;
+  }
+}
 export const installed = (car: OwnedVehicle | undefined, slot: Part["slot"]) =>
   parts.find((item) => item.slot === slot && car?.installed?.includes(item.id));
 export const appearance = (car?: OwnedVehicle) => {
@@ -57,7 +112,9 @@ export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
   if (quantity(p, item) + delta < reserved(p, item)) throw new Error("No spare parts");
   const prior = p.parts.find((t) => t.partId === item.id);
   const updated = prior
-    ? p.parts.map((t) => (t === prior ? { ...t, quantity: t.quantity + delta } : t)).filter((t) => t.quantity > 0)
+    ? p.parts
+        .map((t) => (t === prior ? { ...t, quantity: t.quantity + delta } : t))
+        .filter((t) => t.quantity > 0)
     : [...p.parts, { id: "shop-" + item.id, partId: item.id, quantity: 1 }];
   return { ...p, parts: updated };
 }
@@ -66,7 +123,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
   const ids = (car.installed ?? []).filter((id) => id !== existing?.id);
   if (existing !== item) {
     if (
-      !compatible(catalog.getVehicle(car.configuration.vehicleId), item) ||
+      !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car) ||
       quantity(p, item) <= reserved(p, item)
     )
       throw new Error("No compatible spare");
@@ -75,7 +132,18 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
   return {
     ...p,
     activeVehicleId: car.id,
-    vehicles: p.vehicles.map((v) => (v.id === car.id ? { ...v, installed: ids } : v)),
+    vehicles: p.vehicles.map((v) =>
+      v.id === car.id
+        ? {
+            ...v,
+            installed: ids,
+            tune:
+              item.id === "n2o" && existing === item && v.tune
+                ? Object.fromEntries(Object.entries(v.tune).filter(([k]) => k !== "spray"))
+                : v.tune,
+          }
+        : v,
+    ),
   };
 }
 export function validateInstalled(garage: PlayerProgression) {
@@ -83,7 +151,11 @@ export function validateInstalled(garage: PlayerProgression) {
     const slots = new Set<string>();
     for (const id of car.installed ?? []) {
       const item = parts.find((t) => t.id === id);
-      if (!item || slots.has(item.slot) || !compatible(catalog.getVehicle(car.configuration.vehicleId), item))
+      if (
+        !item ||
+        slots.has(item.slot) ||
+        !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car)
+      )
         throw new Error("Invalid installation");
       slots.add(item.slot);
     }

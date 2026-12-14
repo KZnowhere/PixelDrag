@@ -20,7 +20,7 @@ function profile(level:DifficultyLevel,name:string,delay:[number,number],rpm:num
     shiftBiasFraction:bias,shiftErrorFraction:error,throttle,slipThreshold:slip,slipThrottle,mistakeProbability:mistake,tuningQuality:quality,
     conversionBudget:budget,rewardMultiplier:reward,vehicleIds:Object.freeze([...ids])});
 }
-// Provisional game calibration. Rewards are metadata only, relative to Rookie's 250.
+// Provisional game calibration. Settlement applies a square-root curve to these weights.
 export const difficulties=Object.freeze([
   profile(1,"Rookie",[24,48],.45,15,-.16,.065,.78,.95,.75,.04,.20,0,1,entry),
   profile(2,"Easy",[18,36],.49,12,-.13,.05,.83,.88,.78,.03,.33,1000,2,entry),

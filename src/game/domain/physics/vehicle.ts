@@ -8,6 +8,9 @@ import { axleBrakes, levelPitch, roadSuspension, stepSuspension, type Pitch, typ
 import { coldAxle, contactPatch, gripCoefficient, radiusM, type AxleState, type Tire } from "./tire";
 
 export interface PhysicsSetup {
+  readonly shiftTarget?:number;
+  readonly boostByGear?:readonly number[];
+  readonly traction?:number;
   readonly powertrain: Powertrain;
   readonly frontTire: Tire;
   readonly rearTire: Tire;
@@ -40,6 +43,16 @@ export interface DriverInput extends Pedals {
 function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: PowertrainState,
     input: DriverInput, road: Road, dt: number) {
   const car = setup.powertrain;
+  const gate=setup.boostByGear?.[previous.gearbox.gear-1]??1;
+  const ecu=input.engineControls?.ecu;
+  if(setup.shiftTarget || (ecu && gate<1)){
+    input={...input,engineControls:{...input.engineControls,shiftTarget:setup.shiftTarget,
+      ecu:ecu&&gate<1?{...ecu,boostTargetPa:ecu.boostTargetPa*gate}:ecu}};
+  }
+  if(setup.traction&&vehicle.speedMps>1){
+    const slip=Math.max(car.drive.frontFraction>0?vehicle.front.slip:0,car.drive.frontFraction<1?vehicle.rear.slip:0);
+    if(slip>.15)input={...input,throttle:input.throttle*(1-setup.traction*Math.min(.85,slip-.15))};
+  }
   const loads = axleLoads(car.massKg, car.frontMassFraction, car.chassis.wheelbaseM, car.chassis.centerOfGravityHeightM, vehicle.accelerationMps2);
   const powertrain = stepPowertrain(car, previous, input, vehicle.front.omega, vehicle.rear.omega,
     dt, input.automatic, { ambientC: road.ambientC, ...input.engineControls });

@@ -1,11 +1,17 @@
 /** Stable destinations. No router or rendering dependencies. */
 export const destinations = [
   { id: "home", href: "/", label: "Main Menu", description: "Return to the main menu." },
-  { id: "play", href: "/play", label: "Play", description: "Open the functional track preview." },
-  { id: "garage", href: "/garage", label: "Garage", description: "View the prototype vehicle." },
-  { id: "shop", href: "/shop", label: "Shop", description: "Open the future parts and vehicle shop." },
+  { id: "play", href: "/play", label: "Play", description: "Set up a drag race." },
+  { id: "garage", href: "/garage", label: "Garage", description: "Inspect cars, manage your build and enter events." },
+  { id: "shop", href: "/shop", label: "Shop", description: "Browse vehicles, parts and inventory." },
   { id: "profile", href: "/profile", label: "Profile", description: "Create or view your local player profile." },
-  { id: "settings", href: "/settings", label: "Settings", description: "Open the future settings screen." },
+  { id: "settings", href: "/settings", label: "Settings", description: "Adjust display, audio, controls and saves." },
+] as const;
+export const garageLinks = [
+  ["Dealership","/shop?tab=cars"], ["Parts shop","/shop?tab=parts"],
+  ["Inventory","/shop?tab=inventory"], ["Dyno","/garage?tab=tune"],
+  ["Test run","/play?mode=practice"], ["Quick race","/play?mode=quick"],
+  ["Career","/garage?tab=events&section=rivals"], ["Events","/garage?tab=events"]
 ] as const;
 export type Destination = typeof destinations[number];
 export type ScreenId = Destination["id"];

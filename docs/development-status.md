@@ -1,6 +1,6 @@
 # Development status — 2026-12-14
 
-The [local A01–A16 visual branch](visual-overhaul.md) extends the merged phases below. Its verification results are tracked separately.
+PR #9 merged the [A01–A16 visual overhaul](visual-overhaul.md). [Gameplay V2](gameplay-v2.md) tracks M01–M16 on top of that work, including the existing eleven cars, the class system, event rules, wallet settlement and local regression evidence.
 
 The [master roadmap](development-roadmap.md) uses P01–P16. Earlier PR titles retain their original numbering. The table separates merged work from changes under local review.
 

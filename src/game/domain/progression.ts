@@ -1,3 +1,6 @@
+import { resolveDifficulty, type DifficultyLevel } from "./ai/difficulty";
+import { rivalById } from "./career";
+import { parseBracket, cupById, type Bracket, type CupResult } from "./cup";
 import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
 import { parseStyle, type Style } from "./workshop";
@@ -30,6 +33,16 @@ export interface TuningPreset {
   readonly values: Readonly<Record<string, number>>;
 }
 export interface RaceRecord {
+  readonly rival?: string;
+  readonly won?: boolean;
+  readonly difficulty?: DifficultyLevel;
+  readonly cupId?: string;
+  readonly round?: number;
+  readonly xp?: number;
+  readonly reward?: number;
+  readonly prize?: number;
+  readonly bonus?: number;
+  readonly unpaid?: true;
   readonly id: string;
   readonly vehicleId: string;
   readonly trackId: TrackId;
@@ -45,6 +58,8 @@ export interface PlayerProgression {
   readonly createdAt: string | null;
   readonly lastPlayedAt: string | null;
   readonly reputation: number;
+  readonly bracket?: Bracket;
+  readonly cupHistory?: readonly CupResult[];
   readonly vehicles: readonly OwnedVehicle[];
   readonly parts: readonly OwnedPart[];
   readonly activeVehicleId: string | null;
@@ -126,8 +141,16 @@ export function parseProgression(value: unknown): PlayerProgression {
       return Object.freeze({
         id: id(v.id),
         configuration: configuration(v.configuration),
-        ...(v.tune === undefined ? {} : { tune: parseTune(configuration(v.configuration), v.tune) }),
-        ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 12) }),
+        ...(v.tune === undefined
+          ? {}
+          : {
+              tune: parseTune(
+                configuration(v.configuration),
+                v.tune,
+                Array.isArray(v.installed) && v.installed.includes("n2o"),
+              ),
+            }),
+        ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 48) }),
         ...(v.style === undefined ? {} : { style: parseStyle(v.style) }),
       });
     },
@@ -163,7 +186,12 @@ export function parseProgression(value: unknown): PlayerProgression {
     (x) => {
       const v = obj(x),
         values = obj(v.values);
-      if (typeof v.name !== "string" || !v.name.trim() || v.name.length > 80 || Object.keys(values).length > 64)
+      if (
+        typeof v.name !== "string" ||
+        !v.name.trim() ||
+        v.name.length > 80 ||
+        Object.keys(values).length > 64
+      )
         throw new Error("Invalid tuning preset");
       const entries = Object.entries(values).map(([k, n]) => {
         id(k);
@@ -188,12 +216,28 @@ export function parseProgression(value: unknown): PlayerProgression {
       resolveTrack(trackId);
       resolveRaceDistance(distanceId);
       const completedAt = date(v.completedAt);
+      if (v.won !== undefined && typeof v.won !== "boolean") throw Error("Invalid race outcome");
       if (!completedAt) throw new Error("Missing race date");
       return Object.freeze({
         id: id(v.id),
         vehicleId: id(v.vehicleId),
         trackId,
         distanceId,
+        ...(v.difficulty === undefined
+          ? {}
+          : { difficulty: resolveDifficulty(integer(v.difficulty) as DifficultyLevel).level }),
+        ...(v.cupId === undefined ? {} : { cupId: id(v.cupId), round: integer(v.round) }),
+        ...(v.xp === undefined
+          ? {}
+          : {
+              xp: integer(v.xp),
+              reward: integer(v.reward),
+              prize: integer(v.prize),
+              bonus: integer(v.bonus),
+            }),
+        ...(v.unpaid === true ? { unpaid: true as const } : {}),
+        ...(v.won === undefined ? {} : { won: v.won }),
+        ...(v.rival === undefined ? {} : { rival: rivalById(id(v.rival)).id }),
         rtMs: number(v.rtMs),
         etMs: number(v.etMs, Number.MIN_VALUE),
         trapMps: number(v.trapMps),
@@ -212,6 +256,21 @@ export function parseProgression(value: unknown): PlayerProgression {
     createdAt,
     lastPlayedAt,
     reputation: integer(p.reputation),
+    ...(p.cupHistory === undefined
+      ? {}
+      : {
+          cupHistory: list(
+            p.cupHistory,
+            (x) => {
+              const entry = obj(x),
+                wins = integer(entry.wins);
+              if (wins > 3) throw Error("Invalid wins");
+              return { id: id(entry.id), cup: cupById(id(entry.cup)).id, wins };
+            },
+            (x) => x.id,
+            50,
+          ),
+        }),
     vehicles,
     parts,
     activeVehicleId: p.activeVehicleId === null ? null : owns(p.activeVehicleId),
@@ -222,5 +281,10 @@ export function parseProgression(value: unknown): PlayerProgression {
     unlocks: list(p.unlocks, id, (s) => s),
   });
   validateInstalled(parsed);
+  if (p.bracket !== undefined) {
+    const bracket = parseBracket(p.bracket, parsed);
+    if (parsed.cupHistory?.some((h) => h.id === bracket.id)) throw Error("Cup already ended");
+    return Object.freeze({ ...parsed, bracket });
+  }
   return parsed;
 }

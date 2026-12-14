@@ -45,6 +45,11 @@ async function inspect(page: Page) {
       if (b.left < -1 || b.right > w + 1 || b.top < -1 || b.bottom > h + 1) errors.push("outside " + name);
       const top = document.elementFromPoint(b.x + b.width * 0.5, b.y + b.height * 0.5);
       if (!el.contains(top) && getComputedStyle(el).pointerEvents !== "none") errors.push("covered " + name);
+      if (el.matches(".slip .tabs button")) {
+        const label = document.createRange();
+        label.selectNodeContents(el);
+        if (label.getClientRects().length > 1) errors.push("wrapped " + name);
+      }
       if (
         el.matches("button") &&
         (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2)
@@ -82,6 +87,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   }, fixtureId);
   await createProfile(page, "Rin");
   await openGame(page, "/shop?tab=cars");
+  await expect(page.locator(".nameplate small")).toHaveText("coupe · A 673");
   await shot("dealer");
   await page.getByRole("button", { name: /^Buy/ }).click();
   await page.getByRole("button", { name: /^Confirm/ }).click();
@@ -110,6 +116,9 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await page.getByRole("slider").fill("20");
   await click(page, "Torque");
   await shot("dyno");
+  await click(page, "Dyno");
+  await shot("sweep");
+  await click(page, "Record pull");
   await click(page, "Apply");
   await waitSaved(page);
   await openGame(page, "/settings");
@@ -122,6 +131,13 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await openGame(page, "/garage");
   await click(page, "Build");
   await shot("build");
+  await openGame(page, "/garage?tab=events");
+  await expect(page.getByRole("button", { name: "Ineligible build" })).toBeDisabled();
+  for (let i = 0; i < 3; i++) await click(page, "Next cup");
+  await expect(page.getByRole("button", { name: "Enter cup" })).toBeEnabled();
+  await shot("events");
+  await click(page, "Rivals");
+  await shot("rivals");
   await openGame(page, "/play");
   await page.waitForSelector(".game-host canvas");
   await shot("selection");
@@ -160,7 +176,12 @@ test("22 viewport sizes • primary scenes and settings", async ({ page }) => {
   await openGame(page, "/garage");
   await click(page, "Specs");
   await check("specs");
+  await click(page, "Class");
+  await check("class");
   await click(page, "Close");
+  await openGame(page, "/garage?tab=events");
+  await click(page, "Goals");
+  await check("goals");
   await openGame(page, "/settings");
   for (const tab of ["Display", "Audio", "Keyboard", "Drive", "Touch", "Gamepad", "Access", "Saves"]) {
     await page.getByLabel("Settings category").selectOption(tab);
@@ -218,7 +239,13 @@ for (const [title, width, height, dpr] of [
       await page.clock.runFor(2100);
       await expect(page.locator(".signal")).toContainText("GO");
       await page.keyboard.down("w");
-      await page.clock.runFor(2500);
+      // Input can be delivered on either side of an animation frame. Capture
+      // the same timed pass at the first simulation tick past 1.930 s ET.
+      const elapsed = page.locator(".ribbon > span").last();
+      await page.clock.runFor(2440);
+      for (let frame = 0; frame < 7 && parseFloat(await elapsed.innerText()) < 1.93; frame++)
+        await page.clock.runFor(16);
+      await expect(elapsed).toHaveText(/^1\.93\d s$/);
       await shot("hud");
       for (let i = 0; i < 35 && !(await page.locator(".slip").count()); i++) await page.clock.runFor(1000);
       await page.keyboard.up("w");
@@ -228,6 +255,12 @@ for (const [title, width, height, dpr] of [
       await shot("splits");
       await click(page, "Telemetry");
       await shot("telemetry");
+      await click(page, "Review");
+      await shot("review");
+      // Use the same simulated calendar as the run without installing a second clock.
+      await openGame(page, "/garage?tab=events");
+      await click(page, "Goals");
+      await shot("goals");
       await waitSaved(page);
       const data = await readProfiles(page);
       expect(data.profiles[0].current.progress.player).toMatchObject({
@@ -281,6 +314,8 @@ test("resize through burnout, staging, active run and results across 22 dimensio
   await sweep("splits");
   await click(page, "Telemetry");
   await sweep("telemetry");
+  await click(page, "Review");
+  await sweep("review");
   expect(issues).toEqual([]);
 });
 

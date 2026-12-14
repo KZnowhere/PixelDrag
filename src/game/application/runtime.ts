@@ -1,11 +1,18 @@
-import { recordFinish } from "../domain/record";
+import { validateInvitation } from "../domain/career";
+import { advanceCup } from "../domain/cup";
+import { settleFinish } from "../domain/economy/settlement";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
 import { active, fitted } from "../domain/workshop";
 import { createMatchHost, cancelMatch, type AiMatch, type MatchSelection } from "./ai/match";
 import { isTerminalRace } from "../domain/ai/matchResult";
-import { beginTelemetry, advanceTelemetry, closeTelemetry, type RaceTelemetry } from "../domain/racing/telemetry";
+import {
+  beginTelemetry,
+  advanceTelemetry,
+  closeTelemetry,
+  type RaceTelemetry,
+} from "../domain/racing/telemetry";
 import type { TimedRaceFinish } from "../domain/racing/timing";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
 import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
@@ -70,6 +77,7 @@ import { parseProgress, type SavedProgress } from "./save/schema";
 import { defaultSettings, parseSettings, type GameSettings } from "./settings";
 
 export interface GameState {
+  readonly nitrousTicks: number;
   readonly status: "paused" | "running";
   readonly tick: number;
   readonly elapsedMs: number;
@@ -92,7 +100,10 @@ export interface GameState {
 /** Configuration is transient and editable only before preparation or the first simulation tick. */
 export function canConfigureRaceDistance(state: GameState): boolean {
   return (
-    state.status === "paused" && state.tick === 0 && state.burnout.phase === "idle" && state.race.phase === "idle"
+    state.status === "paused" &&
+    state.tick === 0 &&
+    state.burnout.phase === "idle" &&
+    state.race.phase === "idle"
   );
 }
 
@@ -133,6 +144,7 @@ export function initialGameState(
   return Object.freeze({
     status: "paused",
     tick: 0,
+    nitrousTicks: 0,
     elapsedMs: 0,
     player: null,
     settings: defaultSettings,
@@ -219,19 +231,38 @@ export function createGameRuntime(
         powertrain: parkedPowertrain(setup.powertrain, resolveTrack(current.trackId).road.ambientC),
       });
     if (inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
+      const spraying =
+        previous.race.phase === "racing" &&
+        previous.nitrousTicks < 240 &&
+        input.getSnapshot().auxiliary &&
+        inputFrame.throttle > 0.8 &&
+        inputFrame.clutch < 0.2 &&
+        previous.powertrain.engine.rpm >= setup.spray &&
+        !previous.powertrain.gearbox.shiftRemainingS &&
+        active(previous.player?.progression, previous.selectedVehicleId)?.installed?.includes("n2o");
+      if (spraying) current = Object.freeze({ ...current, nitrousTicks: previous.nitrousTicks + 1 });
       const pedals = {
         ...inputFrame,
         automatic: assists.automatic && previous.race.phase === "racing",
-        engineControls: { ecu: setup.ecu },
+        engineControls: { ecu: setup.ecu, nitrous: spraying },
       };
-      const driver =
+      let driver =
         previous.burnout.phase === "active"
           ? burnoutDriverInput(setup.powertrain.drive, pedals)
           : stagingDriverInput(
-              previous.tree.phase === "green" ? { ...previous.staging, limiterEnabled: false } : previous.staging,
+              previous.tree.phase === "green"
+                ? { ...previous.staging, limiterEnabled: false }
+                : previous.staging,
               setup.powertrain.engine,
               pedals,
             );
+      if (input.getSnapshot().auxiliary) {
+        const hardware = active(previous.player?.progression, previous.selectedVehicleId)?.installed;
+        if (previous.burnout.phase === "active" && hardware?.includes("lock"))
+          driver = { ...driver, holdAxle: "front" };
+        if (previous.staging.phase === "ready" && hardware?.includes("trans"))
+          driver = { ...driver, brake: 1, holdAxle: "rear", clutch: 0 };
+      }
       const road = resolveTrack(previous.trackId).road;
       applied = Object.freeze({ throttle: driver.throttle, brake: driver.brake, clutch: driver.clutch });
       const next = stepVehicle(setup, previous.vehicle, previous.powertrain, driver, road, STEP_MS / 1000);
@@ -310,7 +341,8 @@ export function createGameRuntime(
         );
       else if (race.phase === "aborted") telemetry = closeTelemetry(telemetry);
     }
-    if (telemetry !== current.raceTelemetry) current = Object.freeze({ ...current, raceTelemetry: telemetry });
+    if (telemetry !== current.raceTelemetry)
+      current = Object.freeze({ ...current, raceTelemetry: telemetry });
     if (current.raceHandoff.phase === "active" && (race.phase === "finished" || race.phase === "aborted")) {
       input.clear();
       current = Object.freeze({
@@ -342,7 +374,7 @@ export function createGameRuntime(
       (previous.race.phase !== "finished" || previous.aiMatch?.phase === "running")
     ) {
       const finish = current.race.finish;
-      const player = recordFinish(
+      const player = settleFinish(
         current.player,
         {
           id: crypto.randomUUID(),
@@ -355,8 +387,29 @@ export function createGameRuntime(
           trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
         },
         current.aiMatch?.outcome ?? null,
+        current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined,
       );
       current = Object.freeze({ ...current, player });
+    }
+    const cup = current.player?.progression?.bracket,
+      match = current.aiMatch;
+    if (
+      current.race.phase !== "finished" &&
+      cup &&
+      current.player?.progression &&
+      match?.phase === "complete" &&
+      previous.aiMatch?.phase === "running" &&
+      match.selection.cupId === cup.id &&
+      match.selection.round === cup.round &&
+      (match.outcome === "player" || match.outcome === "opponent")
+    ) {
+      current = Object.freeze({
+        ...current,
+        player: Object.freeze({
+          ...current.player,
+          progression: parseProgression(advanceCup(current.player.progression, match.outcome === "player")),
+        }),
+      });
     }
     state = current;
     for (const listener of [...listeners]) {
@@ -438,7 +491,11 @@ export function createGameRuntime(
     input.clear();
     publish(
       "raceHandoffChanged",
-      Object.freeze({ ...state, raceHandoff: interruptRaceHandoff(state.raceHandoff, reason), status: "paused" }),
+      Object.freeze({
+        ...state,
+        raceHandoff: interruptRaceHandoff(state.raceHandoff, reason),
+        status: "paused",
+      }),
     );
   };
   const interruptMatch = (reason: HandoffReason) => {
@@ -451,7 +508,10 @@ export function createGameRuntime(
         ...state,
         aiMatch: cancelMatch(state.aiMatch, reason),
         raceHandoff: interruptRaceHandoff(state.raceHandoff, reason),
-        tree: cancelTree(state.tree, reason === "previewStopped" ? "cancelled" : (reason as TreeCancelReason)),
+        tree: cancelTree(
+          state.tree,
+          reason === "previewStopped" ? "cancelled" : (reason as TreeCancelReason),
+        ),
         staging: cancelStaging(state.staging, "cancelled"),
         status: "paused",
       }),
@@ -462,6 +522,29 @@ export function createGameRuntime(
     configureOpponent: (selection: MatchSelection | null) =>
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
+        const bracket = state.player?.progression?.bracket;
+        if (bracket) {
+          const o = bracket.opponents[bracket.round];
+          if (
+            !selection?.competitive ||
+            selection.cupId !== bracket.id ||
+            selection.round !== bracket.round ||
+            selection.fixedVehicle !== o.vehicle ||
+            selection.seed !== o.seed ||
+            selection.difficulty !== o.difficulty ||
+            state.raceDistanceId !== "quarter" ||
+            state.trackId !== "professional"
+          )
+            throw Error("Locked bracket");
+        } else if (selection?.cupId) throw Error("Inactive bracket");
+        if (selection?.rival !== undefined) {
+          if (state.trackId !== "professional") throw Error("Rivals race on the pro strip");
+          validateInvitation(
+            state.player?.progression,
+            { ...selection, rival: selection.rival },
+            state.raceDistanceId,
+          );
+        }
         const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId) : null;
         matchHost = host;
         publish("opponentChanged", Object.freeze({ ...state, aiMatch: host?.initial ?? null }));
@@ -497,7 +580,12 @@ export function createGameRuntime(
     beginStaging: () =>
       exclusive(() => {
         if (state.status !== "paused") return;
-        const stage = beginStaging(state.burnout, state.staging, state.vehicle.distanceM, setup.powertrain.engine);
+        const stage = beginStaging(
+          state.burnout,
+          state.staging,
+          state.vehicle.distanceM,
+          setup.powertrain.engine,
+        );
         publishStaging(
           setup.launch ? configureLaunch(stage, setup.powertrain.engine, true, setup.launch) : stage,
           "running",
@@ -509,7 +597,9 @@ export function createGameRuntime(
           publishStaging(configureLaunch(state.staging, setup.powertrain.engine, enabled, rpm), state.status);
       }),
     armStaging: () =>
-      exclusive(() => publishStaging(armStaging(state.staging, state.vehicle, state.powertrain), state.status)),
+      exclusive(() =>
+        publishStaging(armStaging(state.staging, state.vehicle, state.powertrain), state.status),
+      ),
     releasePractice: () =>
       exclusive(() => {
         if (state.tree.phase === "idle")
@@ -556,7 +646,7 @@ export function createGameRuntime(
       exclusive(() => {
         vehicleRegistry.getVehicle(id);
         if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
-        if (state.selectedVehicleId === id) return;
+        if (state.selectedVehicleId === id || state.player?.progression?.bracket) return;
         clock.reset();
         input.clear();
         publish(
@@ -618,7 +708,11 @@ export function createGameRuntime(
         );
       }),
     getProgress: (): SavedProgress =>
-      Object.freeze({ player: state.player, bindings: input.getSnapshot().bindings, settings: state.settings }),
+      Object.freeze({
+        player: state.player,
+        bindings: input.getSnapshot().bindings,
+        settings: state.settings,
+      }),
     restoreProgress: (value: unknown) =>
       exclusive(() => {
         const progress = parseProgress(value);
@@ -665,7 +759,8 @@ export function createGameRuntime(
         listeners.delete(listener);
       };
     },
-    on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) => bus.on(type, listener),
+    on: <K extends keyof GameEvents>(type: K, listener: (event: GameEvents[K]) => void) =>
+      bus.on(type, listener),
     start: () =>
       exclusive(() => {
         if (state.burnout.phase !== "idle") return;
@@ -703,7 +798,10 @@ export function createGameRuntime(
         if (isStagingOpen(state.staging)) interruptStaging("visibility");
         if (state.raceHandoff.phase === "active") stopRaceHandoff("visibility");
         if (wasRunning || discardedMs > 0)
-          bus.emit("clockInterrupted", Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }));
+          bus.emit(
+            "clockInterrupted",
+            Object.freeze({ reason: "visibility", discardedMs, tick: state.tick }),
+          );
       }),
     advance: (deltaMs: number) =>
       exclusive(() => {

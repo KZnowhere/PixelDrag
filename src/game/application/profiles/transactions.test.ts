@@ -149,3 +149,22 @@ it("commits purchases once and rejects a debit if a fitment edit fails",async()=
  expect(()=>stock(p,item,-1)).toThrow();
  expect(stock(toggle(p,p.vehicles[0],item),item,-1).parts).toHaveLength(0);
 });
+
+it("persists a verified result and its wallet in one revision with rollback protection",async()=>{
+ const {settleFinish}=await import("../../domain/economy/settlement");
+ const {repo,store}=fixture();
+ const start=doc();
+ await repo.create(0,start);
+ const player=settleFinish(start.progress.player!,{id:"finish",trackId:"airport",distanceId:"mile",vehicleId:"apex-r",rtMs:202,etMs:30102,trapMps:80,completedAt:time.toISOString()},"player",{difficulty:3});
+ const paid=makeSave({...start.progress,player},time);
+ await expect(repo.save(1,a,paid)).rejects.toThrow(/Wallet/);
+ const forged=planTransaction(player.credits,player.ledger,{...reward,id:"fake"},time.toISOString());
+ await expect(repo.settle(1,a,makeSave({...start.progress,player:{...player,ledger:forged.ledger,credits:forged.balance}},time))).rejects.toThrow();
+ const result=await repo.settle(1,a,paid);
+ expect(result.revision).toBe(2);
+ expect((await repo.get(a))!.current).toEqual(paid);
+ await expect(repo.settle(1,a,paid)).rejects.toThrow(SaveConflictError);
+ await expect(repo.settle(2,a,paid)).rejects.toThrow();
+ await expect(repo.save(2,a,start)).rejects.toThrow(/Wallet/);
+ expect(store.commit).toHaveBeenCalledTimes(2);
+});

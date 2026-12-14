@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { rating, ranks, classNames } from "../../domain/performance";
 import { emptyProgression } from "../../domain/progression";
 import { active } from "../../domain/workshop";
 import {
@@ -23,14 +24,21 @@ import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, PixelDialog } from "../ui/Pixel";
+import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
 
 const tabs = ["Cars", "Parts", "Inventory"] as const;
 const cars = catalog.listVehicles();
-const stockLabel = { Tires: "0.88 μ", Springs: "62 kN/m", Wheels: "OEM", Exhaust: "Steel" };
-const glyphs = {
+const stockLabel: Record<string, string> = {
+  Tires: "0.88 μ",
+  Springs: "62 kN/m",
+  Wheels: "OEM",
+  Exhaust: "Steel",
+};
+const glyphs: Record<string, string> = {
   Tires: "M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2zM5 5v6h6V5z",
-  Wheels: "M4 1h8v2h2v2h2v6h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2zM3 5v6l4-3zm10 0-4 3 4 3zM5 3l3 4 3-4zm0 10h6l-3-4z",
+  Wheels:
+    "M4 1h8v2h2v2h2v6h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2zM3 5v6l4-3zm10 0-4 3 4 3zM5 3l3 4 3-4zm0 10h6l-3-4z",
   Springs: "M2 0h12v2H2zm1 3h10v2H3zM2 6h12v2H2zm1 3h10v2H3zm-1 3h12v2H2zM7 0h2v16H7z",
   Exhaust: "M0 6h4V3h9v3h3v4h-3v3H4v-3H0z",
 };
@@ -63,17 +71,25 @@ export function Store() {
     window.addEventListener("resize", adapt);
     return () => window.removeEventListener("resize", adapt);
   }, []);
+  if (p.bracket) return <Events />;
   const dealer = tab === "Cars",
     inv = tab === "Inventory";
-  const models = cars.filter((c) => filter === "All" || c.category === filter);
+  const models = cars.filter(
+    (c) =>
+      filter === "All" ||
+      c.category === filter ||
+      c.drivetrain === filter ||
+      (ranks.some((r) => r === filter) && rating(c.id).grade === filter),
+  );
   const model = dealer ? models[index % models.length] : v;
+  const pi = dealer ? rating(model.id) : null;
   const atDealer = p.vehicles.find((c) => c.configuration.vehicleId === model.id);
   const available = parts.filter((t) => (filter === "All" || t.slot === filter) && (!inv || quantity(p, t)));
   const item = available.find((t) => t === part) ?? available[0];
   const page = item ? Math.floor(available.indexOf(item) / limit) : 0;
   const charge = dealer ? price(model) : (item?.price ?? 0);
   const current = item && installed(owned, item.slot),
-    fit = item && compatible(v, item);
+    fit = item && compatible(v, item, owned);
   const transact = async () => {
     if (busy) return;
     if (action === "buy" && charge > (player?.credits ?? 0)) {
@@ -106,6 +122,7 @@ export function Store() {
     item && fit && (!inv || current !== item)
       ? appearance({
           id: "display",
+          style: owned?.style,
           configuration: catalog.stockConfiguration(v.id),
           installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
         })
@@ -114,7 +131,9 @@ export function Store() {
     <main id="main-content" className="game-screen shop-floor">
       <Bay id={model.id} look={dealer ? {} : preview} showroom>
         <div className="nameplate">
-          <small>{dealer ? model.category : owned ? "OWNED" : "TEST CAR"}</small>
+          <small>
+            {pi ? model.category + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "TEST CAR"}
+          </small>
           <h2>{model.name}</h2>
         </div>
       </Bay>
@@ -141,6 +160,22 @@ export function Store() {
             {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
               <option key={f}>{f}</option>
             ))}
+            {dealer && (
+              <>
+                <optgroup label="Drive">
+                  {["FWD", "RWD", "AWD"].map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Stock class">
+                  {ranks.map((r, i) => (
+                    <option key={r} value={r}>
+                      {r} · {classNames[i]}
+                    </option>
+                  ))}
+                </optgroup>
+              </>
+            )}
           </select>
           <Pager
             label={dealer ? "car" : "page"}
@@ -160,7 +195,11 @@ export function Store() {
               {available.slice(page * limit, page * limit + limit).map((t) => (
                 <button key={t.id} aria-label={t.name} aria-pressed={item === t} onClick={() => pick(t)}>
                   <svg aria-hidden="true" className="icon" viewBox="0 0 16 16" shapeRendering="crispEdges">
-                    <path d={glyphs[t.slot]} fillRule="evenodd" fill="currentColor" />
+                    <path
+                      d={glyphs[t.slot] ?? "M5 0h6v3h4v4h-2v8H3V7H1V3h4zM6 6v5h4V6z"}
+                      fillRule="evenodd"
+                      fill="currentColor"
+                    />
                   </svg>
                   <span>
                     {t.id}
@@ -182,7 +221,7 @@ export function Store() {
                   ? "Incompatible"
                   : current === item
                     ? "Installed"
-                    : "Fits • " + (current?.stat ?? stockLabel[item.slot]) + " → " + item.stat}
+                    : "Fits • " + (current?.stat ?? stockLabel[item.slot] ?? "OEM") + " → " + item.stat}
               </small>
             </div>
           </>

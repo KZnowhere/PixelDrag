@@ -4,11 +4,13 @@ import { holdPedals } from "../domain/ai/launch";
 import { stagingPosition } from "../domain/burnout/staging";
 
 export interface Assists {
+  autoClutch?:boolean;
   stage: boolean;
   automatic: boolean;
 }
 /** Produce pedal commands only. The fixed-step gearbox, beams and race clock remain authoritative. */
 export function assist(s: GameState, raw: InputFrame, preferences: Assists): InputFrame {
+  if(preferences.autoClutch && (raw.shifts.length || s.powertrain.gearbox.shiftRemainingS>0))raw={...raw,clutch:1};
   if (!preferences.stage) return raw;
   const { gear, shiftRemainingS } = s.powertrain.gearbox;
   const first: InputFrame = {

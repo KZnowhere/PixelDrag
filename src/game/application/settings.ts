@@ -1,6 +1,7 @@
 export const controlDefaults = {
   leftHanded: false,
   automatic: true,
+  autoClutch:false,
   stageAssist: true,
   vibration: false,
   reducedMotion: false,
@@ -65,7 +66,7 @@ export function parseSettings(value: unknown): GameSettings {
   };
   return Object.freeze({
     leftHanded: bool("leftHanded"),
-    automatic: bool("automatic"),
+    automatic: bool("automatic"),autoClutch:bool("autoClutch"),
     stageAssist: bool("stageAssist"),
     vibration: bool("vibration"),
     reducedMotion: bool("reducedMotion"),

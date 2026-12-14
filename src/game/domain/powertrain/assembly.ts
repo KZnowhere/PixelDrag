@@ -25,7 +25,7 @@ export function stepPowertrain(car: Powertrain, state: PowertrainState, input: P
   const wheelOmega = frontOmega * car.drive.frontFraction + rearOmega * (1 - car.drive.frontFraction);
   const gearbox = advanceGearbox(car.transmission, car.engine, state.gearbox, {
     rpm: state.engine.rpm, wheelOmega, clutchPedal: input.clutch, automatic, shifts: input.shifts,
-    shiftRpm: Math.min(controls.ecu?.revLimitRpm ?? car.engine.limiterRpm, car.engine.redlineRpm) * .96,
+    shiftRpm: controls.shiftTarget??Math.min(controls.ecu?.revLimitRpm ?? car.engine.limiterRpm, car.engine.redlineRpm) * .96,
   }, dt);
   const free = stepEngine(car.engine, state.engine, { ...controls, throttle: gearbox.shiftRemainingS > 0 && automatic ? 0 : input.throttle, loadNm: 0 }, dt);
   const shaft = transmitTorque(car.transmission, gearbox, state.engine.rpm, wheelOmega, input.clutch);
