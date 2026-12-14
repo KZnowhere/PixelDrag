@@ -1,4 +1,5 @@
 import { verifyRaceWallet } from "../../domain/economy/settlement";
+import { assertNewOwnership, playableCatalog } from "../../domain/vehicles/availability";
 import { parseProgression, type PlayerProgression } from "../../domain/progression";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 import {
@@ -112,7 +113,7 @@ export function parseProfileSnapshot(value: unknown): ProfileSnapshot {
 }
 /** Storage-independent repository. Revision checks are optimistic; the provider
  * must also compare at commit to prevent a race between reading and writing. */
-export function createProfileRepository(store: ProfileStore): ProfileRepository {
+export function createProfileRepository(store: ProfileStore, availability = playableCatalog): ProfileRepository {
   const read = async () => parseProfileSnapshot(await store.read());
   async function change(
     expectedRevision: number,
@@ -168,12 +169,16 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
     if (plan.replayed) return Object.freeze({ snapshot: before, receipt: plan.receipt, replayed: true });
     if (before.revision !== expectedRevision) throw new SaveConflictError();
     if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    // Existing ledger retries above remain readable. No new purchase may target hidden content.
+    if (!availability.fixtures && command.kind === "vehiclePurchase") availability.require(command.reference);
+    const progression = change ? parseProgression(change(parseProgression(player.progression))) : undefined;
+    if (progression) assertNewOwnership(player.progression, progression, availability);
     const current = makeSave(
       {
         ...existing.current.progress,
         player: {
           ...player,
-          ...(change ? { progression: parseProgression(change(parseProgression(player.progression))) } : {}),
+          ...(progression ? { progression } : {}),
           credits: plan.balance,
           ledger: plan.ledger,
         },

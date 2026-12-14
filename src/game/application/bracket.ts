@@ -1,6 +1,6 @@
 import { type Cup, type Opponent, qualifies, buildLock, parseBracket } from "../domain/cup";
 import { active } from "../domain/workshop";
-import { vehicleRegistry } from "../domain/vehicles/catalog";
+import { playableCatalog } from "../domain/vehicles/availability";
 import type { PlayerProgression } from "../domain/progression";
 import { runCalibrationTrial } from "./ai/calibration";
 import type { DifficultyLevel } from "../domain/ai/difficulty";
@@ -14,7 +14,9 @@ export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number)
     !qualifies(c, car.configuration.vehicleId, p)
   )
     throw Error("Ineligible entry");
-  const pool = vehicleRegistry.listVehicles().filter((v) => qualifies(c, v.id));
+  playableCatalog.require(car.configuration.vehicleId);
+  const pool = playableCatalog.listVehicles().filter((v) => qualifies(c, v.id));
+  if (!pool.length) throw Error("No eligible released opponent");
   const field = Array.from({ length: 7 }, (_, i) => ({
     seed: 1 + (((seed + i * 311) >>> 0) % 4294967294),
     vehicle: pool[(seed + i) % pool.length].id,

@@ -1,4 +1,5 @@
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
+import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
 
@@ -96,7 +97,8 @@ export const appearance = (car?: OwnedVehicle) => {
     compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : 0,
   };
 };
-export function acquire(p: PlayerProgression, id: string, vehicleId: string) {
+export function acquire(p: PlayerProgression, id: string, vehicleId: string, availability = playableCatalog) {
+  availability.require(vehicleId);
   if (p.vehicles.some((v) => v.configuration.vehicleId === vehicleId)) throw new Error("Already owned");
   return {
     ...p,

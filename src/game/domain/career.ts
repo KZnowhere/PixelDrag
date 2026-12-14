@@ -1,4 +1,5 @@
 import type { PlayerProgression } from "./progression";
+import { playableCatalog } from "./vehicles/availability";
 import type { DifficultyLevel } from "./ai/difficulty";
 import type { RaceDistanceId } from "./racing/distances";
 
@@ -85,7 +86,7 @@ export function beaten(p: PlayerProgression, r: Rival) {
   return p.unlocks.includes("rival-v1-" + r.id);
 }
 export function available(p: PlayerProgression, r: Rival) {
-  return rivals.slice(0, r.difficulty - 1).every((prior) => beaten(p, prior));
+  return playableCatalog.has(r.vehicle) && rivals.slice(0, r.difficulty - 1).every((prior) => beaten(p, prior));
 }
 export function challenge(p: PlayerProgression | undefined, r: Rival) {
   if (!p || !available(p, r) || p.bracket) throw Error("Finish the previous event first");

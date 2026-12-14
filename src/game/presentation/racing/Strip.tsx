@@ -1,4 +1,5 @@
 "use client";
+import { playableCatalog } from "../../domain/vehicles/availability";
 import { rivals, challenge } from "../../domain/career";
 import { rating } from "../../domain/performance";
 import { active } from "../../domain/workshop";
@@ -111,7 +112,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     const difficulty = level as DifficultyLevel;
     if (kind === "class") {
       const rank = rating(v.id, s.player?.progression).rank;
-      const pool = vehicleRegistry.listVehicles().filter((c) => rating(c.id).rank === rank);
+      const pool = playableCatalog.listVehicles().filter((c) => rating(c.id).rank === rank);
+      if (!pool.length) throw Error("No released opponent in this class");
       return {
         competitive: !practice,
         difficulty,

@@ -1,4 +1,5 @@
 import { vehicleRegistry } from "../vehicles/catalog";
+import { playableCatalog } from "../vehicles/availability";
 import type { Drivetrain, EngineDefinition, VehicleConfiguration } from "../vehicles/definitions";
 import { applyConversion } from "../vehicles/fitment";
 import { categories, type VehicleCategory } from "../vehicles/platform";
@@ -74,11 +75,12 @@ const key=(v:OpponentVehicle)=>JSON.stringify([v.configuration.vehicleId,v.confi
 export function eligibleOpponentVehicles(constraints:OpponentConstraints={},configurations?:readonly VehicleConfiguration[]):readonly OpponentVehicle[] {
   validateConstraints(constraints);
   if(configurations!==undefined&&!Array.isArray(configurations))throw new RangeError("Invalid opponent configurations");
-  const source=configurations??vehicleRegistry.listVehicles().map(v=>vehicleRegistry.stockConfiguration(v.id));
+  const source=configurations??playableCatalog.listVehicles().map(v=>vehicleRegistry.stockConfiguration(v.id));
   const eligible=new Map<string,OpponentVehicle>();
   for(const config of source){
     if(!config)throw new RangeError("Invalid opponent configuration");
     const v=candidate(config);
+    if(!playableCatalog.has(v.configuration.vehicleId))continue;
     if(matches(constraints.vehicleIds,v.configuration.vehicleId)&&matches(constraints.drivetrains,v.drivetrain)&&
       matches(constraints.categories,v.category)&&matches(constraints.fuels,v.fuel)&&
       v.massKg<=(constraints.maxMassKg??Infinity)&&v.conversionCost<=(constraints.maxConversionCost??Infinity))

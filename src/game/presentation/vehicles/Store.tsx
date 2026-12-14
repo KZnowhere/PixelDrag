@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { playableCatalog } from "../../domain/vehicles/availability";
 import { rating, ranks, classNames } from "../../domain/performance";
 import { emptyProgression } from "../../domain/progression";
 import { active } from "../../domain/workshop";
@@ -28,7 +29,7 @@ import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
 
 const tabs = ["Cars", "Parts", "Inventory"] as const;
-const cars = catalog.listVehicles();
+const cars = playableCatalog.listVehicles();
 const stockLabel: Record<string, string> = {
   Tires: "0.88 μ",
   Springs: "62 kN/m",

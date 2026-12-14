@@ -85,3 +85,15 @@ Verification commands defined in package.json: npm run lint; npm run typecheck; 
 - Static audit does not establish current runtime correctness, actual save distribution, physical device behavior or asset/design rights. Baseline execution remains outstanding.
 
 VC01 changes documentation only. No implementation of VC02, no merge, no deployment.
+
+
+## VC02 implementation (verification pending)
+
+- Added fail-closed production availability allowlist (zero released vehicles) separate from the existing legacy resolver and test-only fixture availability. No chassis or player data deleted.
+- Gated Home, direct Garage/Tuning/Events, Dealership/Parts/Inventory and Race/Bench routes before mounting car-dependent components. Empty state retains profile and settings navigation; previously owned vehicles are retained in saves and counted, not playable.
+- Protected acquisition, new ownership mutation, new purchase transactions, runtime selection/start/burnout/staging/tree and opponent creation. Existing transaction retries remain read-only and legacy save parsing uses the historical resolver. AI pool, career entry and new cup generation reject unavailable content; previous bracket parsing is unchanged.
+- Explicit fixture build uses PIXELDRAG_FIXTURE_BUILD=1 and .next-fixtures; default .next remains release-only. Unit tests retain fixtures under Vitest. Existing browser/visual suites use isolated fixture server and no production query-string switch. New production browser suite tests direct routes and local profile persistence.
+- Minimal empty UI is intentionally an interim gate. VC03/04 will replace the allowlist with validated packages/status metadata; VC05 will model nullable selected vehicle and full empty/legacy garage and shop views. The old parked physics seed remains internal, never starts under zero release availability. VC06/07 still own legacy event cancellation/resumption, entitlement policy, full new-vehicle matchmaking and migration review.
+- Existing categories, engine/transmission definitions, procedural art, physics and saves are retained. No Kairo D300 created or released. No merge/deploy.
+
+Verification: source changes and tests authored, but local Git DNS/dependency availability still blocks executing repository checks here. Do not mark VC02 verified before lint, typecheck, unit, production build and both browser suites pass.

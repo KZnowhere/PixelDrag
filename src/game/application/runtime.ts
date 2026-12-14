@@ -67,6 +67,7 @@ import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/ass
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { DEFAULT_TRACK_ID, resolveTrack, type TrackId } from "../domain/racing/tracks";
 import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
+import { assertNewOwnership, playableCatalog } from "../domain/vehicles/availability";
 import { parseWalletLedger, type WalletLedger } from "../domain/economy/ledger";
 import { validateBalance } from "../domain/economy/wallet";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
@@ -188,12 +189,16 @@ export function reduceGameState(state: GameState, action: SimulationAction): Gam
 export function createGameRuntime(
   report: (error: unknown) => void = console.error,
   catchUp: CatchUpPolicy = "retain",
+  availability = playableCatalog,
 ) {
   const bus = new EventBus<GameEvents>(report);
   const clock = new FixedStepClock(catchUp);
   const input = createInputController();
   const listeners = new Set<() => void>();
-  let state = initialGameState();
+  // Parked legacy chassis is an internal resolver seed only, never a playable default.
+  // The fully nullable runtime state is deferred to VC05.
+  let state = initialGameState(availability.listVehicles()[0]?.id);
+  const canDrive = () => availability.has(state.selectedVehicleId);
   let setup = calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
   let applied = Object.freeze({ throttle: 0 as number, brake: 0 as number, clutch: 0 as number });
   let assists: Assists = { stage: false, automatic: false };
@@ -432,6 +437,7 @@ export function createGameRuntime(
   };
   const dispatch = (action: SimulationAction) => publish(action, reduceGameState(state, action));
   const burnoutCommand = (command: BurnoutCommand) => {
+    if ((command === "prepare" || command === "begin" || command === "skip") && !canDrive()) return;
     if (command === "prepare" && !canPrepareBurnout(state.status, state.burnout, state.vehicle)) return;
     const burnout = transitionBurnout(state.burnout, command);
     if (burnout === state.burnout) return;
@@ -522,6 +528,10 @@ export function createGameRuntime(
     configureOpponent: (selection: MatchSelection | null) =>
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
+        if (selection) {
+          availability.require(state.selectedVehicleId);
+          if (selection.fixedVehicle) availability.require(selection.fixedVehicle);
+        }
         const bracket = state.player?.progression?.bracket;
         if (bracket) {
           const o = bracket.opponents[bracket.round];
@@ -546,6 +556,7 @@ export function createGameRuntime(
           );
         }
         const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId) : null;
+        if (host) availability.require(host.initial.definition.configuration.vehicleId);
         matchHost = host;
         publish("opponentChanged", Object.freeze({ ...state, aiMatch: host?.initial ?? null }));
       }),
@@ -579,7 +590,7 @@ export function createGameRuntime(
       }),
     beginStaging: () =>
       exclusive(() => {
-        if (state.status !== "paused") return;
+        if (!canDrive() || state.status !== "paused") return;
         const stage = beginStaging(
           state.burnout,
           state.staging,
@@ -607,6 +618,7 @@ export function createGameRuntime(
       }),
     startTree: (mode: TreeMode, purpose: LaunchPurpose = "practice") =>
       exclusive(() => {
+        if (!canDrive()) return;
         if (purpose !== "practice" && purpose !== "race") throw new RangeError("Invalid launch purpose");
         if (
           state.status !== "running" ||
@@ -645,6 +657,7 @@ export function createGameRuntime(
     selectVehicle: (id: string) =>
       exclusive(() => {
         vehicleRegistry.getVehicle(id);
+        availability.require(id);
         if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
         if (state.selectedVehicleId === id || state.player?.progression?.bracket) return;
         clock.reset();
@@ -667,6 +680,7 @@ export function createGameRuntime(
       exclusive(() => {
         if (!state.player || state.status !== "paused") throw new Error("Pause and select a profile first");
         const progression = parseProgression(value);
+        assertNewOwnership(state.player.progression, progression, availability);
         const id = active(progression)?.configuration.vehicleId ?? state.selectedVehicleId;
         input.clear();
         clock.reset();
@@ -763,7 +777,7 @@ export function createGameRuntime(
       bus.on(type, listener),
     start: () =>
       exclusive(() => {
-        if (state.burnout.phase !== "idle") return;
+        if (!canDrive() || state.burnout.phase !== "idle") return;
         if (state.status !== "running") input.clear();
         dispatch("start");
       }),
