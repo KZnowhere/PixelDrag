@@ -1,4 +1,4 @@
-import { vehicleRegistry as catalog } from "./vehicles/catalog";
+import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
@@ -16,7 +16,7 @@ const prices = {
   classic: 4200,
   drag: 9950,
 };
-export const price = (v: ChassisDefinition) => prices[v.category];
+export const price = (v: ChassisDefinition) => vehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },
   { id: "radial", slot: "Tires", name: "Drag radial", price: 700, stat: "1.35 μ" },

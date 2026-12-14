@@ -1,4 +1,5 @@
-import { vehicleRegistry } from "./catalog";
+import { prototypeCatalog, vehicleRegistry } from "./catalog";
+import { categoryRegistry, type VehicleCategory } from "./categories";
 
 /** VC02: resolvable legacy chassis are not necessarily playable content.
  * The allowlist stays empty until a vehicle passes its individual content PR.
@@ -13,6 +14,15 @@ export function createCatalogAvailability(ids: readonly string[], fixtures = fal
   return Object.freeze({
     fixtures,
     listVehicles: () => vehicles,
+    listByCategory: (category: VehicleCategory) => {
+      categoryRegistry.get(category);
+      return Object.freeze(vehicles.filter(v => v.category === category));
+    },
+    listCategories: (includeEmpty = true) => Object.freeze(
+      categoryRegistry.group(vehicles)
+        .filter(group => includeEmpty || group.vehicles.length > 0)
+        .map(group => Object.freeze({ ...group.category, count: group.vehicles.length })),
+    ),
     has: (id: string) => unique.has(id),
     require: (id: string) => {
       if (!unique.has(id)) throw new Error("Vehicle unavailable in the playable catalog");
@@ -26,7 +36,7 @@ export const productionCatalog = createCatalogAvailability(releasedVehicleIds);
  * No query parameter, local storage setting, or profile can activate fixture mode.
  */
 export const fixtureCatalog = createCatalogAvailability(
-  vehicleRegistry.listVehicles().map(v => v.id), true,
+  prototypeCatalog.vehicles.map(v => v.id), true,
 );
 export const playableCatalog =
   process.env.NODE_ENV === "test" || process.env.NEXT_PUBLIC_PIXELDRAG_TEST_FIXTURES === "1"

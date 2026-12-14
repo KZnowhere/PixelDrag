@@ -97,3 +97,15 @@ VC01 changes documentation only. No implementation of VC02, no merge, no deploym
 - Existing categories, engine/transmission definitions, procedural art, physics and saves are retained. No Kairo D300 created or released. No merge/deploy.
 
 Verification: source changes and tests authored, but local Git DNS/dependency availability still blocks executing repository checks here. Do not mark VC02 verified before lint, typecheck, unit, production build and both browser suites pass.
+
+
+## VC03 — Category & content package architecture (verification pending)
+
+- Stable category IDs are centralized in categories.ts; all eleven legacy IDs remain unchanged. Diesel Pickup is the display label of diesel-truck, not a new persisted category.
+- Added a versioned per-model VehicleContentPackage and explicit content registration folders. Packages have chassis, identity, per-model price, unique asset ID/path, specification evidence, optional audio ID and compatible configurations. Shared engine/transmission additions are registered once and validated by the existing registry.
+- New package IDs cannot overwrite legacy definitions; duplicate asset IDs, invalid metadata, missing components and mechanically invalid stock/build configurations fail validation. Registry returns immutable package metadata and category views.
+- Availability now offers empty-category counts and per-category queries. Fixture mode uses only the original legacy chassis list. Garage component selection uses shared registry listEngines/listTransmissions, and model-specific prices/visual cache IDs are available without modifying physics.
+- No vehicle package is registered; no real art, engine, or Kairo D300 definition authored. Production remains zero. Asset paths are metadata only, not proof of artwork existence or release eligibility; VC04 owns release lifecycle and evidence gates, individual vehicle milestones own actual assets, tuning and benchmarks.
+- Added tests for two independent synthetic models sharing powertrain components, duplicate IDs/assets, invalid metadata and fitment, and empty categories. Synthetic models exist only in test code.
+
+CI policy from VC03: user requested no GitHub Actions because the included minutes are exhausted. Use [skip ci] on milestone commits, do not dispatch workflows. Do not delete CI configuration. Local git clone remains blocked by DNS; no full repository tests have been run in this environment. Do not mark VC03 verified until executable checks are available.

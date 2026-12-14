@@ -5,7 +5,7 @@ import { appearance, installed } from "../../domain/store";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
-import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
+import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { active, replace, conversionPreview, styleOptions, type Style } from "../../domain/workshop";
@@ -105,9 +105,9 @@ export function Garage() {
     category === "Engine" ? "engineId" : category === "Transmission" ? "transmissionId" : "layout";
   const choices =
     category === "Engine"
-      ? prototypeCatalog.engines
+      ? catalog.listEngines()
       : category === "Transmission"
-        ? prototypeCatalog.transmissions
+        ? catalog.listTransmissions()
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
