@@ -1,5 +1,5 @@
 import {describe,expect,it,vi} from "vitest";
-import {createGameRuntime} from "../runtime";
+import {createGameRuntime,FINISH_COAST_TICKS} from "../runtime";
 import {STEP_MS} from "../clock";
 import {canReady,stagingPosition} from "../../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../../domain/burnout/tree";
@@ -57,12 +57,19 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
   if(!early)for(let i=0;i<treeSchedules[mode].greenTick;i++)game.advance(STEP_MS);
   game.input.keyUp("Space");game.input.keyUp("KeyS");
   let frozenPlayer:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
+  let finishedPlayer:ReturnType<typeof game.getSnapshot>["race"]|null=null;
   let frozenAi:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
   const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(game.getSnapshot().selectedVehicleId!));
   let shifting=false;
   for(let i=0;i<11200&&game.getSnapshot().aiMatch?.phase==="running";i++){
     const s=game.getSnapshot(),m=s.aiMatch!;
-    if(isTerminalRace(s.race)){frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);}
+    if(s.race.phase==="finished"){
+      finishedPlayer??=s.race;
+      expect(s.race).toBe(finishedPlayer);
+      if(s.tick-s.race.finish.snapshotTick>=FINISH_COAST_TICKS){
+        frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);
+      }
+    }else if(isTerminalRace(s.race)){frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);}
     if(isTerminalRace(m.race)){frozenAi??=m.launch.participant.vehicle;expect(m.launch.participant.vehicle).toBe(frozenAi);}
     if(s.race.phase==="racing"){
       if(shifting){if(s.powertrain.gearbox.shiftRemainingS===0){game.input.keyUp("Space");game.input.keyDown("KeyW");shifting=false;}}
@@ -72,6 +79,8 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
     }
     game.advance(STEP_MS);
   }
+  // The winner is already decided; a bounded player coast may still be running.
+  for(let i=0;i<FINISH_COAST_TICKS&&game.getSnapshot().status==="running";i++)game.advance(STEP_MS);
   return game.getSnapshot();
 }
 describe("AI07 shared clock head-to-head",()=>{
@@ -90,6 +99,8 @@ describe("AI07 shared clock head-to-head",()=>{
     expect(m.telemetry?.closed).toBe(true);expect(m.telemetry?.last.tick).toBe(m.race.finish.snapshotTick);
     expect(m.telemetry?.samples.length).toBeLessThanOrEqual(1802);
     expect(end.raceTelemetry?.closed).toBe(true);
+    expect(end.vehicle.distanceM).toBeGreaterThan(end.race.finish.finishBeamM);
+    expect(end.tick-end.race.finish.snapshotTick).toBeGreaterThanOrEqual(FINISH_COAST_TICKS);
     expect(finished).toHaveBeenCalledTimes(1);expect(game.getProgress()).toEqual(progress);
     game.advance(STEP_MS*4);expect(game.getSnapshot()).toBe(end);
     game.reset();expect(game.getSnapshot().aiMatch).toBeNull();

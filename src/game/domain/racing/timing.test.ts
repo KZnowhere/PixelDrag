@@ -62,6 +62,16 @@ describe("R05 timing and checkpoints",()=>{
     expect(Object.isFrozen(end.finish)).toBe(true);
     expect(Object.isFrozen(end.timing.splits)).toBe(true);
   });
+  it.each(Object.keys(raceDistances) as RaceDistanceId[])("locks timing on exact contact and ignores subsequent motion on %s",id=>{
+    const distance=raceDistances[id],beforeMs=start.snapshotElapsedMs,afterMs=beforeMs+20;
+    const end=advanceRaceDistance(running(id),motion(distance-1,45),motion(distance,55),beforeMs,afterMs,74);
+    if(end.phase!=="finished")throw Error("No finish");
+    expect(end.finish.crossingElapsedMs).toBe(afterMs);
+    expect(end.finish.finishSpeedMps).toBe(55);
+    expect(advanceRaceDistance(end,motion(distance),motion(distance+2),afterMs,afterMs+20,75)).toBe(end);
+    expect(advanceRaceDistance(end,motion(distance+2),motion(distance-1),afterMs+20,afterMs+40,76)).toBe(end);
+    expect(advanceRaceDistance(end,motion(distance-1),motion(distance+1),afterMs+40,afterMs+60,77)).toBe(end);
+  });
   it("measures trap entry and exit on different ticks and never substitutes crossing speed",()=>{
     const beam=201.168,entry=beam-TRAP_LENGTH_M;
     const first=advanceRaceDistance(running("quarter"),motion(entry-2,20),motion(entry+2,24),2000,2200,100);

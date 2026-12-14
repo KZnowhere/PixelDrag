@@ -109,6 +109,13 @@ export function canConfigureRaceDistance(state: GameState): boolean {
   );
 }
 
+// FL01: bounded compatibility coast, not a braking or cinematic state machine.
+// FL03 will replace the temporary window with a physical runoff policy.
+export const FINISH_COAST_TICKS = 60;
+function hasFinishCoast(race: RaceState, tick: number): boolean {
+  return race.phase === "finished" && tick - race.finish.snapshotTick < FINISH_COAST_TICKS;
+}
+
 export type SimulationAction = "start" | "pause" | "reset" | "tick";
 export type GameAction =
   | SimulationAction
@@ -250,7 +257,11 @@ export function createGameRuntime(
         ...current,
         powertrain: parkedPowertrain(setup.powertrain, resolveTrack(current.trackId).road.ambientC),
       });
-    if (setup && previous.selectedVehicleId !== null && inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
+    const playerFinished = previous.race.phase === "finished";
+    const mayStepPlayer = playerFinished
+      ? hasFinishCoast(previous.race, previous.tick)
+      : !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race));
+    if (setup && previous.selectedVehicleId !== null && inputFrame && mayStepPlayer) {
       const spraying =
         previous.race.phase === "racing" &&
         previous.nitrousTicks < 240 &&
@@ -263,6 +274,9 @@ export function createGameRuntime(
       if (spraying) current = Object.freeze({ ...current, nitrousTicks: previous.nitrousTicks + 1 });
       const pedals = {
         ...inputFrame,
+        // Release the controls after the official crossing, without changing
+        // position, velocity, gear or RPM directly. Ignore held/repeated inputs.
+        ...(playerFinished ? { throttle: 0, brake: 0, clutch: 0, shifts: [] } : {}),
         automatic: assists.automatic && previous.race.phase === "racing",
         engineControls: { ecu: setup.ecu, nitrous: spraying },
       };
@@ -276,7 +290,7 @@ export function createGameRuntime(
               setup.powertrain.engine,
               pedals,
             );
-      if (input.getSnapshot().auxiliary) {
+      if (!playerFinished && input.getSnapshot().auxiliary) {
         const hardware = active(previous.player?.progression, previous.selectedVehicleId)?.installed;
         if (previous.burnout.phase === "active" && hardware?.includes("lock"))
           driver = { ...driver, holdAxle: "front" };
@@ -368,7 +382,7 @@ export function createGameRuntime(
       current = Object.freeze({
         ...current,
         race,
-        status: "paused",
+        status: race.phase === "finished" ? current.status : "paused",
         raceHandoff: interruptRaceHandoff(
           current.raceHandoff,
           race.phase === "finished" ? "raceFinished" : race.reason,
@@ -382,9 +396,17 @@ export function createGameRuntime(
       else if (match.phase === "running") {
         match = matchHost.step(match, current.race, current.tick);
         if (isTerminalRace(current.race)) input.clear();
-        current = Object.freeze({ ...current, status: match.phase === "running" ? "running" : "paused" });
+        current = Object.freeze({
+          ...current,
+          status: match.phase === "running" || hasFinishCoast(current.race, current.tick) ? "running" : "paused",
+        });
       }
       if (match !== current.aiMatch) current = Object.freeze({ ...current, aiMatch: match });
+    }
+    if (inputFrame && current.race.phase === "finished" && current.aiMatch?.phase !== "running" &&
+        !hasFinishCoast(current.race, current.tick) && current.status === "running") {
+      input.clear();
+      current = Object.freeze({ ...current, status: "paused" });
     }
     if (!current.aiMatch) matchHost = null;
     if (
@@ -874,6 +896,7 @@ export function createGameRuntime(
         if (result.droppedMs > 0 && isStagingOpen(state.staging)) interruptStaging("timeDropped");
         if (result.droppedMs > 0 && state.raceHandoff.phase === "active") stopRaceHandoff("timeDropped");
         if (
+          state.status === "paused" &&
           state.aiMatch?.phase !== "running" &&
           state.burnout.phase !== "idle" &&
           !isBurnoutOpen(state.burnout) &&

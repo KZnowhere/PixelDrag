@@ -91,6 +91,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
+    (s.race.phase !== "finished" || s.status !== "running") &&
     (isTerminalRace(s.race) ||
       st.phase === "cancelled" ||
       b.phase === "cancelled" ||
@@ -204,7 +205,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
         ? "WAIT FOR GREEN"
         : t.phase === "launched"
           ? s.race.phase === "finished"
-            ? "RIVAL RACING"
+            ? m?.phase === "running" ? "RIVAL RACING" : "FINISH • COASTING"
             : auto
               ? "AUTO"
               : "MANUAL"

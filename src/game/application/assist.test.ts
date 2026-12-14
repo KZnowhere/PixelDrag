@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { createCatalogAvailability } from "../domain/vehicles/availability";
-import { createGameRuntime } from "./runtime";
+import { createGameRuntime, FINISH_COAST_TICKS } from "./runtime";
 import { canReady } from "../domain/burnout/staging";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 
@@ -56,6 +56,34 @@ for (const v of vehicleRegistry.listVehicles())
     for (let i = 0; i < 57; i++) advance();
     expect(r.getSnapshot().tree.phase).toBe("green");
     r.input.keyDown("KeyW");
-    for (let i = 0; i < 5000 && r.getSnapshot().status === "running"; i++) advance();
-    expect(r.getSnapshot().race.phase).toBe("finished");
+    let finishEvents = 0;
+    r.on("raceFinished", () => { finishEvents++; });
+    for (let i = 0; i < 5000 && r.getSnapshot().status === "running" &&
+      r.getSnapshot().race.phase !== "finished"; i++) advance();
+    const crossing = r.getSnapshot();
+    if (crossing.race.phase !== "finished") throw Error("No finish");
+    expect(crossing.status).toBe("running");
+    expect(crossing.vehicle.distanceM).toBeGreaterThanOrEqual(crossing.race.finish.finishBeamM);
+    expect(crossing.vehicle.speedMps).toBeGreaterThan(0);
+    expect(crossing.raceTelemetry?.closed).toBe(true);
+    // Held controls must not drive a finished race or mutate its result.
+    r.input.keyDown("KeyW");
+    advance();
+    const coast = r.getSnapshot();
+    expect(coast.vehicle.distanceM).toBeGreaterThan(crossing.vehicle.distanceM);
+    expect(coast.vehicle.speedMps).toBeGreaterThan(0);
+    expect(coast.race).toBe(crossing.race);
+    expect(coast.raceTelemetry).toBe(crossing.raceTelemetry);
+    expect(r.getPedals().throttle).toBe(0);
+    for (let i = 1; i < FINISH_COAST_TICKS; i++) advance();
+    const stopped = r.getSnapshot();
+    expect(stopped.status).toBe("paused");
+    expect(stopped.race).toBe(crossing.race);
+    expect(stopped.raceTelemetry).toBe(crossing.raceTelemetry);
+    expect(stopped.tick).toBe(crossing.tick + FINISH_COAST_TICKS);
+    expect(finishEvents).toBe(1);
+    advance();
+    expect(r.getSnapshot()).toBe(stopped);
+    r.reset();
+    expect(r.getSnapshot().race.phase).toBe("idle");
   });
