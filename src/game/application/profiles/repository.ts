@@ -1,6 +1,12 @@
-import {parseProgression,type PlayerProgression} from "../../domain/progression";
-export type GarageChange=(garage:PlayerProgression)=>PlayerProgression;
-import {parseTransactionRequest,planTransaction,sameWallet,type TransactionRequest,type TransactionReceipt} from "../../domain/economy/ledger";
+import { parseProgression, type PlayerProgression } from "../../domain/progression";
+export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
+import {
+  parseTransactionRequest,
+  planTransaction,
+  sameWallet,
+  type TransactionRequest,
+  type TransactionReceipt,
+} from "../../domain/economy/ledger";
 import { object, parseSave, makeSave, SAVE_VERSION, type SaveDocument } from "../save/schema";
 import { SaveConflictError } from "../save/storage";
 import { createPlayerProfile } from "../../domain/player";
@@ -17,7 +23,7 @@ export interface ProfileSnapshot {
   readonly revision: number;
   readonly profiles: readonly ProfileRecord[];
   readonly legacyMigrated?: true;
-  readonly guest?: Readonly<{current:SaveDocument;backup:SaveDocument|null}>;
+  readonly guest?: Readonly<{ current: SaveDocument; backup: SaveDocument | null }>;
 }
 /** Implementations must compare revision and replace the WHOLE document atomically.
  * null denotes a genuinely absent document; read/parse errors must reject instead.
@@ -26,104 +32,174 @@ export interface ProfileStore {
   read(): Promise<unknown>;
   commit(expectedRevision: number, next: ProfileSnapshot): Promise<void>;
 }
-export interface TransactionCommit {readonly snapshot:ProfileSnapshot;readonly receipt:TransactionReceipt;readonly replayed:boolean;}
+export interface TransactionCommit {
+  readonly snapshot: ProfileSnapshot;
+  readonly receipt: TransactionReceipt;
+  readonly replayed: boolean;
+}
 export interface ProfileRepository {
   read(): Promise<ProfileSnapshot>;
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
-  saveGuest(expectedRevision:number,document:SaveDocument):Promise<ProfileSnapshot>;
-  transact(expectedRevision:number,id:string,request:TransactionRequest,now?:Date,change?:GarageChange):Promise<TransactionCommit>;
+  saveGuest(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
+  transact(
+    expectedRevision: number,
+    id: string,
+    request: TransactionRequest,
+    now?: Date,
+    change?: GarageChange,
+  ): Promise<TransactionCommit>;
 }
-export const emptyProfiles: ProfileSnapshot = Object.freeze({version: PROFILE_REPOSITORY_VERSION, revision: 0, profiles: Object.freeze([])});
+export const emptyProfiles: ProfileSnapshot = Object.freeze({
+  version: PROFILE_REPOSITORY_VERSION,
+  revision: 0,
+  profiles: Object.freeze([]),
+});
 function canonicalId(id: unknown): string {
-  if(typeof id!=="string")throw new RangeError("Invalid profile ID");
-  return createPlayerProfile(id,"Profile").id;
+  if (typeof id !== "string") throw new RangeError("Invalid profile ID");
+  return createPlayerProfile(id, "Profile").id;
 }
 function revision(value: unknown): number {
-  if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw new RangeError("Invalid repository revision");
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw new RangeError("Invalid repository revision");
   return value;
 }
-function profileSave(value:unknown):SaveDocument {
-  if(object(value).version!==SAVE_VERSION)throw new Error("Legacy profile save requires migration");
-  const save=parseSave(value);
-  if(!save.progress.player)throw new Error("Profile save requires player identity");
+function profileSave(value: unknown): SaveDocument {
+  if (object(value).version !== SAVE_VERSION) throw new Error("Legacy profile save requires migration");
+  const save = parseSave(value);
+  if (!save.progress.player) throw new Error("Profile save requires player identity");
   return save;
 }
-function record(value:unknown):ProfileRecord {
-  const raw=object(value),id=canonicalId(raw.id),current=profileSave(raw.current);
-  const backup=raw.backup===null?null:profileSave(raw.backup);
-  if(current.progress.player!.id!==id||(backup&&backup.progress.player!.id!==id))throw new Error("Profile identity mismatch");
-  return Object.freeze({id,current,backup});
+function record(value: unknown): ProfileRecord {
+  const raw = object(value),
+    id = canonicalId(raw.id),
+    current = profileSave(raw.current);
+  const backup = raw.backup === null ? null : profileSave(raw.backup);
+  if (current.progress.player!.id !== id || (backup && backup.progress.player!.id !== id))
+    throw new Error("Profile identity mismatch");
+  return Object.freeze({ id, current, backup });
 }
-export function parseProfileSnapshot(value:unknown):ProfileSnapshot {
-  if(value===null)return emptyProfiles;
-  const raw=object(value);
-  if(raw.version!==PROFILE_REPOSITORY_VERSION)throw new Error("Unsupported profile repository version");
-  const rev=revision(raw.revision);
-  if(rev===0||!Array.isArray(raw.profiles))throw new Error("Invalid stored repository");
-  const profiles=Array.from(raw.profiles,record);
-  if(new Set(profiles.map(p=>p.id)).size!==profiles.length)throw new Error("Duplicate profile identity");
-  if(raw.legacyMigrated!==undefined&&raw.legacyMigrated!==true)throw new Error("Invalid migration marker");
-  const guest=raw.guest===undefined?undefined:object(raw.guest);
-  const guestRecord=guest?Object.freeze({current:parseSave(guest.current),backup:guest.backup===null?null:parseSave(guest.backup)}):undefined;
-  if(guestRecord&&(guestRecord.current.progress.player||guestRecord.backup?.progress.player))throw new Error("Guest identity mismatch");
-  return Object.freeze({version:PROFILE_REPOSITORY_VERSION,revision:rev,profiles:Object.freeze(profiles),...(guestRecord?{guest:guestRecord}:{}),...(raw.legacyMigrated===true?{legacyMigrated:true as const}:{})});
+export function parseProfileSnapshot(value: unknown): ProfileSnapshot {
+  if (value === null) return emptyProfiles;
+  const raw = object(value);
+  if (raw.version !== PROFILE_REPOSITORY_VERSION) throw new Error("Unsupported profile repository version");
+  const rev = revision(raw.revision);
+  if (rev === 0 || !Array.isArray(raw.profiles)) throw new Error("Invalid stored repository");
+  const profiles = Array.from(raw.profiles, record);
+  if (new Set(profiles.map((p) => p.id)).size !== profiles.length) throw new Error("Duplicate profile identity");
+  if (raw.legacyMigrated !== undefined && raw.legacyMigrated !== true) throw new Error("Invalid migration marker");
+  const guest = raw.guest === undefined ? undefined : object(raw.guest);
+  const guestRecord = guest
+    ? Object.freeze({
+        current: parseSave(guest.current),
+        backup: guest.backup === null ? null : parseSave(guest.backup),
+      })
+    : undefined;
+  if (guestRecord && (guestRecord.current.progress.player || guestRecord.backup?.progress.player))
+    throw new Error("Guest identity mismatch");
+  return Object.freeze({
+    version: PROFILE_REPOSITORY_VERSION,
+    revision: rev,
+    profiles: Object.freeze(profiles),
+    ...(guestRecord ? { guest: guestRecord } : {}),
+    ...(raw.legacyMigrated === true ? { legacyMigrated: true as const } : {}),
+  });
 }
 /** Storage-independent repository. Revision checks are optimistic; the provider
  * must also compare at commit to prevent a race between reading and writing. */
-export function createProfileRepository(store:ProfileStore):ProfileRepository {
-  const read=async()=>parseProfileSnapshot(await store.read());
-  async function change(expectedRevision:number,document:SaveDocument,id?:string):Promise<ProfileSnapshot>{
+export function createProfileRepository(store: ProfileStore): ProfileRepository {
+  const read = async () => parseProfileSnapshot(await store.read());
+  async function change(expectedRevision: number, document: SaveDocument, id?: string): Promise<ProfileSnapshot> {
     revision(expectedRevision);
-    const save=profileSave(document);
-    const playerId=save.progress.player!.id;
-    const target=id===undefined?playerId:canonicalId(id);
-    if(target!==playerId)throw new Error("Profile identity mismatch");
-    const before=await read();
-    if(before.revision!==expectedRevision)throw new SaveConflictError();
-    const existing=before.profiles.find(p=>p.id===target);
-    if(id===undefined&&existing)throw new Error("Profile already exists");
-    if(id!==undefined&&!existing)throw new Error("Profile not found");
-    if(existing&&!sameWallet(existing.current.progress.player!,save.progress.player!))throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
-    if(existing&&JSON.stringify(existing.current)===JSON.stringify(save))return before;
-    if(before.revision===Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
-    const nextRecord=Object.freeze({id:target,current:save,backup:existing?.current??null});
-    const profiles=existing?before.profiles.map(p=>p.id===target?nextRecord:p):[...before.profiles,nextRecord];
-    const next=Object.freeze({...before,revision:before.revision+1,profiles:Object.freeze(profiles)});
-    await store.commit(before.revision,next);
+    const save = profileSave(document);
+    const playerId = save.progress.player!.id;
+    const target = id === undefined ? playerId : canonicalId(id);
+    if (target !== playerId) throw new Error("Profile identity mismatch");
+    const before = await read();
+    if (before.revision !== expectedRevision) throw new SaveConflictError();
+    const existing = before.profiles.find((p) => p.id === target);
+    if (id === undefined && existing) throw new Error("Profile already exists");
+    if (id !== undefined && !existing) throw new Error("Profile not found");
+    if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
+      throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
+    if (existing && JSON.stringify(existing.current) === JSON.stringify(save)) return before;
+    if (before.revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    const nextRecord = Object.freeze({ id: target, current: save, backup: existing?.current ?? null });
+    const profiles = existing
+      ? before.profiles.map((p) => (p.id === target ? nextRecord : p))
+      : [...before.profiles, nextRecord];
+    const next = Object.freeze({ ...before, revision: before.revision + 1, profiles: Object.freeze(profiles) });
+    await store.commit(before.revision, next);
     return next;
   }
-  async function transact(expectedRevision:number,id:string,request:TransactionRequest,now=new Date(),change?:GarageChange):Promise<TransactionCommit>{
+  async function transact(
+    expectedRevision: number,
+    id: string,
+    request: TransactionRequest,
+    now = new Date(),
+    change?: GarageChange,
+  ): Promise<TransactionCommit> {
     revision(expectedRevision);
-    const target=canonicalId(id),before=await read(),existing=before.profiles.find(p=>p.id===target);
-    if(!existing)throw new Error("Profile not found");
-    const player=existing.current.progress.player!;
-    const command=parseTransactionRequest(request);
-    if(before.revision!==expectedRevision&&!player.ledger?.entries.some(e=>e.id===command.id))throw new SaveConflictError();
-    const plan=planTransaction(player.credits,player.ledger,command,now.toISOString());
+    const target = canonicalId(id),
+      before = await read(),
+      existing = before.profiles.find((p) => p.id === target);
+    if (!existing) throw new Error("Profile not found");
+    const player = existing.current.progress.player!;
+    const command = parseTransactionRequest(request);
+    if (before.revision !== expectedRevision && !player.ledger?.entries.some((e) => e.id === command.id))
+      throw new SaveConflictError();
+    const plan = planTransaction(player.credits, player.ledger, command, now.toISOString());
     // A confirmed identical retry is read-only, even if its expected revision is now stale.
-    if(plan.replayed)return Object.freeze({snapshot:before,receipt:plan.receipt,replayed:true});
-    if(before.revision!==expectedRevision)throw new SaveConflictError();
-    if(before.revision>=Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
-    const current=makeSave({...existing.current.progress,player:{...player,...(change?{progression:parseProgression(change(parseProgression(player.progression)))}:{}),credits:plan.balance,ledger:plan.ledger}},now);
-    const row=Object.freeze({id:target,current,backup:existing.current});
-    const next=Object.freeze({...before,revision:before.revision+1,profiles:Object.freeze(before.profiles.map(p=>p.id===target?row:p))});
-    await store.commit(before.revision,next);
-    return Object.freeze({snapshot:next,receipt:plan.receipt,replayed:false});
+    if (plan.replayed) return Object.freeze({ snapshot: before, receipt: plan.receipt, replayed: true });
+    if (before.revision !== expectedRevision) throw new SaveConflictError();
+    if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    const current = makeSave(
+      {
+        ...existing.current.progress,
+        player: {
+          ...player,
+          ...(change ? { progression: parseProgression(change(parseProgression(player.progression))) } : {}),
+          credits: plan.balance,
+          ledger: plan.ledger,
+        },
+      },
+      now,
+    );
+    const row = Object.freeze({ id: target, current, backup: existing.current });
+    const next = Object.freeze({
+      ...before,
+      revision: before.revision + 1,
+      profiles: Object.freeze(before.profiles.map((p) => (p.id === target ? row : p))),
+    });
+    await store.commit(before.revision, next);
+    return Object.freeze({ snapshot: next, receipt: plan.receipt, replayed: false });
   }
-  async function saveGuest(expectedRevision:number,document:SaveDocument):Promise<ProfileSnapshot>{
-    revision(expectedRevision);const current=parseSave(document);
-    if(current.progress.player)throw new Error("Guest identity mismatch");
-    const before=await read();if(before.revision!==expectedRevision)throw new SaveConflictError();
-    if(before.guest&&JSON.stringify(before.guest.current)===JSON.stringify(current))return before;
-    if(before.revision>=Number.MAX_SAFE_INTEGER)throw new RangeError("Repository revision exhausted");
-    const next=Object.freeze({...before,revision:before.revision+1,guest:Object.freeze({current,backup:before.guest?.current??null})});
-    await store.commit(before.revision,next);return next;
+  async function saveGuest(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot> {
+    revision(expectedRevision);
+    const current = parseSave(document);
+    if (current.progress.player) throw new Error("Guest identity mismatch");
+    const before = await read();
+    if (before.revision !== expectedRevision) throw new SaveConflictError();
+    if (before.guest && JSON.stringify(before.guest.current) === JSON.stringify(current)) return before;
+    if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    const next = Object.freeze({
+      ...before,
+      revision: before.revision + 1,
+      guest: Object.freeze({ current, backup: before.guest?.current ?? null }),
+    });
+    await store.commit(before.revision, next);
+    return next;
   }
-  return Object.freeze({read,transact,saveGuest,get:async(id:string)=>{
-    const target=canonicalId(id);
-    return (await read()).profiles.find(p=>p.id===target)??null;
-  },create:(expectedRevision:number,document:SaveDocument)=>change(expectedRevision,document),
-    save:(expectedRevision:number,id:string,document:SaveDocument)=>change(expectedRevision,document,id)});
+  return Object.freeze({
+    read,
+    transact,
+    saveGuest,
+    get: async (id: string) => {
+      const target = canonicalId(id);
+      return (await read()).profiles.find((p) => p.id === target) ?? null;
+    },
+    create: (expectedRevision: number, document: SaveDocument) => change(expectedRevision, document),
+    save: (expectedRevision: number, id: string, document: SaveDocument) => change(expectedRevision, document, id),
+  });
 }

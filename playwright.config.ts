@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.E2E_URL ?? "http://127.0.0.1:3000";
+const chromium = { launchOptions: { executablePath: process.env.CHROMIUM_PATH } };
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -9,16 +12,29 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: "http://127.0.0.1:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
-    { name: "desktop-chromium", testMatch: "**/*.desktop.spec.ts", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile-chromium", testMatch: "**/*.mobile.spec.ts", use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop-chromium",
+      testMatch: "**/*.desktop.spec.ts",
+      use: { ...devices["Desktop Chrome"], ...chromium },
+    },
+    {
+      name: "mobile-chromium",
+      testMatch: "**/*.mobile.spec.ts",
+      use: { ...devices["Pixel 7"], ...chromium },
+    },
     { name: "mobile-webkit", testMatch: "**/*.mobile.spec.ts", use: { ...devices["iPhone 13"] } },
+    ...(process.env.TEST_FIREFOX
+      ? [{ name: "desktop-firefox", testMatch: "**/*.desktop.spec.ts", use: devices["Desktop Firefox"] }]
+      : []),
   ],
-  webServer: {
-    command: "npm run start -- --hostname 127.0.0.1",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: process.env.E2E_URL
+    ? undefined
+    : {
+        command: "npm run start -- --hostname 127.0.0.1",
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
 });

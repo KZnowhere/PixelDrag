@@ -9,7 +9,8 @@ export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Ga
     width: parent.clientWidth,
     height: parent.clientHeight,
     backgroundColor: "#242830",
-    fps: { limit: runtime.getSnapshot().settings.fpsLimit },
+    // The scene samples the fixed-step clock. A second cap here discards the
+    // fractional remainder of each frame and skips draws even at 60 Hz.
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },

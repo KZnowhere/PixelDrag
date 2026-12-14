@@ -7,7 +7,7 @@ export function SettingsEffects() {
   useEffect(() => {
     const root = document.documentElement;
     root.lang = settings.language;
-    root.dataset.motion=settings.reducedMotion?"reduced":"normal";
+    root.dataset.motion = settings.reducedMotion ? "reduced" : "normal";
     root.dataset.gameDisplay = settings.display;
     root.dataset.touchControls = settings.touchControls;
     return () => {

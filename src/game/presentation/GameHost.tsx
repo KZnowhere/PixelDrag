@@ -6,7 +6,7 @@ import { useGameRuntime } from "./GameProvider";
 export function GameHost() {
   const runtime = useGameRuntime();
   const host = useRef<HTMLDivElement>(null);
-  const [attempt,retry]=useState(0);
+  const [attempt, retry] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,7 +19,16 @@ export function GameHost() {
       .then(({ createGame }) => {
         if (disposed) return;
         const game = createGame(parent, runtime);
-        destroy = () => game.destroy(true);
+        const resize = () => {
+          if (game.isBooted && parent.clientWidth && parent.clientHeight)
+            game.scale.setParentSize(parent.clientWidth, parent.clientHeight);
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(parent);
+        destroy = () => {
+          observer.disconnect();
+          game.destroy(true);
+        };
       })
       .catch((reason: unknown) => {
         if (!disposed) setError(reason instanceof Error ? reason.message : "Game initialization failed");
@@ -28,10 +37,24 @@ export function GameHost() {
       disposed = true;
       destroy?.();
     };
-  }, [runtime,attempt]);
+  }, [runtime, attempt]);
 
-  return <>
-    <div className="game-host" ref={host} aria-label="PixelDrag 2D preview" />
-    {error && <p role="alert">Unable to start track · {error} <button onClick={()=>{setError(null);retry(n=>n+1);}}>Retry</button></p>}
-  </>;
+  return (
+    <>
+      <div className="game-host" ref={host} aria-label="PixelDrag 2D preview" />
+      {error && (
+        <p role="alert">
+          Unable to start track · {error}{" "}
+          <button
+            onClick={() => {
+              setError(null);
+              retry((n) => n + 1);
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+    </>
+  );
 }
