@@ -1,3 +1,4 @@
+import { dieselParts } from "./vehicles/dieselParts";
 import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
@@ -53,6 +54,7 @@ export const parts = [
   { id: "n2o", slot: "Nitrous", name: "Wet nitrous kit", price: 1250, stat: "4 s charge" },
   { id: "lock", slot: "Launch", name: "Line lock", price: 300, stat: "Front hold" },
   { id: "trans", slot: "Launch", name: "Transbrake", price: 760, stat: "Stage hold" },
+  ...dieselParts,
 ] as const;
 export type Part = (typeof parts)[number];
 export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle) {
@@ -61,8 +63,24 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
   );
   const auto = transmission.kind === "automatic" || transmission.kind === "drag-automatic";
   switch (item.id) {
+    case "kd-vgt":
+    case "kd-big":
+    case "kd-compound":
+    case "kd-fuel":
+    case "kd-rail":
+    case "kd-pump":
+    case "kd-ice":
+    case "kd-inlet":
+      return engine.injectionMg !== undefined;
+    case "kd-clutch":
+      return transmission.id === "kd6-manual";
+    case "kd-leaf":
+      return v.bodyStyle === "pickup" && v.suspension !== undefined;
+    case "front-sport":
+    case "front-radial":
+      return !!v.splitTires;
     case "slick":
-      return v.bodyStyle !== "pickup";
+      return v.bodyStyle !== "pickup" || !!v.splitTires;
     case "lock":
       return drive.layout === "RWD";
     case "trans":
@@ -89,12 +107,15 @@ export const installed = (car: OwnedVehicle | undefined, slot: Part["slot"]) =>
   parts.find((item) => item.slot === slot && car?.installed?.includes(item.id));
 export const appearance = (car?: OwnedVehicle) => {
   const wheel = installed(car, "Wheels"),
-    tire = installed(car, "Tires");
+    tire = installed(car, "Tires"),
+    front = installed(car, "Front tires");
   return {
     ...car?.style,
+    heightMm: car?.tune?.height ?? 0,
+    frontCompound: front?.id === "front-radial" ? 1 : front ? 3 : 0,
     ...(wheel ? { wheel: wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 } : {}),
     ...(installed(car, "Exhaust") ? { pipe: 1 } : {}),
-    compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : 0,
+    compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : car && tire && catalog.getVehicle(car.configuration.vehicleId).splitTires ? 3 : 0,
   };
 };
 export function acquire(p: PlayerProgression, id: string, vehicleId: string, availability = playableCatalog) {
@@ -139,10 +160,10 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
         ? {
             ...v,
             installed: ids,
-            tune:
-              item.id === "n2o" && existing === item && v.tune
-                ? Object.fromEntries(Object.entries(v.tune).filter(([k]) => k !== "spray"))
-                : v.tune,
+            tune: v.tune && Object.fromEntries(Object.entries(v.tune).filter(([k]) =>
+              !(k === "spray" && item.id === "n2o" && existing === item) &&
+              !(k === "boost" && item.slot === "Induction" && (item.id.startsWith("kd-") || existing?.id.startsWith("kd-")))
+            )),
           }
         : v,
     ),

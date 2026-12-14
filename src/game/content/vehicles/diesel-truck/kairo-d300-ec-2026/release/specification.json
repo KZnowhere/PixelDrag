@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "specification",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Checked the 2026 fictional D300 against the supplied engineering brief. Geometry, 215/70 R15, KD6 ratios, full-load plateau and rated power are covered in docs/kairo-d300.md and kairo.test.ts. Exact reference-trim verification remains open because the distributor returned HTTP 403. Unverified calibration values are identified as estimates."
+}

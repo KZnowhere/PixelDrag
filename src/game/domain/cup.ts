@@ -45,7 +45,7 @@ export function qualifies(c: Cup, id: string, p?: PlayerProgression) {
       !car ||
       (!car.installed?.length &&
         !Object.keys(car.tune ?? {}).length &&
-        !car.configuration.conversionParts?.length &&
+        // Paid fitting kits remain reusable. None engages with the complete stock powertrain below.
         car.configuration.engineId === registry.getVehicle(id).stockEngineId &&
         car.configuration.transmissionId === registry.getVehicle(id).stockTransmissionId &&
         drive.layout === registry.getVehicle(id).drivetrain)

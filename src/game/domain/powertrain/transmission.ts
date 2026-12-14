@@ -17,6 +17,7 @@ export const ratioInGear = (box: TransmissionDefinition, gear: number) => {
 export interface GearboxInput {
   readonly rpm: number;
   readonly wheelOmega: number;
+  readonly roadOmega?: number;
   readonly clutchPedal: number;
   readonly automatic: boolean;
   readonly shifts: readonly ("shiftUp" | "shiftDown")[];
@@ -29,9 +30,13 @@ export function advanceGearbox(box: TransmissionDefinition, engine: EngineDefini
   if (state.shiftRemainingS > 0) return { ...state, shiftRemainingS: Math.max(0, state.shiftRemainingS - dt) };
   let next = state.gear;
   if (input.automatic) {
+    const road = box.roadSpeedSensor ? input.roadOmega : undefined;
+    const shiftOmega = Math.min(input.wheelOmega, road ?? Infinity);
+    // Hold the current gear while the driven axle runs ahead of road speed.
+    const synced = (road === undefined ? .83 : .92) * input.shiftRpm * radiansPerSecondPerRpm;
     if (next <= 0) next = 1;
     else if (input.rpm >= input.shiftRpm &&
-        input.wheelOmega * ratioInGear(box, next) >= .83 * input.shiftRpm * radiansPerSecondPerRpm) next++;
+        shiftOmega * ratioInGear(box, next) >= synced) next++;
     else if (next > 1 && input.rpm < input.shiftRpm * .48) next--;
   } else if (input.shifts.length) {
     next += input.shifts[0] === "shiftUp" ? 1 : -1;
@@ -55,7 +60,7 @@ export function transmitTorque(box: TransmissionDefinition, state: GearboxState,
   const slipRadS = pumpOmega - turbineOmega;
   const engagement = 1 - clamp(clutchPedal, 0, 1);
   const capacity = box.capacityNm * engagement;
-  const crankLoadNm = clamp(slipRadS * (converter ? 1.5 : 4) * engagement, -capacity, capacity);
+  const crankLoadNm = clamp(slipRadS * (box.couplingNmS ?? (converter ? 1.5 : 4)) * engagement, -capacity, capacity);
   const speedRatio = clamp(turbineOmega / Math.max(1, pumpOmega), 0, 1);
   const multiplication = converter && crankLoadNm > 0 ? 1 + (box.stallMultiplier - 1) * (1 - speedRatio) : 1;
   return { crankLoadNm, outputNm: crankLoadNm * ratio * box.efficiency * multiplication, slipRadS };

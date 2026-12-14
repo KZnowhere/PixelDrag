@@ -23,12 +23,11 @@ The visual manifest must be at
 `public/assets/vehicles/<category-id>/<vehicle-id>/manifest.json`.
 Do not register a fake sprite or copy a prototype chassis to populate a category.
 
-## First planned model (not registered)
+## First individual model
 
-Category ID: diesel-truck (display label Diesel Pickup).
-Vehicle ID: kairo-d300-ec-2026.
-Its individual D01–D12 PR will supply actual specifications and original/authorized assets.
-No engine or transmission definition for this model is created in VC03.
+The [Kairo D300](diesel-truck/kairo-d300-ec-2026/index.ts) uses the Diesel Pickup
+category (`diesel-truck`) and shared [KD powertrain definitions](../components/kd.ts).
+Its [reference and benchmark record](../../../../docs/kairo-d300.md) covers D01–D12.
 
 Registration validates references and stock fitment, but is not release approval.
 Register a separate lifecycle record in `vehicles/lifecycle.ts` for each model.

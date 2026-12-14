@@ -1,3 +1,4 @@
+import { turboSpec } from "./vehicles/dieselParts";
 import { vehicleRegistry } from "./vehicles/catalog";
 import type { VehicleConfiguration } from "./vehicles/definitions";
 import { stockEcu, validateEcu } from "./powertrain/induction";
@@ -6,8 +7,10 @@ import type { PhysicsSetup } from "./physics/vehicle";
 import type { Differential } from "./powertrain/drivetrain";
 
 export type Tune = Readonly<Record<string, number>>;
-export function ranges(config: VehicleConfiguration, nitrous = false) {
-  const { engine, transmission, drive } = vehicleRegistry.resolveConfiguration(config);
+export function ranges(config: VehicleConfiguration, nitrous = false, installed: readonly string[] = []) {
+  const { engine, transmission, drive, chassis } = vehicleRegistry.resolveConfiguration(config);
+  const { maxBoostPa } = turboSpec(engine, installed);
+  const ratioStep = transmission.id === "kd6-manual" ? .001 : .01;
   const ecu = stockEcu(engine),
     launch = launchRpmRange(engine);
   const field = (
@@ -23,11 +26,11 @@ export function ranges(config: VehicleConfiguration, nitrous = false) {
     field("rpm", "Engine · Redline", "rpm", engine.idleRpm + 500, engine.limiterRpm, 50, engine.limiterRpm),
     field("cap", "ECU · Torque cap", "Nm", 100, 4000, 20, 4000),
     ...(engine.maxBoostPa
-      ? [field("boost", "Boost", "kPa", 0, engine.maxBoostPa / 1000, 1, engine.maxBoostPa / 1000)]
+      ? [field("boost", "Boost", "kPa", 0, maxBoostPa / 1000, 1, maxBoostPa / 1000)]
       : []),
     field("fuel", "Fuel · Lambda", "λ", 0.65, 2.2, 0.01, ecu.fuelLambda[0]),
     field("retard", "Ignition retard", "°", 0, 25, 1, 0),
-    field("final", "Transmission · Final drive", "×", 2, 6, 0.01, transmission.finalDriveRatio),
+    field("final", "Transmission · Final drive", "×", 2, 6, ratioStep, transmission.finalDriveRatio),
     field(
       "shift",
       "Automatic · Shift RPM",
@@ -44,7 +47,7 @@ export function ranges(config: VehicleConfiguration, nitrous = false) {
         "×",
         Math.ceil(ratio * 75) / 100,
         Math.floor(ratio * 125) / 100,
-        0.01,
+        ratioStep,
         ratio,
       ),
     ),
@@ -68,19 +71,19 @@ export function ranges(config: VehicleConfiguration, nitrous = false) {
           ),
         ]
       : []),
-    field("diff", "Differential", "", 0, 2, 1, drive.layout === "RWD" ? 1 : 0),
+    field("diff", "Differential", "", 0, 2, 1, installed.includes("lsd") || (drive.layout === "RWD" && drive.rearDiff === "limited-slip") ? 1 : 0),
     ...(drive.layout === "AWD"
       ? [field("split", "AWD · Front torque", "%", 5, 95, 1, Math.round(drive.frontFraction * 100))]
       : []),
-    field("damping", "Suspension · Damping", "Ns/m", 2500, 8500, 100, 4700),
+    field("damping", "Suspension · Damping", "Ns/m", 2500, 8500, 100, chassis.suspension?.dampingNsM ?? 4700),
     field("front", "Front tires", "kPa", 140, 300, 5, 205),
     field("rear", "Rear tires", "kPa", 140, 300, 5, 205),
     field("launch", "Launch control", "rpm", launch.min, launch.max, 1, Math.round(engine.redlineRpm * 0.55)),
   ];
 }
-export function parseTune(config: VehicleConfiguration, value: unknown, nitrous = false): Tune {
+export function parseTune(config: VehicleConfiguration, value: unknown, nitrous = false, installed: readonly string[] = []): Tune {
   if (!value || Array.isArray(value) || typeof value !== "object") throw new Error("Invalid tune");
-  const rules = ranges(config, nitrous);
+  const rules = ranges(config, nitrous, installed);
   for (const [k, v] of Object.entries(value)) {
     const rule = rules.find((r) => r.key === k);
     if (

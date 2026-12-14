@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "gameplay",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "In a single-candidate QA build, e2e/kairo.catalog.spec.ts purchased the 12,500-credit truck, previewed four recipes, fitted a paid build, converted to AWD and completed a quarter mile. kairoCompetition.test.ts exercised seven rival assignments, seven difficulty levels, a Diesel Cup field and AI finishes at all three distances."
+}

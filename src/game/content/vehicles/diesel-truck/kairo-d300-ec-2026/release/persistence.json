@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "persistence",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Verified LocalStorage after reload for custom trim, gear 1 at 4.509, the Pro recipe and its AWD swap. catalog-release.spec.ts retained the original legacy slot, read-only archived truck, build and tune after a D300 purchase. The insufficient-funds review left the wallet unchanged."
+}

@@ -23,7 +23,7 @@ const assemblies = {
 export function stockDrive(chassis: ChassisDefinition, layout = chassis.drivetrain): DriveAssembly {
   const frontFraction = layout === "FWD" ? 1 : layout === "RWD" ? 0 :
     chassis.drivetrain === "AWD" ? chassis.frontDriveFraction : .5;
-  return { layout, frontFraction, ...assemblies[layout], frontDiff: "open", rearDiff: "limited-slip", centerDiff: "open" };
+  return { layout, frontFraction, ...assemblies[layout], frontDiff: "open", rearDiff: chassis.rearDifferential ?? "limited-slip", centerDiff: "open" };
 }
 
 export function validateDrive(drive: DriveAssembly) {

@@ -1,3 +1,4 @@
+import { d300 } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleContent, vehicleRegistry } from "../../domain/vehicles/catalog";
 import type { ChassisDefinition } from "../../domain/vehicles/definitions";
 
@@ -19,7 +20,8 @@ export const silhouettes = {
 export const point = (x: number, y: number) => ({ x: Math.round(x), y: Math.round(y) });
 export type Point = ReturnType<typeof point>;
 export function makeManifest(v: ChassisDefinition) {
-  const profile = silhouettes[v.category] ?? silhouettes.coupe;
+  const pickup = v.visualAssetId === d300.visualAssetId;
+  const profile = pickup ? [105/251, 153/251, 96/251, 189/251, 22/81, 12, 1] as const : silhouettes[v.category] ?? silhouettes.coupe;
   const width = Math.round(v.lengthM * ppm),
     height = Math.round(v.heightM * ppm),
     belt = Math.round(height * profile[4]);
@@ -56,6 +58,15 @@ export function makeManifest(v: ChassisDefinition) {
     rearFender: rear.suspension,
     frontFender: front.suspension,
     damage: pivot,
+    ...(pickup && {
+      window: point(105, 6), cage: point(108, 8), hood: point(193, 24),
+      frontBumper: point(248, 59), rearBumper: point(2, 57),
+      headlight: point(241, 38), taillight: point(5, 31),
+      bed: point(94, 21), spoiler: point(12, 21), exhaust: point(17, 65),
+      sideExit: point(87, 67), skirt: point(126, 65), parachute: point(3, 48),
+      wheelieBar: point(7, 61), frontTire: front.center, rearTire: rear.center,
+      shadow: point(width / 2, height - 1),
+    }),
     frontBrake: front.center,
     rearBrake: rear.center,
     frontWheel: front.center,
@@ -69,11 +80,12 @@ export function makeManifest(v: ChassisDefinition) {
       anchor,
       order,
       compatible: [v.id],
-      ...(/Brake|Wheel/.test(name) ? { width: d, height: d } : { width, height }),
+      ...(/Brake|Wheel|Tire/.test(name) ? { width: d, height: d } : { width, height }),
     };
   });
   return {
     vehicleId: v.id,
+    pickup,
     // Legacy snapshots keep their historical IDs; new packages have unique per-model keys.
     assetId: vehicleContent.getPackage(v.id)?.visual.assetId ?? "midnight-" + v.category,
     version: 1,

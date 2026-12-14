@@ -6,8 +6,13 @@ test("normal build exposes no prototype cars even through direct route queries",
   page.on("pageerror", e => errors.push(e.message));
   for (const path of ["/", "/garage", "/garage?tab=tune", "/garage?tab=events&section=rivals", "/shop?tab=cars&id=prototype-rwd", "/shop?tab=parts", "/play", "/play?view=bench", "/play?boss=quay"]) {
     await openGame(page, path);
-    await expect(page.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
-    await expect(page.locator(".sprite-car,canvas,.driving-grid")).toHaveCount(0);
+    if (path.startsWith("/shop")) {
+      await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
+      await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
+    } else {
+      await expect(page.getByRole("heading", { name: "No playable vehicle selected" })).toBeVisible();
+      await expect(page.locator(".sprite-car,canvas,.driving-grid")).toHaveCount(0);
+    }
     await expect(page.getByRole("button", { name: /buy|start clock|claim arc/i })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
@@ -21,27 +26,31 @@ test("profile creation and reload remain available with zero cars", async ({ pag
   await expect(page.getByLabel("Player name", { exact: true })).toHaveValue("Catalog Driver");
   await waitSaved(page);
   await openGame(page, "/garage");
-  await expect(page.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No playable vehicle selected" })).toBeVisible();
   await expect(page.getByText("15,000", { exact: false }).first()).toBeVisible();
 });
 
 
-test("empty catalog keeps navigation available without race controls", async ({ page }) => {
+test("empty garage links to the released catalog without enabling race controls", async ({ page }) => {
   await openGame(page);
   const notice = page.getByRole("region", { name: "Vehicle catalog status" });
   await notice.getByRole("link", { name: "Garage", exact: true }).click();
   await expect(page).toHaveURL(/\/garage$/);
-  await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+  await expect(notice.getByRole("heading", { name: "No playable vehicle selected" })).toBeVisible();
   await notice.getByRole("link", { name: "Dealership", exact: true }).click();
   await expect(page).toHaveURL(/\/shop\?tab=cars$/);
-  await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+  await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
+  await page.getByLabel("Category", { exact: true }).selectOption("FWD");
+  await page.getByRole("button", { name: "Clear filter" }).click();
+  await expect(page.locator(".pager output")).toContainText("1 / 1");
+  await openGame(page, "/garage");
   await notice.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.locator(".sprite-car,canvas")).toHaveCount(0);
 });
 
 
-test("legacy vehicle and tuning survive production migration and reload", async ({ page }) => {
+test("legacy vehicle and tuning survive migration, a new purchase and reload", async ({ page }) => {
   const old = v1("Legacy Driver");
   const configuration = { vehicleId: "prototype-rwd", engineId: "petrol-i6-turbo", transmissionId: "manual-6-sport", layout: "RWD" };
   const progression = { version: 1, avatar: null, createdAt: null, lastPlayedAt: null, reputation: 5,
@@ -50,7 +59,7 @@ test("legacy vehicle and tuning survive production migration and reload", async 
     builds: [{ id: "old-build", vehicleId: "old-owned", configuration }],
     tuningPresets: [{ id: "old-preset", vehicleId: "old-owned", name: "Quarter", values: { final: 3.5 } }],
     raceHistory: [], achievements: ["first-race"], unlocks: ["garage"] };
-  const current = { ...old, progress: { ...old.progress, player: { ...old.progress.player, progression } } };
+  const current = { ...old, progress: { ...old.progress, player: { ...old.progress.player, credits: 15000, progression } } };
   const source = { revision: 1, current, backup: current };
   await seedBeforeBoot(page, source);
   await openGame(page, "/garage");
@@ -61,8 +70,23 @@ test("legacy vehicle and tuning survive production migration and reload", async 
   await expect(page.getByRole("region", { name: "Saved vehicle archive" })).toBeVisible();
   await waitSaved(page);
   const profiles = await readProfiles(page);
-  expect(profiles.profiles[0].current.progress.player).toMatchObject({ credits: 12345, progression });
+  expect(profiles.profiles[0].current.progress.player).toMatchObject({ credits: 15000, progression });
   expect(profiles.profiles[0].current.version).toBe(2);
+  await openGame(page, "/shop?tab=cars");
+  await page.getByRole("button", { name: /^Buy/ }).click();
+  await page.getByRole("button", { name: /^Confirm/ }).click();
+  await page.getByText("Owned · Drive").click();
+  await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
+  await waitSaved(page);
+  await page.reload();
+  await page.getByRole("link", { name: "Saved vehicle archive" }).click();
+  await expect(page.getByText("Prototype RWD", { exact: true })).toBeVisible();
+  const driver = (await readProfiles(page)).profiles[0].current.progress.player;
+  expect(driver.credits).toBe(2500);
+  expect(driver.progression.vehicles[0]).toEqual(progression.vehicles[0]);
+  expect(driver.progression.vehicles[1].configuration.vehicleId).toBe("kairo-d300-ec-2026");
+  expect(driver.progression.builds).toEqual(progression.builds);
+  expect(driver.progression.tuningPresets).toEqual(progression.tuningPresets);
   expect(await readSlot(page)).toEqual(source);
 });
 
@@ -112,9 +136,10 @@ test("zero-car screens keep essential navigation within representative viewports
     for (const route of ["/", "/garage", "/shop?tab=cars", "/play?mode=quick"]) {
       await openGame(page, route);
       const notice = page.getByRole("region", { name: "Vehicle catalog status" });
-      await expect(notice).toBeVisible();
-      await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
-      const boxes = await notice.locator("h2, a.button").evaluateAll(nodes => nodes.map(node => {
+      const showroom = route.startsWith("/shop");
+      if (showroom) await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
+      else await expect(notice.getByRole("heading", { name: "No playable vehicle selected" })).toBeVisible();
+      const boxes = await page.locator(showroom ? ".shop-floor h2, .shop-floor a.button, .shop-floor select" : ".catalog-notice h2, .catalog-notice a.button").evaluateAll(nodes => nodes.map(node => {
         const r = node.getBoundingClientRect();
         return { text: node.textContent, left: r.left, top: r.top, right: r.right, bottom: r.bottom,
           width: innerWidth, height: innerHeight };

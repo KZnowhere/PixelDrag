@@ -1,11 +1,22 @@
 import type { GameRuntime, GameState } from "../../application/runtime";
 import { treeLights } from "../../domain/burnout/tree";
 import { effectiveVolume } from "../../application/settings";
+import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
 
 export function motorTone(rpm: number, cylinders: number, throttle: number) {
   return { frequency: Math.max(20, (rpm * cylinders) / 120), gain: 0.028 + 0.048 * throttle };
 }
+// Pulse train at the four-stroke firing rate with a short metallic knock on each firing.
+export function dieselPulse(rpm: number, torqueNm: number, throttle: number) {
+  const load = Math.max(0, Math.min(1, torqueNm / kd.ratedTorqueNm));
+  return {
+    hz: rpm * kd.cylinders / 120,
+    knock: kd.knock.idle + load * kd.knock.load,
+    exhaust: kd.exhaust.idle + throttle * kd.exhaust.throttle + load * kd.exhaust.load,
+  };
+}
+
 /** Original synthesized voices. Oscillators and gains live only for the active provider. */
 export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const bus = ctx.createGain(),
@@ -55,7 +66,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const base = voice("triangle"),
     firing = voice("sawtooth"),
     turbo = voice("sine"),
-    rubber = voice("triangle");
+    rubber = voice("triangle"), knock = voice("square"), exhaust = voice("triangle");
   const update = (s: GameState, prev?: GameState) => {
     if (ctx.state === "closed") return;
     bus.gain.setTargetAtTime(effectiveVolume(s.settings, "effects"), ctx.currentTime, 0.012);
@@ -63,7 +74,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
     if (!setup) {
-      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0);
+      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0);
       return;
     }
     const motor = s.powertrain.engine,
@@ -73,6 +84,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const amplitude = running ? gain * (limit && s.tick % 6 < 3 ? 0.1 : 1) : 0;
     base(frequency / 2, amplitude * 1.25);
     firing(frequency, amplitude * (engine.fuel === "diesel" ? 0.85 : 0.55));
+    const rail = engine.id === kd.id;
+    const pulse = dieselPulse(motor.rpm, motor.torqueNm, motor.throttle);
+    knock(pulse.hz * kd.knock.order, rail ? amplitude * pulse.knock : 0);
+    exhaust(pulse.hz * kd.exhaust.order, rail ? amplitude * pulse.exhaust : 0);
     const boost = motor.boostPa / Math.max(1, engine.maxBoostPa);
     turbo(550 + 1200 * boost, amplitude * boost * 0.17);
     rubber(
@@ -80,7 +95,11 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
       smokeAt(s.vehicle.rear) || smokeAt(s.vehicle.front) ? amplitude * 0.48 : 0,
     );
     if (!prev) return;
-    if (running && prev.status !== "running") chord([60, 100]);
+    if (running && prev.status !== "running") {
+      if (rail) {
+        kd.starterHz.forEach((hz, i) => tone(hz, .09, i * .085, "sawtooth", bus, .038));
+      } else chord([60, 100]);
+    }
     if (s.powertrain.gearbox.gear !== prev.powertrain.gearbox.gear) tone(87, 0.12);
     if (prev.powertrain.engine.throttle > 0.28 && motor.throttle <= 0.28 && boost > 0.15)
       chord([1100, 880, 420], 0.025);

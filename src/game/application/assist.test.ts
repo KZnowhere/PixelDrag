@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { createCatalogAvailability } from "../domain/vehicles/availability";
 import { createGameRuntime } from "./runtime";
 import { canReady } from "../domain/burnout/staging";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
@@ -37,7 +38,7 @@ it("runs the installed line lock only while its own input is held",async()=>{
 });
 for (const v of vehicleRegistry.listVehicles())
   it("stages through the real pedals and runs " + v.name, () => {
-    const r = createGameRuntime();
+    const r = createGameRuntime(console.error, "retain", createCatalogAvailability([v.id], true));
     r.selectVehicle(v.id);
     r.setAssists({ stage: true, automatic: true });
     r.prepareBurnout();

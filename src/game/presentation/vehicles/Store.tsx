@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { categoryRegistry } from "../../domain/vehicles/categories";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import { rating, ranks, classNames } from "../../domain/performance";
 import { emptyProgression } from "../../domain/progression";
@@ -144,7 +145,8 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
       ? appearance({
           id: "display",
           style: owned?.style,
-          configuration: catalog.stockConfiguration(v.id),
+          tune: owned?.tune,
+          configuration: owned?.configuration ?? catalog.stockConfiguration(v.id),
           installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
         })
       : look;
@@ -153,7 +155,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
       <Bay id={model.id} look={dealer ? {} : preview} showroom>
         <div className="nameplate">
           <small>
-            {pi ? model.category + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
+            {pi ? categoryRegistry.get(model.category).label + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
           </small>
           <h2>{model.name}</h2>
         </div>
@@ -179,7 +181,10 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
             }}
           >
             {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
-              <option key={f}>{f}</option>
+              <option key={f} value={f}>
+                {dealer && f !== "All" ? categoryRegistry.get(f).label :
+                  !dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}
+              </option>
             ))}
             {dealer && (
               <>
@@ -208,7 +213,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         {dealer ? (
           <Specs
             config={catalog.stockConfiguration(model.id)}
-            compare={owned?.configuration ?? catalog.stockConfiguration(v.id)}
+            compare={owned?.configuration ?? (playableCatalog.fixtures ? catalog.stockConfiguration(v.id) : undefined)}
           />
         ) : item ? (
           <>

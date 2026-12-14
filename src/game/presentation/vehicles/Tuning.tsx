@@ -65,7 +65,7 @@ function Tuning() {
     [testing, test] = useState(false);
   const [last, storeRun] = useState<typeof before>();
   const nitrous = car?.installed?.includes("n2o");
-  const rules = ranges(config, nitrous),
+  const rules = ranges(config, nitrous, car?.installed),
     rule = rules[index],
     value = draft[rule.key] ?? rule.base;
   const edit = (n: number) => {
@@ -96,7 +96,7 @@ function Tuning() {
   function save(asPreset: boolean) {
     if (!p || !car) return;
     try {
-      const tune = parseTune(config, draft, nitrous);
+      const tune = parseTune(config, draft, nitrous, car.installed);
       if (asPreset)
         runtime.updateGarage({
           ...p,
@@ -274,7 +274,7 @@ function Tuning() {
           disabled={!preset}
           onClick={() => {
             try {
-              change(parseTune(config, preset!.values, nitrous));
+              change(parseTune(config, preset!.values, nitrous, car?.installed));
               set("Preset loaded");
             } catch {
               set("Preset incompatible");

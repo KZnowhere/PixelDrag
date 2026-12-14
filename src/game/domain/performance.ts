@@ -60,7 +60,7 @@ export function rating(id: string, garage?: PlayerProgression) {
   const car = active(garage, id);
   if (car?.installed?.some((item) => !parts.some((p) => p.id === item))) throw Error("Unrecognized part");
   const setup = fitted(id, garage),
-    tune = car?.tune ? parseTune(car.configuration, car.tune, car.installed?.includes("n2o")) : {};
+    tune = car?.tune ? parseTune(car.configuration, car.tune, car.installed?.includes("n2o"), car.installed) : {};
   function measure(map: typeof tune) {
     const build = calibrate(setup, map);
     const key = JSON.stringify(build);

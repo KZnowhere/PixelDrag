@@ -1,14 +1,18 @@
 "use client";
 import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
+import { ReferenceBuilds } from "./ReferenceBuilds";
+import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
+import { d300Spec } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { appearance, installed } from "../../domain/store";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { categoryRegistry } from "../../domain/vehicles/categories";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
-import { active, replace, conversionPreview, styleOptions, type Style } from "../../domain/workshop";
+import { active, replace, conversionPreview, styleOptions, truckOptions, type Style } from "../../domain/workshop";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
@@ -17,8 +21,14 @@ import { Tabs, Money, Pager, Icon, PixelDialog } from "../ui/Pixel";
 import { Bay, Specs } from "./Bay";
 import { manifests } from "../art/manifest";
 
+const trimLabels: Record<keyof Style, string> = {
+  paint: "Paint", stripe: "Livery", wing: "Spoiler", kit: "Body kit", wheel: "Wheels",
+  pipe: "Exhaust", cage: "Roll cage", offset: "Offset", finish: "Finish", hood: "Hood",
+  flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
+};
 const cars = playableCatalog.listVehicles(),
   tabs = ["Cars", "Build", "Style"] as const;
+const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
   const player = usePlayerProfile(),
@@ -34,7 +44,8 @@ export function Garage() {
   const [pit, openPit] = useState(false);
   const [page, flip] = useState<"Specs" | "Installed" | "Factory" | "Class">("Specs");
   const [inspect, show] = useState(false);
-  const [tab, set] = useState<(typeof tabs)[number]>("Cars");
+  const [tab, set] = useState<(typeof pickupTabs)[number]>("Cars");
+  const [preset, selectPreset] = useState(1);
   const [onlyOwned, filter] = useState(false),
     [error, setError] = useState(""),
     [busy, lock] = useState(false);
@@ -46,11 +57,15 @@ export function Garage() {
   const options = !playableCatalog.fixtures || (onlyOwned && playableOwned.length)
     ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
     : cars;
+  const pickup = manifests[vehicle.id].pickup;
+  const preview = pickup && owned && p && tab === "Presets"
+    ? planKairoBuild(p, owned.id, kairoBuilds[preset])
+    : undefined;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
     stripe: vehicle.category === "coupe" ? 1 : 0,
     wing: /pickup|truck|classic|muscle/.test(vehicle.category) ? 0 : 1,
-    kit: 1,
+    kit: pickup ? 0 : 1,
   };
   const locked =
     !!installed(owned, part === "wheel" ? "Wheels" : "Exhaust") && (part === "wheel" || part === "pipe");
@@ -62,6 +77,7 @@ export function Garage() {
     else runtime.selectVehicle(options[i].id);
     edit({});
     swap({});
+    choose("paint");
     setError("");
   };
   const proposal = { ...config, ...target };
@@ -92,7 +108,7 @@ export function Garage() {
       else
         await session.transact(
           { id: crypto.randomUUID(), kind: "service", reference: owned.id, amount: cost },
-          (garage) => replace(garage, { ...owned, tune: undefined, configuration: toFit }),
+          (garage) => replace(garage, { ...owned, tune: plan?.retainedTune, configuration: toFit }),
         );
       swap({});
       edit({});
@@ -112,10 +128,12 @@ export function Garage() {
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
-      <Bay id={vehicle.id} look={look}>
+      <Bay id={vehicle.id} look={preview ? appearance(preview.car) : look}>
         <div className="nameplate">
           <small>
-            {owned ? "OWNED" : "TEST CAR"} • {vehicle.category} · {pi.grade} {pi.points}
+            {preview ? "PREVIEW · " + kairoBuilds[preset].name : <>
+              {owned ? "OWNED" : "TEST CAR"} • {categoryRegistry.get(vehicle.category).label} · {pi.grade} {pi.points}
+            </>}
           </small>
           <h2>{vehicle.name}</h2>
         </div>
@@ -139,7 +157,7 @@ export function Garage() {
               {Math.round(plan.after.drive.efficiency * 100)}%
             </small>
             <small>New fittings · {plan.required.join(", ") || "None"}</small>
-            <small>Conversion resets the active tune</small>
+            <small>{plan.retainedTune ? "Resets differential and torque split" : "Conversion resets the active tune"}</small>
           </div>
         </PixelDialog>
       )}
@@ -210,7 +228,14 @@ export function Garage() {
               </Link>
             </div>
           ) : page === "Factory" ? (
-            <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config} />
+            <>
+              <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config} />
+              {pickup && <div className="specs">
+                <small>{d300Spec.manufacturer} · {d300Spec.year} · {d300Spec.fuelSystem} · {d300Spec.tankL} L</small>
+                <small>215/70 R15 · {d300Spec.clearanceMm} mm clearance</small>
+                <small>{d300Spec.front} / {d300Spec.rear}</small>
+              </div>}
+            </>
           ) : (
             <dl className="vehicle-data">
               <dt>Length</dt>
@@ -235,7 +260,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={tabs}
+          items={pickup && owned ? pickupTabs : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -245,7 +270,10 @@ export function Garage() {
             edit({});
           }}
         />
-        {tab === "Cars" ? (
+        {preview && player ? (
+          <ReferenceBuilds plan={preview} index={preset} select={selectPreset}
+            credits={player.credits} done={() => set("Cars")} />
+        ) : tab === "Cars" ? (
           <>
             <Pager
               label="vehicle"
@@ -282,7 +310,7 @@ export function Garage() {
                   filter(!onlyOwned);
                 }}
               >
-                Owned · {p?.vehicles.length ?? 0}
+                Owned · {playableOwned.length}
               </button>
               <Link className="button primary" href="/play">
                 <Icon name="race" />
@@ -297,20 +325,25 @@ export function Garage() {
               value={part}
               onChange={(e) => choose(e.target.value as keyof Style)}
             >
-              {Object.keys(styleOptions).map((name, i) => (
+              {Object.keys(pickup ? truckOptions : styleOptions).map((name) => (
                 <option key={name} value={name}>
-                  {["Paint", "Livery", "Spoiler", "Body kit", "Wheels", "Exhaust", "Roll cage", "Offset"][i]}
+                  {trimLabels[name as keyof Style]}
                 </option>
               ))}
             </select>
             {locked && <small>Remove installed part in Parts</small>}
             <div className="swatches">
-              {styleOptions[part].map((name, i) => (
+              {part === "custom" && (
+                <input type="color" aria-label="Custom body color"
+                  value={"#" + ((look.custom || 0x3053d9) - 1).toString(16).padStart(6, "0")}
+                  onChange={e => edit({ ...draft, custom: parseInt(e.target.value.slice(1), 16) + 1 })} />
+              )}
+              {(pickup ? truckOptions[part] : styleOptions[part as keyof typeof styleOptions]).map((name, i) => (
                 <button
                   key={name}
-                  aria-pressed={(look[part] ?? 0) === i}
+                  aria-pressed={!(part === "paint" && look.custom) && (look[part] ?? 0) === i}
                   disabled={locked}
-                  onClick={() => edit({ ...draft, [part]: i })}
+                  onClick={() => edit({ ...draft, ...(pickup && part === "paint" && { custom: 0 }), [part]: i })}
                 >
                   {part === "paint" && (
                     <i
@@ -355,7 +388,7 @@ export function Garage() {
             )}
           </>
         )}
-        {tab !== "Cars" && owned && (
+        {!preview && tab !== "Cars" && owned && (
           <button
             className="primary"
             onClick={() => void apply()}

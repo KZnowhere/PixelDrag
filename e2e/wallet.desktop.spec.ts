@@ -3,7 +3,8 @@ import {build} from "esbuild";
 import type {} from "./fixtures/wallet-browser";
 import type {TransactionRequest} from "../src/game/domain/economy/ledger";
 test("F14 real browser wallet CAS, duplicate retry, quota and reload",async({page,context})=>{
- const bundle=await build({entryPoints:["e2e/fixtures/wallet-browser.ts"],bundle:true,write:false,platform:"browser",format:"iife"});
+ const bundle=await build({entryPoints:["e2e/fixtures/wallet-browser.ts"],bundle:true,write:false,platform:"browser",format:"iife",
+   define:{"process.env.NEXT_PUBLIC_PIXELDRAG_TEST_FIXTURES":'"1"'}});
  const code=bundle.outputFiles[0].text;
  await context.route("**/wallet-fixture",route=>route.fulfill({contentType:"text/html",body:"<html><body>Test-only wallet fixture</body></html>"}));
  await page.goto("/wallet-fixture");await page.addScriptTag({content:code});

@@ -24,9 +24,10 @@ export class StripScene extends Phaser.Scene {
     this.image = this.add.image(0, 0, this.target).setOrigin(0);
     const off = this.runtime.on("stateChanged", ({ action, current }) => {
       if (action !== "tick" && current.tick !== 0) return;
-      this.player.step(current.vehicle, current.tick ? 1 / 60 : 0);
+      this.player.step(current.vehicle, current.tick ? 1 / 60 : 0, current.powertrain.engine.rpm);
       if (current.aiMatch)
-        this.rival.step(current.aiMatch.launch.participant.vehicle, current.tick ? 1 / 60 : 0);
+        this.rival.step(current.aiMatch.launch.participant.vehicle, current.tick ? 1 / 60 : 0,
+          current.aiMatch.launch.participant.powertrain.engine.rpm);
     });
     this.events.once("shutdown", off);
     this.update();
@@ -84,6 +85,8 @@ export class StripScene extends Phaser.Scene {
         s.tick,
         details,
         s.settings.particles,
+        vehicle.accelerationMps2 < -1,
+        m.definition.fuel === "diesel",
       );
     }
     if (s.selectedVehicleId !== null) this.player.draw(
@@ -98,6 +101,8 @@ export class StripScene extends Phaser.Scene {
       s.tick,
       details,
       s.settings.particles,
+      s.tick > 0 && this.runtime.getPedals().brake > 0,
+      this.runtime.getSetup().powertrain.engine.fuel === "diesel",
     );
     this.image.setPosition(
       0,

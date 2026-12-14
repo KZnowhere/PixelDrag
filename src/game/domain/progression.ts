@@ -4,6 +4,7 @@ import { parseBracket, cupById, type Bracket, type CupResult } from "./cup";
 import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
 import { parseStyle, type Style } from "./workshop";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleRegistry } from "./vehicles/catalog";
 import type { VehicleConfiguration } from "./vehicles/definitions";
 import { resolveRaceDistance, type RaceDistanceId } from "./racing/distances";
@@ -138,20 +139,22 @@ export function parseProgression(value: unknown): PlayerProgression {
     p.vehicles,
     (x) => {
       const v = obj(x);
+      const config = configuration(v.configuration);
       return Object.freeze({
         id: id(v.id),
-        configuration: configuration(v.configuration),
+        configuration: config,
         ...(v.tune === undefined
           ? {}
           : {
               tune: parseTune(
-                configuration(v.configuration),
+                config,
                 v.tune,
                 Array.isArray(v.installed) && v.installed.includes("n2o"),
+                Array.isArray(v.installed) ? v.installed : [],
               ),
             }),
         ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 48) }),
-        ...(v.style === undefined ? {} : { style: parseStyle(v.style) }),
+        ...(v.style === undefined ? {} : { style: parseStyle(v.style, config.vehicleId === kairoId) }),
       });
     },
     (x) => x.id,

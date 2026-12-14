@@ -1,11 +1,12 @@
 import { it, expect } from "vitest";
+import { createCatalogAvailability } from "./vehicles/availability";
 import { vehicleRegistry as registry } from "./vehicles/catalog";
 import { emptyProgression, parseProgression } from "./progression";
 import { acquire, compatible, parts, stock, toggle } from "./store";
 import { fitted } from "./workshop";
 it.each(parts)("validates equipment, removes and resells $name", (item) => {
   const model = registry.listVehicles().find((v) => compatible(v, item))!;
-  const garage = stock(acquire(emptyProgression(), "first", model.id), item, 1);
+  const garage = stock(acquire(emptyProgression(), "first", model.id, createCatalogAvailability([model.id])), item, 1);
   const equipped = parseProgression(toggle(garage, garage.vehicles[0], item));
   expect(equipped.vehicles[0].installed).toContain(item.id);
   expect(() => stock(equipped, item, -1)).toThrow();

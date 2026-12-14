@@ -1,4 +1,5 @@
 import {describe,expect,it} from "vitest";
+import { createCatalogAvailability } from "../../domain/vehicles/availability";
 import {createOpponent} from "./opponent";
 import {createAiParticipant} from "./participant";
 import {createGameRuntime} from "../runtime";
@@ -9,7 +10,7 @@ const policy:DriverPolicy=({tick},random)=>({throttle:tick>=60?random:0,brake:0,
 
 describe("AI02 opponent instance",()=>{
   it.each(vehicleRegistry.listVehicles().map(v=>v.id))("creates and steps stock %s with the same AI01 physics adapter",vehicleId=>{
-    const a=createOpponent({...request,constraints:{vehicleIds:[vehicleId]}},"desert","half");
+    const a=createOpponent({...request,constraints:{vehicleIds:[vehicleId]}},"desert","half",createCatalogAvailability([vehicleId],true));
     const direct=createAiParticipant(a.definition.configuration,"desert","half",a.definition.driverSeed);
     expect(a.participant.initial).toEqual(direct.initial);
     let state=a.participant.initial,expected=direct.initial;

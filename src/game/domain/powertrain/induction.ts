@@ -3,6 +3,8 @@ import type { EngineDefinition } from "../vehicles/definitions";
 export const inductionResponse = {
   "naturally-aspirated": { onset: 0, full: 1, spoolS: .1 },
   turbocharged: { onset: .18, full: .57, spoolS: .55 },
+  "variable-geometry-turbo": { onset: .12, full: .40, spoolS: .32 },
+  "quick-vane-turbo": { onset: .10, full: .37, spoolS: .24 },
   "twin-turbo": { onset: .17, full: .54, spoolS: .42 },
   "sequential-turbo": { onset: .13, full: .48, spoolS: .35 },
   supercharged: { onset: 0, full: .65, spoolS: .06 },

@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "visual",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Inspected docs/kairo-d300.png and the rendered dealership, workshop and preset views. Original right-facing extended cab uses separate axles on a 48 px/m grid. The exporter checked binary alpha on the body, palette mask, glass, wheels, thumbnail and sheet. manifest.test.ts checked wheelbase and attachment bounds."
+}

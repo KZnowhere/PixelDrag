@@ -1,7 +1,8 @@
 import type { ChassisDefinition, Drivetrain, EngineDefinition, TransmissionDefinition, VehicleConfiguration } from "./definitions";
 import { vehiclePlatforms, type Platform } from "./platform";
 import { stockDrive } from "../powertrain/drivetrain";
-import { chargeFactor, manifoldTargetPa, stockEcu } from "../powertrain/induction";
+import { manifoldTargetPa, stockEcu } from "../powertrain/induction";
+import { fullLoadTorque } from "../powertrain/engine";
 
 export interface EnginePackage {
   readonly massKg: number;
@@ -64,9 +65,9 @@ export function resolveInstallation(chassis: ChassisDefinition, stock: EngineDef
     if (layout === "AWD") requirePart("transferCase");
   }
   const ecu = stockEcu(engine);
-  for (const [rpm, torque] of engine.torqueCurve) {
+  for (const [rpm] of engine.torqueCurve) {
     const boost = manifoldTargetPa(engine, rpm, 1, ecu.boostTargetPa);
-    if (torque * chargeFactor(engine, ecu, rpm, boost) > transmission.capacityNm) throw new RangeError("Gearbox torque capacity exceeded");
+    if (fullLoadTorque(engine, ecu, rpm, boost) > transmission.capacityNm) throw new RangeError("Gearbox torque capacity exceeded");
   }
   const drive = stockDrive(chassis, layout);
   const driveDelta = drive.massKg - stockDrive(chassis).massKg;

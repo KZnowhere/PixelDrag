@@ -4,8 +4,11 @@ import type { EngineDefinition } from "../vehicles/definitions";
 export type TorquePoint = readonly [rpm: number, torqueNm: number];
 export interface EngineCalibration {
   readonly coolingFactor?:number;
-  /** Net full-load torque at atmospheric manifold pressure. */
+  /** Four-stroke diesel rail delivery, per firing and aggregate pump supply. */
+  readonly injectionMg?: number;
+  readonly pumpGramsPerS?: number;
   readonly maxBoostPa: number;
+  /** Net full-load torque at atmospheric manifold pressure. */
   readonly torqueCurve: readonly TorquePoint[];
   readonly inertiaKgM2: number;
   readonly frictionNm: number;
@@ -20,6 +23,10 @@ export const wattsPerHorsepower = 745.699872;
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export function validateCalibration(engine: EngineDefinition) {
+  if (engine.injectionMg !== undefined || engine.pumpGramsPerS !== undefined) {
+    if (engine.fuel !== "diesel" || ![engine.injectionMg, engine.pumpGramsPerS].every(n =>
+      n !== undefined && Number.isFinite(n) && n > 0)) throw new RangeError("Invalid fuel delivery");
+  }
   if (!Object.prototype.hasOwnProperty.call(inductionResponse, engine.induction) ||
       !Number.isFinite(engine.maxBoostPa) || engine.maxBoostPa < 0 || engine.maxBoostPa > 500000 ||
       ((engine.induction === "naturally-aspirated") !== (engine.maxBoostPa === 0))) throw new RangeError("Invalid induction definition");
@@ -53,6 +60,17 @@ export function torqueAtRpm(curve: readonly TorquePoint[], rpm: number): number 
 
 export function crankPowerW(torqueNm: number, rpm: number) {
   return torqueNm * rpm * radiansPerSecondPerRpm;
+}
+
+/** The dyno, fitment checks and live engine use the same charge and fuel limits. */
+export function fullLoadTorque(engine: EngineDefinition, ecu: EcuMap, rpm: number, boostPa: number) {
+  const airTorque = torqueAtRpm(engine.torqueCurve, rpm) * chargeFactor(engine, ecu, rpm, boostPa);
+  if (engine.injectionMg === undefined || engine.pumpGramsPerS === undefined) return airTorque;
+  const firingsPerS = rpm * engine.cylinders / 120;
+  const doseMg = Math.min(engine.injectionMg, engine.pumpGramsPerS * 1000 / firingsPerS);
+  // 42.6 J/mg lower heating value, estimated 40% brake efficiency, two revolutions per cycle.
+  const fuelTorque = doseMg * engine.cylinders * 42.6 * .4 / (4 * Math.PI);
+  return Math.min(airTorque, fuelTorque);
 }
 
 export interface EngineState {
@@ -93,7 +111,7 @@ export function stepEngine(engine: EngineDefinition, state: EngineState, input: 
   const protection = input.thermalProtection === false ? 1 : clamp((145 - state.temperatureC) / 25, .25, 1);
   const targetPa = manifoldTargetPa(engine, state.rpm, throttle, ecu.boostTargetPa);
   const boostPa = spoolBoostPa(engine, state.boostPa, targetPa, dt);
-  const available = torqueAtRpm(engine.torqueCurve, state.rpm) * chargeFactor(engine, ecu, state.rpm, boostPa) * (input.nitrous&&engine.fuel==="petrol"?1.18:1);
+  const available = fullLoadTorque(engine, ecu, state.rpm, boostPa) * (input.nitrous&&engine.fuel==="petrol"?1.18:1);
   const combustion = state.rpm >= ecu.revLimitRpm ? 0 :
     (Math.min(ecu.torqueLimitNm, available) + friction) * throttle * state.condition * protection;
   const torqueNm = combustion - friction;
