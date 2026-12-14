@@ -1765,3 +1765,57 @@ button[aria-pressed="true"]:not(.driving-button) {
 .catalog-notice { min-width: 0; overflow-wrap: anywhere; }
 .catalog-actions { min-width: 0; }
 @media (max-height: 400px) { .catalog-notice p, .catalog-notice small { font-size: 11px; } .catalog-actions .button { min-height: 30px; padding-block: 3px; } }
+
+
+/* FL05: compact non-modal results sheet keeps the upper driving scene mounted. */
+.race-screen.post-race-screen {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.run-summary {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-height: 48dvh;
+  overflow: auto;
+  margin-top: -8px;
+  padding: clamp(8px, 2vmin, 18px);
+  border-top: 2px solid var(--aqua);
+  background: #101d34f5;
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.run-summary-heading, .run-summary-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.run-summary-heading h2 { margin: 0; color: var(--aqua); }
+.run-summary-heading small, .run-summary > small, .result-payout-note { font-size: clamp(11px, 2vmin, 15px); }
+.run-summary-phase { color: var(--gold); }
+.finish-metrics, .result-awards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.finish-metrics > div, .result-awards > div {
+  min-width: 0;
+  padding: 4px 7px;
+  background: #081831b8;
+  border: 1px solid #314565;
+}
+.finish-metrics dt, .result-awards dt { font-size: clamp(11px, 2vmin, 14px); }
+.finish-metrics dd, .result-awards dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.finish-metrics dd { font: clamp(18px, 3.5vmin, 29px)/1.15 var(--pixel); color: var(--aqua); }
+.result-payout { display: grid; gap: 5px; min-width: 0; }
+.result-payout strong { color: var(--gold); }
+.result-payout-note { margin: 0; }
+.run-summary-footer button { min-height: 40px; }
+@media (orientation: landscape) {
+  .finish-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .result-awards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .run-summary { gap: 3px; padding-block: 5px; }
+}

@@ -4,6 +4,7 @@ import { settleFinish } from "../domain/economy/settlement";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
+import type { RaceReceiptRef } from "../domain/racing/resultReceipt";
 import { active, fitted } from "../domain/workshop";
 import { createMatchHost, cancelMatch, type AiMatch, type MatchSelection } from "./ai/match";
 import { isTerminalRace } from "../domain/ai/matchResult";
@@ -94,6 +95,8 @@ export interface GameState {
   readonly raceHandoff: RaceHandoff;
   readonly race: RaceState;
   readonly postRace: PostRaceState;
+  /** Session-only identity of the record produced by this exact run. */
+  readonly raceReceipt: RaceReceiptRef | null;
   readonly aiMatch: AiMatch | null;
   readonly raceTelemetry: RaceTelemetry | null;
   readonly raceDistanceId: RaceDistanceId;
@@ -172,6 +175,7 @@ export function initialGameState(
     raceHandoff: idleRaceHandoff,
     race: idleRace,
     postRace: idlePostRace,
+    raceReceipt: null,
     aiMatch: null,
     raceTelemetry: null,
     raceDistanceId,
@@ -440,10 +444,11 @@ export function createGameRuntime(
       (previous.race.phase !== "finished" || previous.aiMatch?.phase === "running")
     ) {
       const finish = current.race.finish;
+      const recordId = crypto.randomUUID();
       const player = settleFinish(
         current.player,
         {
-          id: crypto.randomUUID(),
+          id: recordId,
           completedAt: new Date().toISOString(),
           trackId: current.trackId,
           distanceId: current.raceDistanceId,
@@ -456,7 +461,9 @@ export function createGameRuntime(
         current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined,
         availability,
       );
-      current = Object.freeze({ ...current, player });
+      const raceReceipt = player.progression?.raceHistory.some(record => record.id === recordId)
+        ? Object.freeze({ playerId: player.id, recordId }) : null;
+      current = Object.freeze({ ...current, player, raceReceipt });
     }
     const cup = current.player?.progression?.bracket,
       match = current.aiMatch;

@@ -100,6 +100,9 @@ export function useRaceSummary() {
         s.aiMatch?.ready !== last.aiMatch?.ready ||
         s.race.phase !== last.race.phase ||
         s.postRace !== last.postRace ||
+        s.raceReceipt !== last.raceReceipt ||
+        s.aiMatch?.phase !== last.aiMatch?.phase ||
+        s.player !== last.player ||
         s.tick === 0
       )
         last = s;

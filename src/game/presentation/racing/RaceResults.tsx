@@ -5,6 +5,7 @@ import {resolveTrack} from "../../domain/racing/tracks";
 import {resolveRaceDistance} from "../../domain/racing/distances";
 import {checkpoints} from "../../domain/racing/timing";
 import {arePostRaceResultsReady} from "../../domain/racing/postRace";
+import {RacePayout} from "./RunSummary";
 import type {RaceSample,RaceTelemetry} from "../../domain/racing/telemetry";
 
 const channels=[
@@ -73,7 +74,8 @@ function Performance({telemetry:t,et}:{telemetry:RaceTelemetry;et:number}){
   </>;
 }
 export function RaceResults(){
-  const {race,raceTelemetry,aiMatch,postRace}=useGameState(),runtime=useGameRuntime();
+  const state=useGameState(),runtime=useGameRuntime();
+  const {race,raceTelemetry,aiMatch,postRace}=state;
   if(aiMatch?.phase==="running"||(race.phase==="finished"&&!arePostRaceResultsReady(postRace)))return null;
   if(race.phase!=="finished"&&race.phase!=="aborted"&&race.phase!=="invalid")return null;
   const result=race.phase==="finished"?race.finish:null;
@@ -89,6 +91,7 @@ export function RaceResults(){
     </div>
     {timing&&<div className="race-results-table"><table aria-label="Result checkpoint splits"><thead><tr><th>Checkpoint</th><th>ET</th><th>Crossing speed</th><th>Trap speed</th></tr></thead><tbody>{timing.splits.map(s=><tr key={s.id}><th scope="row">{checkpoints.find(c=>c.id===s.id)?.label??s.id}</th><td>{time(s.etMs)}</td><td>{speed(s.crossingSpeedMps)}</td><td>{speed(s.trapSpeedMps)}</td></tr>)}</tbody></table></div>}
     {raceTelemetry&&timing?<Performance telemetry={raceTelemetry} et={timing.elapsedMs}/>:<p>No race telemetry captured.</p>}
+    {result&&<RacePayout state={state}/>}
     <button type="button" onClick={runtime.reset}>Prepare another run</button>
     <p className="muted">Full telemetry is session-only. Local profiles retain the time slip after a completed run.</p>
   </section>;

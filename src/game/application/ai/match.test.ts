@@ -92,6 +92,7 @@ describe("AI07 shared clock head-to-head",()=>{
     const end=drive(game,mode),m=end.aiMatch!;
     expect(end.status).toBe("paused");expect(m.phase).toBe("complete");
     expect(end.postRace).toMatchObject({phase:"complete",resultsReady:true,completionReason:"stopped"});
+    expect(end.raceReceipt).toBeNull(); // guest run must not reuse any payout
     expect(end.race.phase).toBe("finished");expect(m.race.phase).toBe("finished");
     if(end.race.phase!=="finished"||m.race.phase!=="finished")throw Error("Missing finish");
     expect(end.race.start.greenElapsedMs).toBeCloseTo(m.race.start.greenElapsedMs,8);

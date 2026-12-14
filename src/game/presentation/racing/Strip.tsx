@@ -19,7 +19,8 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
-import { canPresentPostRaceSlip, isPostRaceMotionActive } from "../../domain/racing/postRace";
+import { canPresentPostRaceSlip, isPostRaceMotionActive, arePostRaceResultsReady } from "../../domain/racing/postRace";
+import { RunSummary } from "./RunSummary";
 import type { RaceState } from "../../domain/racing/session";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
@@ -92,6 +93,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const { staging: st, burnout: b, tree: t, aiMatch: m } = s;
   const [skippedCinematic, setSkippedCinematic] = useState<RaceState | null>(null);
   const cinematicEnabled = skippedCinematic !== s.race;
+  const liveResults = s.race.phase === "finished" && arePostRaceResultsReady(s.postRace) &&
+    isPostRaceMotionActive(s.postRace) && !paused;
+  const canSkipCinematic = cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard";
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
@@ -257,7 +261,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
       />
     );
   return (
-    <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen")}>
+    <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen") + (liveResults ? " post-race-screen" : "")}>
       <div className="strip">
         <GameHost cinematicEnabled={cinematicEnabled} />
         {heat && (
@@ -279,7 +283,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
           <Ribbon />
         )}
       </div>
-      {setup ? (
+      {liveResults ? (
+        <RunSummary state={s} onSkip={canSkipCinematic ? () => setSkippedCinematic(s.race) : undefined} />
+      ) : setup ? (
         <>
           <section className="panel fitting setup">
             <Tabs

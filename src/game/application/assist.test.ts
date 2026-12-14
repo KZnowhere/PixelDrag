@@ -66,6 +66,7 @@ for (const v of vehicleRegistry.listVehicles())
     const crossing = r.getSnapshot();
     if (crossing.race.phase !== "finished") throw Error("No finish");
     expect(crossing.status).toBe("running");
+    expect(crossing.raceReceipt).toBeNull();
     expect(crossing.postRace).toMatchObject({phase:"finishCrossed",resultsReady:true,finishTick:crossing.tick});
     expect(crossing.vehicle.distanceM).toBeGreaterThanOrEqual(crossing.race.finish.finishBeamM);
     expect(crossing.vehicle.speedMps).toBeGreaterThan(0);
@@ -100,4 +101,5 @@ for (const v of vehicleRegistry.listVehicles())
     r.reset();
     expect(r.getSnapshot().race.phase).toBe("idle");
     expect(r.getSnapshot().postRace).toEqual({phase:"idle"});
+    expect(r.getSnapshot().raceReceipt).toBeNull();
   });
