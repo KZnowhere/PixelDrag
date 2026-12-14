@@ -1,4 +1,4 @@
-import { kairoId } from "./vehicles/kairo";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { dieselHardware, turboSpec } from "./vehicles/dieselParts";
 import { installed, compatible, parts } from "./store";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
@@ -48,7 +48,8 @@ export function parseStyle(value: unknown, pickup = false): Style {
   }
   return Object.freeze({ ...value });
 }
-export function active(p?: PlayerProgression, id?: string) {
+export function active(p?: PlayerProgression, id?: string | null) {
+  if (id === null) return undefined;
   const chosen = p?.vehicles.find((v) => v.id === p.activeVehicleId);
   return !id || chosen?.configuration.vehicleId === id
     ? chosen
@@ -181,7 +182,7 @@ export function fitted(id: string, p?: PlayerProgression) {
         induction: has("blower")
           ? ("supercharged" as const)
           : has("turbo")
-            ? ("sequential-turbo" as const)
+            ? (engine.injectionMg ? "quick-vane-turbo" as const : "sequential-turbo" as const)
             : turbo.induction,
         maxBoostPa: has("blower") ? 45000 : turbo.maxBoostPa,
       },

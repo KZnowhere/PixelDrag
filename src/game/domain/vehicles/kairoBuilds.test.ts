@@ -1,14 +1,16 @@
 import { expect, it } from "vitest";
+import { createCatalogAvailability } from "./availability";
 import { cupById, qualifies } from "../cup";
 import { acquire, stock, parts, quantity, appearance } from "../store";
 import { emptyProgression, parseProgression } from "../progression";
-import { kairoId, kd6, kdDrag } from "./kairo";
+import { kd6, kdDrag } from "../../content/components/kd";
+import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { kairoBuilds, planKairoBuild } from "./kairoBuilds";
 import { calibrate } from "../tuning";
 import { fitted, conversionPreview } from "../workshop";
 import { wattsPerHorsepower } from "../powertrain/engine";
 
-const garage = acquire(emptyProgression(), "truck", kairoId);
+const garage = acquire(emptyProgression(), "truck", kairoId, createCatalogAvailability([kairoId]));
 it("prices only missing parts and labor, returns spares and preserves another car's reservations", () => {
   const ecu = parts.find(t => t.id === "ecu")!;
   const street = kairoBuilds[1];

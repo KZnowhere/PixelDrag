@@ -1,4 +1,5 @@
-import { kd30, kd6, kdDrag, kairoId } from "./kairo";
+import { kd30, kd6, kdDrag } from "../../content/components/kd";
+import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { parts, quantity, reserved, stock, type Part } from "../store";
 import { parseProgression, type PlayerProgression } from "../progression";
 import { conversionPreview, dyno, fitted, replace, type Style } from "../workshop";

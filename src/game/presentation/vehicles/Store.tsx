@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { playableCatalog } from "../../domain/vehicles/availability";
 import { rating, ranks, classNames } from "../../domain/performance";
 import { emptyProgression } from "../../domain/progression";
 import { active } from "../../domain/workshop";
@@ -19,7 +20,9 @@ import {
   toggle,
   type Part,
 } from "../../domain/store";
-import { useSelectedVehicle } from "./VehicleCatalogPanel";
+import { useOptionalSelectedVehicle } from "./VehicleCatalogPanel";
+import { CatalogUnavailable } from "./CatalogUnavailable";
+import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
@@ -28,7 +31,7 @@ import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
 
 const tabs = ["Cars", "Parts", "Inventory"] as const;
-const cars = catalog.listVehicles();
+const cars = playableCatalog.listVehicles();
 const stockLabel: Record<string, string> = {
   Tires: "0.88 μ",
   Springs: "62 kN/m",
@@ -43,11 +46,17 @@ const glyphs: Record<string, string> = {
   Exhaust: "M0 6h4V3h9v3h3v4h-3v3H4v-3H0z",
 };
 export function Store() {
+  const selected = useOptionalSelectedVehicle();
+  // CatalogGate guarantees a nonempty released catalog. This is a display model only.
+  const preview = selected ?? cars[0];
+  return preview ? <StoreWithCatalog v={preview} /> : <CatalogUnavailable section="Shop" />;
+}
+
+function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const search = useSearchParams(),
     session = useProfileSession(),
     player = usePlayerProfile(),
-    runtime = useGameRuntime(),
-    v = useSelectedVehicle();
+    runtime = useGameRuntime();
   const p = player?.progression ?? emptyProgression(),
     owned = active(p, v.id);
   const [tab, set] = useState<(typeof tabs)[number]>(
@@ -71,7 +80,9 @@ export function Store() {
     window.addEventListener("resize", adapt);
     return () => window.removeEventListener("resize", adapt);
   }, []);
-  if (p.bracket) return <Events />;
+  if (p.bracket) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
+      !projectVehicleOwnership(p).blockedEvent) ? <Events /> :
+      <CatalogUnavailable section="Shop" blockedEvent />;
   const dealer = tab === "Cars",
     inv = tab === "Inventory";
   const models = cars.filter(
@@ -80,6 +91,16 @@ export function Store() {
       c.category === filter ||
       c.drivetrain === filter ||
       (ranks.some((r) => r === filter) && rating(c.id).grade === filter),
+  );
+  if (dealer && models.length === 0) return (
+    <main id="main-content" className="game-screen catalog-unavailable">
+      <section className="panel catalog-notice" aria-label="Catalog">
+        <h1>Dealership</h1>
+        <p>No vehicles match this filter.</p>
+        <button onClick={() => { choose("All"); select(0); }}>Clear filter</button>
+        <Link className="button" href="/garage">Garage</Link>
+      </section>
+    </main>
   );
   const model = dealer ? models[index % models.length] : v;
   const pi = dealer ? rating(model.id) : null;
@@ -91,7 +112,7 @@ export function Store() {
   const current = item && installed(owned, item.slot),
     fit = item && compatible(v, item, owned);
   const transact = async () => {
-    if (busy) return;
+    if (busy || !action || (dealer ? !playableCatalog.has(model.id) || !!atDealer : !item)) return;
     if (action === "buy" && charge > (player?.credits ?? 0)) {
       fail("Insufficient credits");
       return;
@@ -133,7 +154,7 @@ export function Store() {
       <Bay id={model.id} look={dealer ? {} : preview} showroom>
         <div className="nameplate">
           <small>
-            {pi ? model.category + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "TEST CAR"}
+            {pi ? model.category + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
           </small>
           <h2>{model.name}</h2>
         </div>

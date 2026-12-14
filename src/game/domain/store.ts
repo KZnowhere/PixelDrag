@@ -1,5 +1,6 @@
 import { dieselParts } from "./vehicles/dieselParts";
-import { vehicleRegistry as catalog } from "./vehicles/catalog";
+import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
+import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
 
@@ -16,7 +17,7 @@ const prices = {
   classic: 4200,
   drag: 9950,
 };
-export const price = (v: ChassisDefinition) => v.price ?? prices[v.category];
+export const price = (v: ChassisDefinition) => vehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },
   { id: "radial", slot: "Tires", name: "Drag radial", price: 700, stat: "1.35 μ" },
@@ -91,7 +92,7 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
     case "shaft":
       return drive.layout !== "FWD";
     case "turbo":
-      return engine.maxBoostPa > 0 && !engine.injectionMg;
+      return engine.maxBoostPa > 0;
     case "cooler":
       return engine.maxBoostPa > 0;
     case "blower":
@@ -117,7 +118,8 @@ export const appearance = (car?: OwnedVehicle) => {
     compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : tire && catalog.getVehicle(car!.configuration.vehicleId).splitTires ? 3 : 0,
   };
 };
-export function acquire(p: PlayerProgression, id: string, vehicleId: string) {
+export function acquire(p: PlayerProgression, id: string, vehicleId: string, availability = playableCatalog) {
+  availability.require(vehicleId);
   if (p.vehicles.some((v) => v.configuration.vehicleId === vehicleId)) throw new Error("Already owned");
   return {
     ...p,
@@ -160,7 +162,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
             installed: ids,
             tune: v.tune && Object.fromEntries(Object.entries(v.tune).filter(([k]) =>
               !(k === "spray" && item.id === "n2o" && existing === item) &&
-              !(k === "boost" && item.slot === "Induction" && item.id.startsWith("kd-"))
+              !(k === "boost" && item.slot === "Induction" && (item.id.startsWith("kd-") || existing?.id.startsWith("kd-")))
             )),
           }
         : v,

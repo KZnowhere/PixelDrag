@@ -3,13 +3,14 @@ import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { ReferenceBuilds } from "./ReferenceBuilds";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
-import { d300Spec, kairoId } from "../../domain/vehicles/kairo";
+import { d300Spec, kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { emptyProgression } from "../../domain/progression";
 import { acquire, appearance, installed } from "../../domain/store";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
-import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
+import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { playableCatalog } from "../../domain/vehicles/availability";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { active, replace, conversionPreview, styleOptions, truckOptions, type Style } from "../../domain/workshop";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
@@ -25,10 +26,9 @@ const trimLabels: Record<keyof Style, string> = {
   pipe: "Exhaust", cage: "Roll cage", offset: "Offset", finish: "Finish", hood: "Hood",
   flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
 };
-const cars = catalog.listVehicles(),
+const cars = playableCatalog.listVehicles(),
   tabs = ["Cars", "Build", "Style"] as const;
 const pickupTabs = [...tabs, "Presets"] as const;
-const demonstrator = acquire(emptyProgression(), "preview", kairoId);
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
   const player = usePlayerProfile(),
@@ -53,13 +53,13 @@ export function Garage() {
     [part, choose] = useState<keyof Style>("paint");
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
-  const options =
-    onlyOwned && p?.vehicles.length
-      ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId))
-      : cars;
+  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId)) ?? [];
+  const options = !playableCatalog.fixtures || (onlyOwned && playableOwned.length)
+    ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
+    : cars;
   const pickup = manifests[vehicle.id].pickup;
   const preview = pickup && tab === "Presets"
-    ? planKairoBuild(owned && p ? p : demonstrator, owned?.id ?? "preview", kairoBuilds[preset])
+    ? planKairoBuild(owned && p ? p : acquire(emptyProgression(), "preview", kairoId), owned?.id ?? "preview", kairoBuilds[preset])
     : undefined;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
@@ -71,7 +71,8 @@ export function Garage() {
     !!installed(owned, part === "wheel" ? "Wheels" : "Exhaust") && (part === "wheel" || part === "pipe");
   const look = { ...defaults, ...appearance(owned), ...draft };
   const select = (i: number) => {
-    const car = onlyOwned ? p?.vehicles[i] : active(p, options[i].id);
+    if (!options[i]) return;
+    const car = !playableCatalog.fixtures || onlyOwned ? playableOwned[i] : active(p, options[i].id);
     if (car && p) runtime.updateGarage({ ...p, activeVehicleId: car.id });
     else runtime.selectVehicle(options[i].id);
     edit({});
@@ -121,9 +122,9 @@ export function Garage() {
     category === "Engine" ? "engineId" : category === "Transmission" ? "transmissionId" : "layout";
   const choices =
     category === "Engine"
-      ? prototypeCatalog.engines
+      ? catalog.listEngines()
       : category === "Transmission"
-        ? prototypeCatalog.transmissions
+        ? catalog.listTransmissions()
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
@@ -304,8 +305,8 @@ export function Garage() {
                 disabled={!p?.vehicles.length}
                 aria-pressed={onlyOwned}
                 onClick={() => {
-                  if (!onlyOwned && p?.vehicles.length)
-                    runtime.updateGarage({ ...p, activeVehicleId: owned?.id ?? p.vehicles[0].id });
+                  if (!onlyOwned && p && playableOwned.length)
+                    runtime.updateGarage({ ...p, activeVehicleId: owned?.id ?? playableOwned[0].id });
                   filter(!onlyOwned);
                 }}
               >
@@ -400,6 +401,9 @@ export function Garage() {
           >
             Apply {tab === "Build" && <Money credits={cost} />}
           </button>
+        )}
+        {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
+          <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
         )}
         {!preview && !owned && (
           <Link className="button" href={"/shop?tab=cars&id=" + vehicle.id}>

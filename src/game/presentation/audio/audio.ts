@@ -67,10 +67,15 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     bus.gain.setTargetAtTime(effectiveVolume(s.settings, "effects"), ctx.currentTime, 0.012);
     music.gain.setTargetAtTime(effectiveVolume(s.settings, "music"), ctx.currentTime, 0.012);
     const running = s.status === "running" && !document.hidden;
+    const setup = runtime.getSetupOrNull();
+    if (!setup) {
+      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0);
+      return;
+    }
     const motor = s.powertrain.engine,
-      engine = runtime.getSetup().powertrain.engine;
+      engine = setup.powertrain.engine;
     const { frequency, gain } = motorTone(motor.rpm, engine.cylinders, motor.throttle);
-    const limit = motor.rpm >= runtime.getSetup().ecu.revLimitRpm - 90;
+    const limit = motor.rpm >= setup.ecu.revLimitRpm - 90;
     const amplitude = running ? gain * (limit && s.tick % 6 < 3 ? 0.1 : 1) : 0;
     base(frequency / 2, amplitude * 1.25);
     firing(frequency, amplitude * (engine.fuel === "diesel" ? 0.85 : 0.55));

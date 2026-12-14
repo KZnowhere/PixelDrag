@@ -1,5 +1,6 @@
 import { clamp } from "../powertrain/engine";
 import { vehicleRegistry } from "../vehicles/catalog";
+import { playableCatalog } from "../vehicles/availability";
 import type { VehicleConfiguration } from "../vehicles/definitions";
 import { eligibleOpponentVehicles,type OpponentConstraints,type OpponentVehicle } from "./opponents";
 import type { difficultyPlan } from "./difficulty";
@@ -31,10 +32,10 @@ export function resolveArchetype(id:ArchetypeId):OpponentArchetype{
 /** Filter the already validated difficulty pool by actual mechanical attributes.
  * Invalid explicit builds still fail in the authoritative AI02 validator.
  * Additional power check for high-power archetype uses installed engine ID, not a stat bonus. */
-export function archetypePool(id:ArchetypeId,constraints:OpponentConstraints,configurations?:readonly VehicleConfiguration[]):readonly OpponentVehicle[]{
+export function archetypePool(id:ArchetypeId,constraints:OpponentConstraints,configurations?:readonly VehicleConfiguration[],availability=playableCatalog):readonly OpponentVehicle[]{
   const a=resolveArchetype(id);
-  const eligible=eligibleOpponentVehicles(constraints,configurations);
-  const filtered=eligibleOpponentVehicles(a.constraints,eligible.map(v=>v.configuration));
+  const eligible=eligibleOpponentVehicles(constraints,configurations,availability);
+  const filtered=eligibleOpponentVehicles(a.constraints,eligible.map(v=>v.configuration),availability);
   return Object.freeze(filtered.filter(v=>id!=="high-power-drag"||vehicleRegistry.resolveConfiguration(v.configuration).engine.maxBoostPa>0));
 }
 export function tuneArchetype(plan:ReturnType<typeof difficultyPlan>,archetypeId:ArchetypeId,configuration:VehicleConfiguration){

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
-import { kairoId } from "../../domain/vehicles/kairo";
+import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { parts } from "../../domain/store";
 import { useGameRuntime } from "../GameProvider";
 import { useProfileSession } from "../save/SaveProvider";

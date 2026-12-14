@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
+import { createCatalogAvailability } from "./availability";
 import { acquire } from "../store";
 import { emptyProgression } from "../progression";
 import { kairoBuilds, planKairoBuild } from "./kairoBuilds";
-import { kairoId } from "./kairo";
+import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { conversionPreview, fitted, replace } from "../workshop";
 import { calibrate } from "../tuning";
 import { parkedVehicle, stepVehicle } from "../physics/vehicle";
@@ -14,7 +15,7 @@ import { advanceTelemetry, beginTelemetry } from "../racing/telemetry";
 
 // Use the game timing beams, 66 ft trap zones and driven-axle slip collector.
 // Like the class benchmark, start at rest in neutral with no rollout or reaction time.
-const p = acquire(emptyProgression(), "truck", kairoId);
+const p = acquire(emptyProgression(), "truck", kairoId, createCatalogAvailability([kairoId]));
 function measure(build: ReturnType<typeof planKairoBuild>, awd = false) {
   const { car } = build;
   const configuration = awd ? conversionPreview(car, { layout: "AWD" }).configuration : car.configuration;

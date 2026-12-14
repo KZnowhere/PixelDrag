@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { PlayerProgression } from "../src/game/domain/progression";
 
 export const fixtureId = "123e4567-e89b-42d3-a456-426614174000";
 export const bindings = { throttle: "KeyW", brake: "KeyS", clutch: "Space", shiftUp: "KeyE", shiftDown: "KeyQ" };
@@ -78,5 +79,5 @@ export async function seedBeforeBoot(page:Page,slot:unknown){
   await page.goto("/legacy-fixture");await seedSlot(page,slot);
 }
 export async function readProfiles(page:Page){
-  return page.evaluate(()=>JSON.parse(localStorage.getItem("pixeldrag-profiles-v1")!) as {revision:number;legacyMigrated?:true;profiles:{id:string;current:{version:number;progress:{player:{name:string;credits:number}}}}[]});
+  return page.evaluate(()=>JSON.parse(localStorage.getItem("pixeldrag-profiles-v1")!) as {revision:number;legacyMigrated?:true;profiles:{id:string;current:{version:number;progress:{player:{name:string;credits:number;progression:PlayerProgression}}}}[]});
 }

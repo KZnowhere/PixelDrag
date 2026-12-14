@@ -1,15 +1,6 @@
-import { radiusM, type Tire } from "../physics/tire";
-import { crankPowerW } from "../powertrain/engine";
-import type { ChassisDefinition, EngineDefinition, TransmissionDefinition } from "./definitions";
+import { crankPowerW } from "../../domain/powertrain/engine";
+import type { EngineDefinition, TransmissionDefinition } from "../../domain/vehicles/definitions";
 
-export const kairoId = "kairo-d300-ec-2026";
-export const d300Spec = {
-  manufacturer: "Kairo Motors", model: "D300", variant: "Extended Cab 3.0T", year: 2026,
-  body: "Extended Cab", tankL: 76, clearanceMm: 190, fuelSystem: "Common rail",
-  front: "Double wishbone · Ventilated disc", rear: "Leaf spring · Drum",
-} as const;
-
-const tire: Tire = { compound: "street", rimInches: 15, widthMm: 215, aspectRatio: .70, pressureKpa: 205 };
 const boost = 125000, ve = .84;
 const charged = 1 + boost / 101325 * ve;
 const atRatedPower = 140000 / crankPowerW(1, 3600);
@@ -44,16 +35,4 @@ export const kdDrag: TransmissionDefinition = {
   id: "kd4-drag", name: "KD4 · Drag automatic", kind: "drag-automatic",
   fitment: kd6.fitment, forwardRatios: [2.66, 1.56, 1, .70], reverseRatio: -2.15, finalDriveRatio: 3.08,
   shiftTimeS: .095, efficiency: .94, capacityNm: 1750, stallMultiplier: 2.1, couplingNmS: 17, roadSpeedSensor: true,
-};
-
-export const d300: ChassisDefinition = {
-  id: kairoId, name: "Kairo D300 Extended Cab 3.0T", category: "diesel-truck", price: 12500,
-  bodyStyle: "pickup", platformId: "utility", visualAssetId: "kairo-d300-ec",
-  lengthM: 5.23, heightM: 1.69, widthM: 1.81, wheelbaseM: 3.125, frontOverhangM: .90,
-  massKg: 1790, frontMassFraction: .555, centerOfGravityHeightM: .68,
-  dragCoefficient: .40, frontalAreaM2: 2.59,
-  drivetrain: "RWD", frontDriveFraction: 0, rearDifferential: "open",
-  stockEngineId: kd30.id, stockTransmissionId: kd6.id,
-  factoryTire: tire, frontTireRadiusM: radiusM(tire), rearTireRadiusM: radiusM(tire), splitTires: true,
-  suspension: { springRateNm: 73500, dampingNsM: 5200, frontBrakeFraction: .69, maxBrakeTorqueNm: 7050 },
 };

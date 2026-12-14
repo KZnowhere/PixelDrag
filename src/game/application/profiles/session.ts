@@ -1,4 +1,6 @@
 import type { GarageChange } from "./repository";
+import { closeUnavailableCup } from "../../domain/competitionArchive";
+import type { CatalogAvailability } from "../../domain/vehicles/availability";
 import type { TransactionRequest } from "../../domain/economy/ledger";
 import type { GameRuntime } from "../runtime";
 import { createPlayerProfile } from "../../domain/player";
@@ -22,7 +24,7 @@ export function createProfileSession(
   runtime: GameRuntime,
   repo: ProfileRepository,
   now: () => Date = () => new Date(),
-  options: { guest?: boolean; preferredId?: () => string | null; selectSingle?: boolean } = {},
+  options: { guest?: boolean; preferredId?: () => string | null; selectSingle?: boolean; availability?: CatalogAvailability } = {},
 ) {
   let snapshot = emptyProfiles,
     activeId: string | null = null,
@@ -166,8 +168,9 @@ export function createProfileSession(
           throw new Error("Profile already exists; select it before restoring");
         await flush();
         if (dirty()) throw new Error("Guest settings changed during save; retry import");
-        const imported = makeSave(doc.progress, now());
-        snapshot = await repo.create(snapshot.revision, imported);
+        // Preserve the source timestamp and payload on an explicit new-identity import.
+        const imported = doc;
+        snapshot = await repo.importProfile(snapshot.revision, imported);
         if (dirty())
           throw new Error("Profile imported; guest settings changed. Save and select the imported profile.");
         apply(imported);
@@ -177,7 +180,7 @@ export function createProfileSession(
         throw new Error("Backup belongs to another profile");
       const next = makeSave(doc.progress, now());
       snapshot = activeId
-        ? await repo.save(snapshot.revision, activeId, next)
+        ? await repo.restore(snapshot.revision, activeId, next)
         : await repo.saveGuest(snapshot.revision, next);
       apply(next);
     });
@@ -213,6 +216,21 @@ export function createProfileSession(
       return result.receipt;
     });
   };
+  const archiveUnavailableCup = (expectedId: string) => {
+    const target = activeId;
+    return run("restoring", async () => {
+      if (!target || target !== activeId) throw new Error("Active profile changed");
+      await flush();
+      if (dirty()) throw new Error("Profile changed during save; retry");
+      const doc = current()!.current;
+      const player = doc.progress.player!;
+      if (!player.progression) throw new Error("No saved event");
+      const progression = closeUnavailableCup(player.progression, expectedId, options.availability);
+      const next = makeSave({ ...doc.progress, player: { ...player, progression } }, now());
+      snapshot = await repo.save(snapshot.revision, target, next);
+      apply(next);
+    });
+  };
   const changed = () => {
     if (!known || applying || (!activeId && !options.guest)) return;
     if (dirty() && !busy && status.canSave && status.phase !== "error") void save().catch(() => {});
@@ -230,6 +248,7 @@ export function createProfileSession(
     create,
     restore,
     transact,
+    archiveUnavailableCup,
     restoreBackup: () => {
       const backup = current()?.backup;
       return backup ? restore(backup) : Promise.reject(new Error("No profile backup"));

@@ -1,7 +1,6 @@
 import type { Drivetrain } from "./definitions";
 
-export const categories = ["hatchback", "sedan", "coupe", "sports", "muscle", "supercar", "hypercar", "pickup", "diesel-truck", "classic", "drag"] as const;
-export type VehicleCategory = typeof categories[number];
+export { categoryIds as categories, type VehicleCategory } from "./categories";
 
 export interface Platform {
   readonly orientation: "transverse" | "longitudinal";

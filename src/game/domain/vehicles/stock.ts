@@ -1,4 +1,3 @@
-import { d300, kd30, kd6, kdDrag } from "./kairo";
 import type { VehicleCatalog } from "./definitions";
 import { prototypeVehicle } from "../vehicle";
 
@@ -30,7 +29,6 @@ export const prototypeCatalog: VehicleCatalog = {
       packaging: {"massKg": 225, "lengthM": 0.8, "widthM": 0.88, "heightM": 0.72, "coolingKw": 320, "mount": "sport", "orientation": "longitudinal", "bellhousing": "sport"},
       torqueCurve: [[850, 144], [2800, 310], [4900, 386], [7200, 345], [8000, 292]], inertiaKgM2: 0.26, frictionNm: 19,
       throttleTimeS: 0.11, compressionRatio: 9.6, volumetricEfficiency: 0.98, reliability: 0.88 },
-    kd30,
   ],
   transmissions: [
     { id: "manual-5-compact", fitment: {"bellhousing": "compact", "orientation": "transverse", "layouts": ["FWD", "AWD"]},
@@ -47,7 +45,6 @@ export const prototypeCatalog: VehicleCatalog = {
       name: "6-speed sequential", kind: "sequential", forwardRatios: [3, 2.26, 1.8, 1.49, 1.25, 1], reverseRatio: -3, finalDriveRatio: 3.6, shiftTimeS: .08, efficiency: .97, capacityNm: 650, stallMultiplier: 1 },
     { id: "drag-auto-3", fitment: {"bellhousing": "sport", "orientation": "longitudinal", "layouts": ["RWD", "AWD"]},
       name: "3-speed drag automatic", kind: "drag-automatic", forwardRatios: [2.48, 1.48, 1], reverseRatio: -2.08, finalDriveRatio: 4.11, shiftTimeS: .1, efficiency: .92, capacityNm: 1550, stallMultiplier: 2.4 },
-    kd6, kdDrag,
   ],
   vehicles: [
     { ...prototypeVehicle, name: "Prototype RWD", category: "coupe", platformId: "sport", bodyStyle: "coupe", widthM: 1.8, heightM: 1.35, frontOverhangM: .95, frontMassFraction: .52, centerOfGravityHeightM: .48, dragCoefficient: .32, frontalAreaM2: 2.05, frontTireRadiusM: .32, rearTireRadiusM: .33, frontDriveFraction: 0, stockEngineId: "petrol-i6-turbo", stockTransmissionId: "manual-6-sport", visualAssetId: "placeholder-coupe" },
@@ -109,6 +106,5 @@ export const prototypeCatalog: VehicleCatalog = {
       frontTireRadiusM: 0.28, rearTireRadiusM: 0.4, frontDriveFraction: 0, stockEngineId: "petrol-v8-turbo",
       stockTransmissionId: "drag-auto-3", visualAssetId: "placeholder-coupe",
     },
-    d300,
   ],
 };

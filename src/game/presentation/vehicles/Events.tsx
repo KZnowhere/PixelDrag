@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { dailyPrize, monthlyPrize, goals, redeemBlueprint } from "../../domain/goals";
-import { available, beaten, rivals, rivalBest } from "../../domain/career";
+import { available, beaten, rivals, rivalBest, rivalVehicle } from "../../domain/career";
 import { raceDistanceLabels } from "../../domain/racing/distances";
 import { resolveDifficulty } from "../../domain/ai/difficulty";
 import { useState } from "react";
@@ -15,7 +15,7 @@ import { vehicleRegistry as registry } from "../../domain/vehicles/catalog";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
-import { enterCup } from "../../application/bracket";
+import { enterCup, cupOpponentPool } from "../../application/bracket";
 import { Money, Pager, PixelDialog, Tabs } from "../ui/Pixel";
 
 export function Events() {
@@ -24,7 +24,7 @@ export function Events() {
     runtime = useGameRuntime();
   const p = player?.progression,
     b = p?.bracket,
-    car = active(p);
+    car = active(p, runtime.getSnapshot().selectedVehicleId);
   const section = useSearchParams().get("section"),
     career = section === "rivals";
   const next = p ? rivals.findIndex((r) => !beaten(p, r)) : 0;
@@ -43,8 +43,10 @@ export function Events() {
     history = p?.cupHistory ?? [],
     entry = history[index % history.length];
   const id = car?.configuration.vehicleId ?? runtime.getSnapshot().selectedVehicleId;
+  if (id === null) throw new Error("No selected vehicle");
   const pi = rating(id, p);
-  const valid = !!car && qualifies(cup, id, p);
+  const valid = !!car && qualifies(cup, id, p) && cupOpponentPool(cup).length > 0;
+  const rivalModel = rivalVehicle(rival);
   async function enter() {
     if (!p || busy) return;
     lock(true);
@@ -120,7 +122,9 @@ export function Events() {
                   <strong>
                     Collection · {g.collection}/{g.target}
                   </strong>
-                  {g.owned ? (
+                  {!g.blueprintAvailable ? (
+                    <small>{g.blueprint && !p.unlocks.includes("claimed-arc") ? "Legacy blueprint retained · Reward unavailable" : "Vehicle blueprint rewards unavailable"}</small>
+                  ) : g.owned ? (
                     <span>Arc RS · Owned</span>
                   ) : g.blueprint && !p.unlocks.includes("claimed-arc") ? (
                     <button className="primary" onClick={() => runtime.updateGarage(redeemBlueprint(p))}>
@@ -147,7 +151,7 @@ export function Events() {
                   {rival.role} · {resolveDifficulty(rival.difficulty).name}
                 </small>
                 <strong>
-                  {registry.getVehicle(rival.vehicle).name} · {raceDistanceLabels[rival.distance]}
+                  {rivalModel ? registry.getVehicle(rivalModel).name : "No released rival"} · {raceDistanceLabels[rival.distance]}
                 </strong>
                 <small>
                   {done ? (best ? "Best " + best : "Defeated") : "First win +" + rival.bonus + " cr"}
@@ -165,7 +169,7 @@ export function Events() {
                     {done ? "Rematch" : "Challenge"}
                   </Link>
                 ) : (
-                  <span>Beat {rivals[rival.difficulty - 2].name} first</span>
+                  <span>{!rivalModel || !car ? "No eligible vehicle" : rival.difficulty > 1 ? "Beat " + rivals[rival.difficulty - 2].name + " first" : "Rival unavailable"}</span>
                 )}
               </>
             ) : tab === "History" ? (

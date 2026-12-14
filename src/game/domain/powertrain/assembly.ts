@@ -16,6 +16,11 @@ export interface Pedals {
   readonly clutch: number;
   readonly shifts: readonly ("shiftUp" | "shiftDown")[];
 }
+/** Empty telemetry for an unoccupied bay. No engine definition or simulation is instantiated. */
+export function emptyPowertrain(ambientC = 20): PowertrainState {
+  return Object.freeze({ engine: Object.freeze({ rpm: 0, throttle: 0, torqueNm: 0, boostPa: 0,
+    powerW: 0, temperatureC: ambientC, condition: 0 }), gearbox: neutralGear, frontNm: 0, rearNm: 0 });
+}
 export function parkedPowertrain(car: Powertrain, ambientC = 20): PowertrainState {
   return Object.freeze({ engine: Object.freeze(idleEngine(car.engine, ambientC)), gearbox: neutralGear, frontNm: 0, rearNm: 0 });
 }

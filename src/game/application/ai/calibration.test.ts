@@ -1,4 +1,5 @@
 import {describe,expect,it} from "vitest";
+import { createCatalogAvailability } from "../../domain/vehicles/availability";
 import {runCalibrationTrial,summarizeCalibration,type CalibrationCase} from "./calibration";
 import {difficulties} from "../../domain/ai/difficulty";
 import {createAiParticipant} from "./participant";
@@ -41,7 +42,7 @@ const policy:DriverPolicy=({tick})=>({throttle:tick>=60?1:0,brake:0,clutch:tick<
 describe("AI08 identical physical rules",()=>{
   it.each(vehicleRegistry.listVehicles().map(v=>v.id))("matches the player at each tick for %s",id=>{
     const config=vehicleRegistry.stockConfiguration(id),ai=createAiParticipant(config,"industrial","mile",0);
-    const player=createGameRuntime();player.selectVehicle(id);player.configureTrack("industrial");player.configureRaceDistance("mile");player.start();
+    const player=createGameRuntime(console.error,"retain",createCatalogAvailability([id],true));player.selectVehicle(id);player.configureTrack("industrial");player.configureRaceDistance("mile");player.start();
     let s=ai.initial;player.input.keyDown("Space");player.input.keyDown("KeyE");
     for(let i=0;i<240;i++){
       if(i===1)player.input.keyUp("KeyE");

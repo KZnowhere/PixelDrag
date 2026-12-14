@@ -1,5 +1,5 @@
-import { d300 } from "../../domain/vehicles/kairo";
-import { vehicleRegistry } from "../../domain/vehicles/catalog";
+import { d300 } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
+import { vehicleContent, vehicleRegistry } from "../../domain/vehicles/catalog";
 import type { ChassisDefinition } from "../../domain/vehicles/definitions";
 
 export const ppm = 48;
@@ -86,7 +86,8 @@ export function makeManifest(v: ChassisDefinition) {
   return {
     vehicleId: v.id,
     pickup,
-    assetId: pickup ? v.visualAssetId : "midnight-" + v.category,
+    // Legacy snapshots keep their historical IDs; new packages have unique per-model keys.
+    assetId: vehicleContent.getPackage(v.id)?.visual.assetId ?? "midnight-" + v.category,
     version: 1,
     source: "PixelDrag original procedural art",
     license: "Project artwork, no third-party sprites",

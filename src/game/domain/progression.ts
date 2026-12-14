@@ -4,7 +4,7 @@ import { parseBracket, cupById, type Bracket, type CupResult } from "./cup";
 import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
 import { parseStyle, type Style } from "./workshop";
-import { kairoId } from "./vehicles/kairo";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleRegistry } from "./vehicles/catalog";
 import type { VehicleConfiguration } from "./vehicles/definitions";
 import { resolveRaceDistance, type RaceDistanceId } from "./racing/distances";

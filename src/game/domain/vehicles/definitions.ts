@@ -41,7 +41,6 @@ export interface TransmissionDefinition {
   readonly finalDriveRatio: number;
 }
 export interface ChassisDefinition extends VehicleDefinition {
-  readonly price?: number;
   readonly factoryTire?: Tire;
   readonly suspension?: Suspension;
   readonly rearDifferential?: "open" | "limited-slip";

@@ -17,6 +17,12 @@ function tire({ oval, rect }: Brush, type: number, angle: number, rim: number) {
       rect(stone, 14.5*Math.cos(a), 14.5*Math.sin(a));
     }
   }
+  if (type === 3) {
+    for (let i = 0; i < 6; i++) {
+      const a = angle + i * Math.PI / 3;
+      rect(steel, 13.5 * Math.cos(a), 13.5 * Math.sin(a), 2, 1);
+    }
+  }
   if (type === 1 || type === 2) {
     for (const sign of [-1,1])
       for (let i = -4; i <= 4; i++) {

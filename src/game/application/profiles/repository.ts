@@ -1,4 +1,7 @@
 import { verifyRaceWallet } from "../../domain/economy/settlement";
+import { playableCatalog } from "../../domain/vehicles/availability";
+import { assertLegacyOwnershipPreserved, projectVehicleOwnership, type OwnershipWriteMode } from "../../domain/vehicles/legacyOwnership";
+import { migrateVehicleSave } from "../save/vehicleMigration";
 import { parseProgression, type PlayerProgression } from "../../domain/progression";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 import {
@@ -42,6 +45,8 @@ export interface ProfileRepository {
   read(): Promise<ProfileSnapshot>;
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
+  importProfile(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
+  restore(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
   settle(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
   saveGuest(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
@@ -69,7 +74,7 @@ function revision(value: unknown): number {
 }
 function profileSave(value: unknown): SaveDocument {
   if (object(value).version !== SAVE_VERSION) throw new Error("Legacy profile save requires migration");
-  const save = parseSave(value);
+  const save = migrateVehicleSave(value).document;
   if (!save.progress.player) throw new Error("Profile save requires player identity");
   return save;
 }
@@ -112,13 +117,14 @@ export function parseProfileSnapshot(value: unknown): ProfileSnapshot {
 }
 /** Storage-independent repository. Revision checks are optimistic; the provider
  * must also compare at commit to prevent a race between reading and writing. */
-export function createProfileRepository(store: ProfileStore): ProfileRepository {
+export function createProfileRepository(store: ProfileStore, availability = playableCatalog): ProfileRepository {
   const read = async () => parseProfileSnapshot(await store.read());
   async function change(
     expectedRevision: number,
     document: SaveDocument,
     id?: string,
     race = false,
+    mode: OwnershipWriteMode = "normal",
   ): Promise<ProfileSnapshot> {
     revision(expectedRevision);
     const save = profileSave(document);
@@ -130,9 +136,11 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
     const existing = before.profiles.find((p) => p.id === target);
     if (id === undefined && existing) throw new Error("Profile already exists");
     if (id !== undefined && !existing) throw new Error("Profile not found");
-    if (existing && race) verifyRaceWallet(existing.current.progress.player!, save.progress.player!);
+    if (existing && race) verifyRaceWallet(existing.current.progress.player!, save.progress.player!, availability);
     else if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
       throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
+    assertLegacyOwnershipPreserved(existing?.current.progress.player?.progression,
+      parseProgression(save.progress.player!.progression), availability, mode);
     if (existing && JSON.stringify(existing.current) === JSON.stringify(save)) return before;
     if (before.revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
     const nextRecord = Object.freeze({ id: target, current: save, backup: existing?.current ?? null });
@@ -168,12 +176,20 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
     if (plan.replayed) return Object.freeze({ snapshot: before, receipt: plan.receipt, replayed: true });
     if (before.revision !== expectedRevision) throw new SaveConflictError();
     if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    // Existing ledger retries above remain readable. No new purchase may target hidden content.
+    if (!availability.fixtures && command.kind === "vehiclePurchase") availability.require(command.reference);
+    if (!availability.fixtures && (command.kind === "vehicleSale" || command.kind === "service") &&
+        projectVehicleOwnership(player.progression, availability).archived.some(car =>
+          car.id === command.reference || car.configuration.vehicleId === command.reference))
+      throw new Error("Archived vehicle is read-only");
+    const progression = change ? parseProgression(change(parseProgression(player.progression))) : undefined;
+    if (progression) assertLegacyOwnershipPreserved(player.progression, progression, availability);
     const current = makeSave(
       {
         ...existing.current.progress,
         player: {
           ...player,
-          ...(change ? { progression: parseProgression(change(parseProgression(player.progression))) } : {}),
+          ...(progression ? { progression } : {}),
           credits: plan.balance,
           ledger: plan.ledger,
         },
@@ -214,6 +230,10 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
       return (await read()).profiles.find((p) => p.id === target) ?? null;
     },
     create: (expectedRevision: number, document: SaveDocument) => change(expectedRevision, document),
+    importProfile: (expectedRevision: number, document: SaveDocument) =>
+      change(expectedRevision, document, undefined, false, "recovery"),
+    restore: (expectedRevision: number, id: string, document: SaveDocument) =>
+      change(expectedRevision, document, id, false, "recovery"),
     settle: (revision: number, id: string, document: SaveDocument) => change(revision, document, id, true),
     save: (expectedRevision: number, id: string, document: SaveDocument) =>
       change(expectedRevision, document, id),

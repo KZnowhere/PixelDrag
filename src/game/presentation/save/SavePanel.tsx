@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { MAX_BACKUP_BYTES, parseBackup } from "../../application/save/schema";
+import { migrateVehicleSave } from "../../application/save/vehicleMigration";
 import { useSaveManager, useSaveStatus } from "./SaveProvider";
 import { useSettings, useTranslation } from "../settings/useSettings";
 
@@ -47,7 +48,10 @@ export function SavePanel() {
       if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup exceeds 1 MB");
       const imported = parseBackup(await file.text());
       const identity = imported.progress.player?.name ?? "Guest (no profile)";
-      if (!window.confirm("Restore save for " + identity + "? This replaces current profile, preferences and keyboard bindings, including unsaved changes.")) return;
+      const archived = migrateVehicleSave(imported).ownership.archived.length;
+      if (!window.confirm("Restore save for " + identity + "? This replaces current profile, preferences and keyboard bindings, including unsaved changes." +
+        (archived ? "\n" + archived + " unavailable vehicle(s) will be kept in the read-only archive." : "") +
+        "\nExisting archived vehicles and their builds cannot be removed or overwritten. Wallet rollback is not allowed.")) return;
       await manager.restore(imported);
       setMessage("Backup restored.");
     }, "");

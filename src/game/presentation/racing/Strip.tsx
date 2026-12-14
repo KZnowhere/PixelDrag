@@ -1,4 +1,5 @@
 "use client";
+import { playableCatalog } from "../../domain/vehicles/availability";
 import { rivals, challenge } from "../../domain/career";
 import { rating } from "../../domain/performance";
 import { active } from "../../domain/workshop";
@@ -70,7 +71,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const s = useRaceSummary(),
     r = useGameRuntime(),
     track = resolveTrack(s.trackId),
-    v = vehicleRegistry.getVehicle(s.selectedVehicleId);
+    v = vehicleRegistry.getVehicle(s.selectedVehicleId ?? (() => { throw new Error("No selected vehicle"); })());
   const cup = s.player?.progression?.bracket;
   const bossId = useSearchParams().get("boss"),
     boss = cup ? undefined : rivals.find((r) => r.id === bossId);
@@ -111,7 +112,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     const difficulty = level as DifficultyLevel;
     if (kind === "class") {
       const rank = rating(v.id, s.player?.progression).rank;
-      const pool = vehicleRegistry.listVehicles().filter((c) => rating(c.id).rank === rank);
+      const pool = playableCatalog.listVehicles().filter((c) => rating(c.id).rank === rank);
+      if (!pool.length) throw Error("No released opponent in this class");
       return {
         competitive: !practice,
         difficulty,
@@ -168,7 +170,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     r.beginStaging();
   };
   const ready = canReady(st, s.vehicle, s.powertrain);
-  const armed = ready && (!m || m.ready);
+  const armed = ready && (!m || m.ready) && !(level && !m) && !error;
   const run = () => {
     r.armStaging();
     r.startTree(mode, "race");
@@ -344,7 +346,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
                     </option>
                   ))}
                 </select>
-                <small>{m?.definition.vehicleName ?? "Solo"}</small>
+                <small>{m?.definition.vehicleName ?? "Solo"}{m?.build?.installed.length ? " · " + m.build.installed.length + " upgrades" : ""}</small>
               </>
             ) : (
               <>
@@ -385,7 +387,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
             {error ? (
               <span role="alert">{error}</span>
             ) : (
-              <button disabled={s.tick > 0 || (!!event && !m)} className="primary" onClick={prepare}>
+              <button disabled={s.tick > 0 || ((!!event || !!level) && !m) || !!error} className="primary" onClick={prepare}>
                 Race · {m ? difficulties[m.selection.difficulty - 1].name : "Solo"}
               </button>
             )}

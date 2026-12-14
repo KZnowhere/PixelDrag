@@ -89,7 +89,7 @@ export class StripScene extends Phaser.Scene {
         m.definition.fuel === "diesel",
       );
     }
-    this.player.draw(
+    if (s.selectedVehicleId !== null) this.player.draw(
       ctx,
       s.selectedVehicleId,
       appearance(active(s.player?.progression, s.selectedVehicleId)),

@@ -9,9 +9,19 @@ import { Wordmark } from "@/game/presentation/ui/Wordmark";
 import { Icon } from "@/game/presentation/ui/Pixel";
 import { Scenery } from "@/game/presentation/art/Scenery";
 import { useTranslation } from "@/game/presentation/settings/useSettings";
-import { useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogPanel";
+import { useOptionalSelectedVehicle, useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogPanel";
+import { CatalogUnavailable } from "@/game/presentation/vehicles/CatalogUnavailable";
+import { projectVehicleOwnership } from "@/game/domain/vehicles/legacyOwnership";
+import { playableCatalog } from "@/game/domain/vehicles/availability";
 
 export default function Home() {
+  const vehicle = useOptionalSelectedVehicle();
+  const player = usePlayerProfile();
+  const blocked = !playableCatalog.fixtures && projectVehicleOwnership(player?.progression).blockedEvent;
+  return vehicle && !blocked ? <HomeWithVehicle /> : <CatalogUnavailable section="Main Menu" blockedEvent={blocked} />;
+}
+
+function HomeWithVehicle() {
   const vehicle = useSelectedVehicle(),
     t = useTranslation();
   const owned = active(usePlayerProfile()?.progression, vehicle.id);

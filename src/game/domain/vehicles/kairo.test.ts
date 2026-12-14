@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
+import { createCatalogAvailability } from "./availability";
 import { vehicleRegistry as catalog } from "./catalog";
-import { kairoId } from "./kairo";
+import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { acquire, parts, price, stock, toggle } from "../store";
 import { emptyProgression, parseProgression } from "../progression";
 import { conversionPreview, dyno, fitted } from "../workshop";
@@ -13,7 +14,7 @@ import { burnoutBrakeAxles } from "../burnout/drivePolicy";
 import { splitAxleTorque } from "../powertrain/drivetrain";
 import { eligibleOpponentVehicles } from "../ai/opponents";
 
-const garage = acquire(emptyProgression(), "truck", kairoId);
+const garage = acquire(emptyProgression(), "truck", kairoId, createCatalogAvailability([kairoId]));
 const car = garage.vehicles[0];
 const { engine, transmission, chassis, drive } = fitted(kairoId).powertrain;
 
@@ -32,7 +33,7 @@ it("delivers the rated plateau and shaft power at the specified speeds", () => {
 
 it("runs the dealer and AI configuration with the intended gearing, tires and brakes", () => {
   expect(price(chassis)).toBe(12500);
-  expect(eligibleOpponentVehicles({ categories: ["diesel-truck"], drivetrains: ["RWD"] })[0].configuration.vehicleId).toBe(kairoId);
+  expect(eligibleOpponentVehicles({ categories: ["diesel-truck"], drivetrains: ["RWD"] }, undefined, createCatalogAvailability([kairoId]))[0].configuration.vehicleId).toBe(kairoId);
   const setup = fitted(kairoId);
   expect(setup.frontTire).toEqual(setup.rearTire);
   expect(radiusM(setup.rearTire)).toBeCloseTo(.341);

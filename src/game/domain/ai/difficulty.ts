@@ -2,6 +2,8 @@ import { nextDriverRandom,validateDriverSeed } from "./random";
 import type { LaunchSettings } from "./launch";
 import type { ShiftSettings } from "./shifting";
 import type { OpponentConstraints } from "./opponents";
+import { playableCatalog } from "../vehicles/availability";
+import { vehicleRegistry } from "../vehicles/catalog";
 
 export type DifficultyLevel=1|2|3|4|5|6|7;
 export interface DifficultyProfile {
@@ -11,6 +13,7 @@ export interface DifficultyProfile {
   readonly mistakeProbability:number; readonly tuningQuality:number; readonly conversionBudget:number; readonly rewardMultiplier:number;
   readonly vehicleIds:readonly string[];
 }
+// Historical calibration pools for isolated fixtures only. Production does not use these IDs.
 const entry=["prototype-fwd","vector-saloon","mesa-pickup"];
 const mid=[...entry,"prototype-rwd","prototype-awd-diesel","arc-sport","iron-eight","foundry-68"];
 const high=[...mid,"flare-gt","apex-r","rail-special"];
@@ -46,11 +49,12 @@ export function difficultyPlan(level:DifficultyLevel,seed:number,redlineRpm:numb
     driveThrottle:p.throttle,slipThreshold:p.slipThreshold,slipThrottle:p.slipThrottle,mistakeProbability:p.mistakeProbability});
   return Object.freeze({profile:p,launch,shift});
 }
-export function difficultyConstraints(level:DifficultyLevel,c:OpponentConstraints={}):OpponentConstraints{
+export function difficultyConstraints(level:DifficultyLevel,c:OpponentConstraints={},availability=playableCatalog):OpponentConstraints{
   const p=resolveDifficulty(level);
   // Preserve invalid supplied IDs for the authoritative validator; do not silently sanitize.
-  if(c.vehicleIds!==undefined&&(!Array.isArray(c.vehicleIds)||!Array.from(c.vehicleIds).every(id=>high.includes(id))))throw new RangeError("Invalid opponent vehicle IDs");
+  if(c.vehicleIds!==undefined&&(!Array.isArray(c.vehicleIds)||!Array.from(c.vehicleIds).every(id=>vehicleRegistry.listVehicles().some(v=>v.id===id))))throw new RangeError("Invalid opponent vehicle IDs");
   if(c.maxConversionCost!==undefined&&(!Number.isSafeInteger(c.maxConversionCost)||c.maxConversionCost<0))throw new RangeError("Invalid opponent conversion limit");
-  return Object.freeze({...c,vehicleIds:Object.freeze(p.vehicleIds.filter(id=>c.vehicleIds===undefined||c.vehicleIds.includes(id))),
+  const ids=availability.fixtures?p.vehicleIds:availability.listVehicles().map(v=>v.id);
+  return Object.freeze({...c,vehicleIds:Object.freeze(ids.filter(id=>availability.has(id)&&(c.vehicleIds===undefined||c.vehicleIds.includes(id)))),
     maxConversionCost:Math.min(p.conversionBudget,c.maxConversionCost??Infinity)});
 }
