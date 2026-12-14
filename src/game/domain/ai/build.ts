@@ -1,5 +1,5 @@
 import { vehicleRegistry } from "../vehicles/catalog";
-import { parts, compatible } from "../store";
+import { parts, compatible, equipmentSlot, partCategory } from "../store";
 import { emptyProgression, parseProgression, type OwnedVehicle } from "../progression";
 import { fitted } from "../workshop";
 import { calibrate, type Tune } from "../tuning";
@@ -21,9 +21,9 @@ export function createOpponentBuild(definition: OpponentDefinition, level: Diffi
   if (upgrades) {
     for (const id of candidates) {
       const part = parts.find(p => p.id === id);
-      if (!part || slots.has(part.slot) || part.price > budget ||
+      if (!part || partCategory(part) !== "performance" || slots.has(equipmentSlot(part)) || part.price > budget ||
           !compatible(chassis, part, base)) continue;
-      installed.push(id); slots.add(part.slot); budget -= part.price; spent += part.price;
+      installed.push(id); slots.add(equipmentSlot(part)); budget -= part.price; spent += part.price;
     }
   }
   const tune: Tune = upgrades && level >= 3 ? {

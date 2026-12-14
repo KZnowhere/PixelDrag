@@ -12,7 +12,11 @@ import {
   acquire,
   appearance,
   compatible,
-  installed,
+  installedFor,
+  equipmentSlot,
+  partCategory,
+  previewEquipment,
+  projectInventory,
   parts,
   price,
   quantity,
@@ -38,6 +42,7 @@ const stockLabel: Record<string, string> = {
   Springs: "62 kN/m",
   Wheels: "OEM",
   Exhaust: "Steel",
+  "Exhaust tip": "Steel",
 };
 const glyphs: Record<string, string> = {
   Tires: "M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2zM5 5v6h6V5z",
@@ -106,11 +111,14 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const model = dealer ? models[index % models.length] : v;
   const pi = dealer ? rating(model.id) : null;
   const atDealer = p.vehicles.find((c) => c.configuration.vehicleId === model.id);
-  const available = parts.filter((t) => (filter === "All" || t.slot === filter) && (!inv || quantity(p, t)));
+  const inventory = inv ? projectInventory(p) : null;
+  const available = parts.filter(t => (filter === "All" || equipmentSlot(t) === filter ||
+    (filter === "Cosmetic" && partCategory(t) === "cosmetic") ||
+    (filter === "Performance" && partCategory(t) === "performance")) && (!inv || quantity(p, t)));
   const item = available.find((t) => t === part) ?? available[0];
   const page = item ? Math.floor(available.indexOf(item) / limit) : 0;
   const charge = dealer ? price(model) : (item?.price ?? 0);
-  const current = item && installed(owned, item.slot),
+  const current = item && installedFor(owned, item),
     fit = item && compatible(v, item, owned);
   const transact = async () => {
     if (busy || !action || (dealer ? !playableCatalog.has(model.id) || !!atDealer : !item)) return;
@@ -142,13 +150,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const look = appearance(owned);
   const preview =
     item && fit && (!inv || current !== item)
-      ? appearance({
-          id: "display",
-          style: owned?.style,
-          tune: owned?.tune,
-          configuration: owned?.configuration ?? catalog.stockConfiguration(v.id),
-          installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
-        })
+      ? appearance(previewEquipment(owned ?? { id: "display", configuration: catalog.stockConfiguration(v.id) }, item))
       : look;
   return (
     <main id="main-content" className="game-screen shop-floor">
@@ -180,7 +182,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
               select(0);
             }}
           >
-            {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
+            {["All", ...new Set(dealer ? cars.map((c) => c.category) : ["Cosmetic", "Performance", ...parts.map(equipmentSlot)])].map((f) => (
               <option key={f} value={f}>
                 {dealer && f !== "All" ? categoryRegistry.get(f).label :
                   !dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}
@@ -232,7 +234,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                     <small>
                       {" "}
                       ×{quantity(p, t)}
-                      {installed(owned, t.slot) === t ? " ✓" : ""}
+                      {installedFor(owned, t) === t ? " ✓" : ""}
                     </small>
                   </span>
                 </button>
@@ -247,13 +249,14 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                   ? "Incompatible"
                   : current === item
                     ? "Installed"
-                    : "Fits • " + (current?.stat ?? stockLabel[item.slot] ?? "OEM") + " → " + item.stat}
+                    : "Fits • " + (current?.stat ?? stockLabel[equipmentSlot(item)] ?? "OEM") + " → " + item.stat}
               </small>
             </div>
           </>
         ) : (
           <p>No parts here. Visit Parts to stock up.</p>
         )}
+        {inv && inventory && inventory.unknown.length > 0 && <small>Historical items retained: {inventory.unknown.reduce((sum, row) => sum + row.quantity, 0)} (not equipable)</small>}
         {!player ? (
           <Link href="/profile" className="button primary">
             Create profile {(!inv || item) && <Money credits={charge} />}
@@ -273,7 +276,10 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                 <button
                   className="primary"
                   disabled={!fit || (current !== item && quantity(p, item) <= reserved(p, item))}
-                  onClick={() => runtime.updateGarage(toggle(p, owned, item))}
+                  onClick={() => {
+                    try { runtime.updateGarage(toggle(p, owned, item)); fail(""); }
+                    catch (e) { fail((e as Error).message); }
+                  }}
                 >
                   {current === item ? "Remove" : "Install"}
                 </button>
@@ -288,7 +294,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
             </div>
           )
         ) : (
-          <button className="primary" disabled={!dealer && !fit} onClick={() => confirm("buy")}>
+          <button className="primary" disabled={!dealer && (!item || !fit)} onClick={() => confirm("buy")}>
             Buy <Money credits={charge} />
           </button>
         )}
@@ -301,6 +307,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
           Race
         </Link>
       </nav>
+      {error && !action && <PixelDialog title="Inventory" close={() => fail("")}><p role="alert">{error}</p></PixelDialog>}
       {action && (
         <PixelDialog
           title={action + " " + (dealer ? model.name : (item ?? part).name)}

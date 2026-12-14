@@ -22,16 +22,20 @@ export const truckOptions = {
   bar: ["None", "Wheelie bar"],
   chute: ["None", "Parachute"],
 };
-export type Style = Partial<Record<keyof typeof truckOptions, number>>;
+export type StyleField = keyof typeof truckOptions;
+// Optional additive fields: absent means legacy installed-part visual precedence.
+// Existing style options and index meanings remain unchanged.
+export type Style = Partial<Record<StyleField | "wheelOverride" | "pipeOverride", number>>;
 export function parseStyle(value: unknown, pickup = false): Style {
   const options: Record<string, readonly string[]> = pickup ? truckOptions : styleOptions;
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid paint");
   for (const [k, v] of Object.entries(value)) {
+    const field = k === "wheelOverride" ? "wheel" : k === "pipeOverride" ? "pipe" : k;
     if (
-      !Object.hasOwn(options, k) ||
+      !Object.hasOwn(options, field) ||
       !Number.isInteger(v) ||
       v < 0 ||
-      v >= (k === "custom" ? 0x1000001 : options[k].length)
+      v >= (field === "custom" ? 0x1000001 : options[field].length)
     )
       throw new Error("Unknown trim");
   }
@@ -49,7 +53,7 @@ export function listStyleOptions(scope: StyleScope) {
     kind: "COSMETIC" as const,
     source: "style" as const,
     scope,
-    field: field as keyof Style,
+    field: field as StyleField,
     acquisition: "free" as const,
     choices: Object.freeze(values.map((name, index) => Object.freeze({ index, name }))),
     ...(field === "custom" ? { colorRange: Object.freeze({ min: 0, max: 0x1000000, paletteSentinel: 0 }) } : {}),

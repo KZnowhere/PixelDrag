@@ -1,5 +1,8 @@
 import { dieselParts } from "./vehicles/dieselParts";
 import { classifications, createPartRegistry, type Classification } from "./parts/registry";
+import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from "./parts/equipment";
+import { parseStyle, type Style } from "./parts/style";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
@@ -106,18 +109,29 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
       return true;
   }
 }
-export const installed = (car: OwnedVehicle | undefined, slot: Part["slot"]) =>
-  parts.find((item) => item.slot === slot && car?.installed?.includes(item.id));
+export type EquipmentSlot = Part["slot"] | "Exhaust tip";
+export const equipmentSlot = (item: Part): EquipmentSlot => effectiveSlot(partRegistry.get(item.id)) as EquipmentSlot;
+export const installed = (car: OwnedVehicle | undefined, slot: EquipmentSlot) =>
+  parts.find(item => equipmentSlot(item) === slot && car?.installed?.includes(item.id));
+export const installedFor = (car: OwnedVehicle | undefined, item: Part) => installed(car, equipmentSlot(item));
+export const partCategory = (item: Part) => categoryOf(partRegistry.get(item.id));
+export const projectInventory = (p: PlayerProgression) => inventoryProjection(p.parts, id => {
+  const item = parts.find(t => t.id === id);
+  return item ? partCategory(item) : "unknown";
+});
+const slotForId = (id: string) => effectiveSlot(partRegistry.get(id));
 export const appearance = (car?: OwnedVehicle) => {
   const wheel = installed(car, "Wheels"),
     tire = installed(car, "Tires"),
     front = installed(car, "Front tires");
+  const { wheelOverride, pipeOverride, ...style } = car?.style ?? {};
+  const header = installed(car, "Exhaust"), tip = installed(car, "Exhaust tip");
   return {
-    ...car?.style,
+    ...style,
     heightMm: car?.tune?.height ?? 0,
     frontCompound: front?.id === "front-radial" ? 1 : front ? 3 : 0,
-    ...(wheel ? { wheel: wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 } : {}),
-    ...(installed(car, "Exhaust") ? { pipe: 1 } : {}),
+    ...(wheelOverride !== undefined ? { wheel: wheelOverride } : wheel ? { wheel: wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 } : {}),
+    ...(tip ? { pipe: 1 } : pipeOverride !== undefined ? { pipe: pipeOverride } : header ? { pipe: 1 } : {}),
     compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : car && tire && catalog.getVehicle(car.configuration.vehicleId).splitTires ? 3 : 0,
   };
 };
@@ -144,16 +158,36 @@ export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
     : [...p.parts, { id: "shop-" + item.id, partId: item.id, quantity: 1 }];
   return { ...p, parts: updated };
 }
-export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
-  const existing = installed(car, item.slot);
-  const ids = (car.installed ?? []).filter((id) => id !== existing?.id);
-  if (existing !== item) {
+function editableCar(p: PlayerProgression, car: OwnedVehicle, availability = playableCatalog) {
+  const current = p.vehicles.find(v => v.id === car.id);
+  if (!current || current.configuration.vehicleId !== car.configuration.vehicleId) throw new Error("Select an owned vehicle");
+  availability.require(current.configuration.vehicleId);
+  if (p.bracket) throw new Error("Cup build is locked"); // CP07 will version the lock policy.
+  return current;
+}
+export function previewEquipment(car: OwnedVehicle, item: Part): OwnedVehicle {
+  const canonical = parts.find(t => t.id === item.id);
+  if (!canonical) throw new Error("Unknown part");
+  item = canonical;
+  if (!compatible(catalog.getVehicle(car.configuration.vehicleId), item, car)) throw new Error("Incompatible part");
+  if (car.installed?.includes(item.id)) return { ...car };
+  return { ...car, installed: replaceEquipment(car.installed ?? [], item.id, slotForId) };
+}
+export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, availability = playableCatalog) {
+  car = editableCar(p, car, availability);
+  // Canonical catalog row, not a caller-supplied price, slot or modifier.
+  const canonical = parts.find(t => t.id === item.id);
+  if (!canonical) throw new Error("Unknown part");
+  item = canonical;
+  const existing = installedFor(car, item);
+  const removing = existing?.id === item.id;
+  const ids = replaceEquipment(car.installed ?? [], item.id, slotForId, true);
+  if (!removing) {
     if (
       !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car) ||
       quantity(p, item) <= reserved(p, item)
     )
       throw new Error("No compatible spare");
-    ids.push(item.id);
   }
   return {
     ...p,
@@ -163,14 +197,32 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
         ? {
             ...v,
             installed: ids,
-            tune: v.tune && Object.fromEntries(Object.entries(v.tune).filter(([k]) =>
-              !(k === "spray" && item.id === "n2o" && existing === item) &&
+            tune: partCategory(item) === "cosmetic" ? v.tune : v.tune && Object.fromEntries(Object.entries(v.tune).filter(([k]) =>
+              !(k === "spray" && item.id === "n2o" && removing) &&
               !(k === "boost" && item.slot === "Induction" && (item.id.startsWith("kd-") || existing?.id.startsWith("kd-")))
             )),
           }
         : v,
     ),
   };
+}
+/** Free visual choices; explicit override fields do not replace physical hardware. */
+export function previewAppearance(car: OwnedVehicle, draft: Style): OwnedVehicle {
+  const style = parseStyle({ ...car.style, ...draft }, car.configuration.vehicleId === kairoId);
+  return { ...car, style };
+}
+export function applyAppearance(p: PlayerProgression, car: OwnedVehicle, draft: Style, availability = playableCatalog) {
+  const current = editableCar(p, car, availability);
+  const next = previewAppearance(current, draft);
+  return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
+}
+/** Reset free trim and unequip cosmetics; retained functional hardware keeps its default visual binding.
+ * No sale/refund, no inventory quantity change, no tune or mechanical reset. */
+export function restoreFactoryAppearance(p: PlayerProgression, car: OwnedVehicle, availability = playableCatalog) {
+  const current = editableCar(p, car, availability);
+  const installed = partRegistry.projectInstalled(current.installed).performance;
+  const next = { ...current, ...(current.installed === undefined ? {} : { installed }), style: {} };
+  return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
 }
 export function validateInstalled(garage: PlayerProgression) {
   for (const car of garage.vehicles) {
@@ -179,11 +231,11 @@ export function validateInstalled(garage: PlayerProgression) {
       const item = parts.find((t) => t.id === id);
       if (
         !item ||
-        slots.has(item.slot) ||
+        slots.has(equipmentSlot(item)) ||
         !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car)
       )
         throw new Error("Invalid installation");
-      slots.add(item.slot);
+      slots.add(equipmentSlot(item));
     }
   }
   for (const item of parts)

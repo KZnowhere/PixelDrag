@@ -155,3 +155,42 @@ test("installs and saves a Pro diesel, converts both axles and reaches the finis
   await waitSaved(page);
   expect((await profile(page)).progression?.raceHistory[0]).toMatchObject({ vehicleId: id, distanceId: "quarter" });
 });
+
+
+test("separates cosmetic inventory and exhaust equipment without replacing performance hardware", async ({ page }) => {
+  await buy(page);
+  await openGame(page,"/shop?tab=parts");
+  for (const [category,name] of [["Exhaust","Equal length header"],["Cosmetic","Burnt tip"],["Wheels","Gold mesh"]]) {
+    await button(page,"Parts").click();
+    await page.getByLabel("Category",{exact:true}).selectOption(category);
+    await button(page,name).click();
+    await button(page,/^Buy/).click();
+    await button(page,/^Confirm/).click();
+    await button(page,"Inventory").click();
+    await page.getByLabel("Category",{exact:true}).selectOption(category);
+    await button(page,name).click();
+    await button(page,"Install").click();
+    await expect(button(page,"Remove")).toBeVisible();
+    await waitSaved(page);
+  }
+  expect((await profile(page)).progression?.vehicles[0].installed).toEqual(["header","titanium","gold"]);
+  expect((await profile(page)).credits).toBe(1430);
+  await openGame(page,"/garage");
+  await button(page,"Style").click();
+  await page.getByLabel("Appearance").selectOption("wheel");
+  await button(page,"White").click();
+  await button(page,"Apply").click();
+  await waitSaved(page);
+  const edited = (await profile(page)).progression!.vehicles[0];
+  expect(edited.style?.wheelOverride).toBe(2);
+  expect(edited.installed).toEqual(["header","titanium","gold"]);
+  page.once("dialog", d=>d.accept());
+  await button(page,"Restore appearance").click();
+  await waitSaved(page);
+  await page.reload();
+  const p = await profile(page);
+  expect(p.credits).toBe(1430);
+  expect(p.progression?.vehicles[0].installed).toEqual(["header","gold"]);
+  expect(p.progression?.vehicles[0].style).toEqual({});
+  expect(p.progression?.parts.find(r=>r.partId==="titanium")?.quantity).toBe(1);
+});

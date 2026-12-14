@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import baseline from "../../../../docs/cp01-parts-preservation.json";
-import { parts, partRegistry, compatible } from "../store";
+import { parts, partRegistry, compatible, equipmentSlot } from "../store";
 import { vehicleRegistry } from "../vehicles/catalog";
 import { classifications, createPartRegistry, validateClassification, type Classification } from "./registry";
 import { listStyleOptions, parseStyle, styleOptions, truckOptions } from "./style";
@@ -28,6 +28,8 @@ describe("CP02 part classification and preservation", () => {
     expect(ids).toEqual(["gold", "titanium", "kd-vgt", "front-sport"]);
     expect(partRegistry.get("titanium").slot).toBe("Exhaust");
     expect(partRegistry.get("header").slot).toBe("Exhaust");
+    expect(equipmentSlot(parts.find(p => p.id === "titanium")!)).toBe("Exhaust tip");
+    expect(equipmentSlot(parts.find(p => p.id === "header")!)).toBe("Exhaust");
     expect(() => partRegistry.projectInstalled(["gold", "gold"])).toThrow("Duplicate");
     expect(() => partRegistry.projectInstalled(["unknown"])).toThrow("Unknown");
   });
