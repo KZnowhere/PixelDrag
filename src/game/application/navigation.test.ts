@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyScreenPolicy, destinations, resolveScreen } from "./navigation";
+import { applyScreenPolicy, garageLinks, destinations, resolveScreen } from "./navigation";
 import { createGameRuntime } from "./runtime";
 import { STEP_MS } from "./clock";
 
@@ -11,6 +11,10 @@ describe("navigation", () => {
   });
   it.each(destinations)("resolves $href", destination => {
     expect(resolveScreen(destination.href)).toBe(destination);
+  });
+  it("connects the garage to existing routes without duplicating actions",()=>{
+    expect(new Set(garageLinks.map(([,href])=>href)).size).toBe(garageLinks.length);
+    for(const [,href] of garageLinks) expect(resolveScreen(href.split("?")[0])).toBeDefined();
   });
   it("normalizes trailing slashes and rejects unknown routes", () => {
     expect(resolveScreen("/play/")?.id).toBe("play");

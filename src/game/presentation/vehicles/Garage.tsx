@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { appearance, installed } from "../../domain/store";
+import {garageLinks} from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
@@ -25,6 +26,7 @@ export function Garage() {
     p = player?.progression,
     owned = active(p, vehicle.id);
   const config = owned?.configuration ?? catalog.stockConfiguration(vehicle.id);
+  const [pit,openPit]=useState(false);
   const [inspect, show] = useState(false);
   const [tab, set] = useState<(typeof tabs)[number]>("Cars");
   const [onlyOwned, filter] = useState(false),
@@ -108,6 +110,9 @@ export function Garage() {
           Specs
         </button>
       </Bay>
+      {pit && <PixelDialog title="Garage" close={()=>openPit(false)}>
+        <nav className="game-nav menu-dialog">{garageLinks.map(([name,url])=><Link key={url} href={url} onClick={()=>openPit(false)}>{name}</Link>)}</nav>
+      </PixelDialog>}
       {inspect && (
         <PixelDialog title={vehicle.name} close={() => show(false)}>
           <dl className="vehicle-data">
@@ -271,10 +276,7 @@ export function Garage() {
           <Icon name="tune" />
           Tune
         </Link>
-        <Link className="button" href="/shop">
-          <Icon name="shop" />
-          Store
-        </Link>
+        <button className="button" onClick={()=>openPit(true)}><Icon name="menu"/> Hub</button>
       </nav>
     </main>
   );

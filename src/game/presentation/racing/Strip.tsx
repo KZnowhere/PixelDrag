@@ -31,14 +31,14 @@ export function Strip() {
         </div>
       </main>
     );
-  return <Race />;
+  return <Race quick={q.get("mode")==="quick"} />;
 }
-function Race() {
+function Race({quick}:{quick:boolean}) {
   const s = useRaceSummary(),
     r = useGameRuntime(),
     track = resolveTrack(s.trackId),
     v = vehicleRegistry.getVehicle(s.selectedVehicleId);
-  const [level, setLevel] = useState<number>(s.aiMatch?.selection.difficulty ?? 0),
+  const [level, setLevel] = useState<number>(s.aiMatch?.selection.difficulty ?? (quick?1:0)),
     [kind, setKind] = useState<ArchetypeId | "any">("any");
   const auto = s.settings.automatic,
     assist = s.settings.stageAssist;

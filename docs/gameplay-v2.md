@@ -32,3 +32,7 @@ The network proxy returned HTTP 403 on all eight requested pages, including afte
 | Compatibility | Original requirement | Unverified on physical hardware | Emulation only | M16 regression | Production build | Preserve profiles and run portrait and landscape flows |
 
 M01 findings are based on the source, supplied material and baseline tests. The external research limitation remains open.
+
+### M02 · Connect the garage to race and workshop shortcuts
+
+The garage Hub opens the dealer, parts, inventory, dyno, free test, Rookie race and profile destinations. All 11 navigation tests passed. The visual sweep is tracked in M16.
