@@ -1,5 +1,5 @@
 "use client";
-import {rivals,challenge} from "../../domain/career";
+import { rivals, challenge } from "../../domain/career";
 import { rating } from "../../domain/performance";
 import { active } from "../../domain/workshop";
 import { tirePreparation } from "../../domain/burnout/tirePreparation";
@@ -22,20 +22,37 @@ import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
 import { Dashboard, Ribbon } from "./Dashboard";
 
-function Hardware({label}:{label:string}){
- const {input}=useGameRuntime();
- const state=useSyncExternalStore(input.subscribe,input.getSnapshot,input.getSnapshot);
- useEffect(()=>()=>input.release("hardware"),[input,label]);
- return <button className="hardware" aria-pressed={!!state.auxiliary} title="Hold · Shift / L3"
- onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);input.auxiliary("hardware")}}
- onPointerUp={()=>input.release("hardware")} onPointerCancel={()=>input.release("hardware")}
- onLostPointerCapture={()=>input.release("hardware")} onContextMenu={e=>e.preventDefault()}
- onKeyDown={e=>{if(e.code==="Space"||e.code==="Enter")input.auxiliary("hardware")}}
- onKeyUp={()=>input.release("hardware")} onBlur={()=>input.release("hardware")}>{label}</button>;
+function Hardware({ label }: { label: string }) {
+  const { input } = useGameRuntime();
+  const state = useSyncExternalStore(input.subscribe, input.getSnapshot, input.getSnapshot);
+  useEffect(() => () => input.release("hardware"), [input, label]);
+  return (
+    <button
+      className="hardware"
+      aria-pressed={!!state.auxiliary}
+      title="Hold · Shift / L3"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        input.auxiliary("hardware");
+      }}
+      onPointerUp={() => input.release("hardware")}
+      onPointerCancel={() => input.release("hardware")}
+      onLostPointerCapture={() => input.release("hardware")}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.code === "Space" || e.code === "Enter") input.auxiliary("hardware");
+      }}
+      onKeyUp={() => input.release("hardware")}
+      onBlur={() => input.release("hardware")}
+    >
+      {label}
+    </button>
+  );
 }
 export function Strip() {
   const q = useSearchParams();
-  const locked=!!useRaceSummary().player?.progression?.bracket;
+  const locked = !!useRaceSummary().player?.progression?.bracket;
   if (!locked && q.get("view") === "bench")
     return (
       <main id="main-content" className="bench">
@@ -47,18 +64,21 @@ export function Strip() {
         </div>
       </main>
     );
-  return <Race quick={q.get("mode")==="quick"} />;
+  return <Race quick={q.get("mode") === "quick"} practice={q.get("mode") === "practice"} />;
 }
-function Race({quick}:{quick:boolean}) {
+function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const s = useRaceSummary(),
     r = useGameRuntime(),
     track = resolveTrack(s.trackId),
     v = vehicleRegistry.getVehicle(s.selectedVehicleId);
-  const cup=s.player?.progression?.bracket;
-  const bossId=useSearchParams().get("boss"),boss=cup?undefined:rivals.find(r=>r.id===bossId);
-  const event=cup||boss;
-  const [level, setLevel] = useState<number>(s.aiMatch?.selection.difficulty ?? (quick?1:0)),
-    [kind, setKind] = useState<ArchetypeId | "any"|"class">("any");
+  const cup = s.player?.progression?.bracket;
+  const bossId = useSearchParams().get("boss"),
+    boss = cup ? undefined : rivals.find((r) => r.id === bossId);
+  const event = cup || boss;
+  const [level, setLevel] = useState<number>(
+      practice ? 0 : quick ? 1 : (s.aiMatch?.selection.difficulty ?? 0),
+    ),
+    [kind, setKind] = useState<ArchetypeId | "any" | "class">("any");
   const auto = s.settings.automatic,
     assist = s.settings.stageAssist;
   const [mode, tree] = useState<TreeMode>("sportsman"),
@@ -70,18 +90,36 @@ function Race({quick}:{quick:boolean}) {
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
-    (isTerminalRace(s.race) || st.phase === "cancelled" || b.phase === "cancelled" || m?.phase === "cancelled");
-  function opponent(){
-    if(cup){const o=cup.opponents[cup.round];return {competitive:true,difficulty:o.difficulty,fixedVehicle:o.vehicle,seed:o.seed,cupId:cup.id,round:cup.round}}
-    if(boss)return {...challenge(s.player?.progression,boss),competitive:true};
-    if(!level)return null;
-    const difficulty=level as DifficultyLevel;
-    if(kind==="class"){
-     const rank=rating(v.id,s.player?.progression).rank;
-     const pool=vehicleRegistry.listVehicles().filter(c=>rating(c.id).rank===rank);
-     return {competitive:true,difficulty,seed:42,fixedVehicle:pool.find(c=>c.id!==v.id)?.id??pool[0].id};
+    (isTerminalRace(s.race) ||
+      st.phase === "cancelled" ||
+      b.phase === "cancelled" ||
+      m?.phase === "cancelled");
+  function opponent() {
+    if (cup) {
+      const o = cup.opponents[cup.round];
+      return {
+        competitive: true,
+        difficulty: o.difficulty,
+        fixedVehicle: o.vehicle,
+        seed: o.seed,
+        cupId: cup.id,
+        round: cup.round,
+      };
     }
-    return {competitive:true,difficulty, seed:42,archetype:kind==="any"?undefined:kind};
+    if (boss) return { ...challenge(s.player?.progression, boss), competitive: true };
+    if (!level) return null;
+    const difficulty = level as DifficultyLevel;
+    if (kind === "class") {
+      const rank = rating(v.id, s.player?.progression).rank;
+      const pool = vehicleRegistry.listVehicles().filter((c) => rating(c.id).rank === rank);
+      return {
+        competitive: !practice,
+        difficulty,
+        seed: 42,
+        fixedVehicle: pool.find((c) => c.id !== v.id)?.id ?? pool[0].id,
+      };
+    }
+    return { competitive: !practice, difficulty, seed: 42, archetype: kind === "any" ? undefined : kind };
   }
   useEffect(
     () => () => {
@@ -93,16 +131,32 @@ function Race({quick}:{quick:boolean}) {
   useEffect(() => {
     if (!setup || s.status !== "paused" || s.tick) return;
     try {
-      if(event){r.configureTrack("professional");r.configureRaceDistance(boss?.distance??"quarter")}
+      if (event) {
+        r.configureTrack("professional");
+        r.configureRaceDistance(boss?.distance ?? "quarter");
+      }
       r.configureOpponent(opponent());
       fail("");
     } catch (e) {
-      if(!cup)r.configureOpponent(null);
+      if (!cup) r.configureOpponent(null);
       fail((e as Error).message);
     }
-  }, [level, kind, cup, boss, s.player?.id, s.trackId, s.raceDistanceId, r, setup, s.status, s.tick]);
+  }, [
+    level,
+    kind,
+    cup,
+    boss,
+    practice,
+    s.player?.id,
+    s.trackId,
+    s.raceDistanceId,
+    r,
+    setup,
+    s.status,
+    s.tick,
+  ]);
   const prepare = () => {
-    r.setAssists({ stage: assist, automatic: auto,autoClutch:s.settings.autoClutch||auto });
+    r.setAssists({ stage: assist, automatic: auto, autoClutch: s.settings.autoClutch || auto });
     r.prepareBurnout();
   };
   const reset = () => {
@@ -121,13 +175,21 @@ function Race({quick}:{quick:boolean}) {
   };
   const heat = b.phase === "active",
     temp =
-      "F " + Math.round(s.vehicle.front.temperatureC) + "° · R " + Math.round(s.vehicle.rear.temperatureC) + "°";
-  const hardware=active(s.player?.progression,s.selectedVehicleId)?.installed;
-  const build=r.getSetup();
-  const heatInfo=(["front","rear"] as const).filter(axle=>axle==="front"?build.powertrain.drive.frontFraction>0:build.powertrain.drive.frontFraction<1).map(axle=>{
-    const info=tirePreparation(axle==="front"?build.frontTire:build.rearTire,s.vehicle[axle]);
-    return (axle==="front"?"F ":"R ")+info.status+" · "+info.optimumC+"°";
-  });
+      "F " +
+      Math.round(s.vehicle.front.temperatureC) +
+      "° · R " +
+      Math.round(s.vehicle.rear.temperatureC) +
+      "°";
+  const hardware = active(s.player?.progression, s.selectedVehicleId)?.installed;
+  const build = r.getSetup();
+  const heatInfo = (["front", "rear"] as const)
+    .filter((axle) =>
+      axle === "front" ? build.powertrain.drive.frontFraction > 0 : build.powertrain.drive.frontFraction < 1,
+    )
+    .map((axle) => {
+      const info = tirePreparation(axle === "front" ? build.frontTire : build.rearTire, s.vehicle[axle]);
+      return (axle === "front" ? "F " : "R ") + info.status + " · " + info.optimumC + "°";
+    });
   const rolling =
     Math.abs(s.vehicle.speedMps) > 0.1 ||
     Math.abs(s.vehicle.front.omega) > 0.5 ||
@@ -154,15 +216,20 @@ function Race({quick}:{quick:boolean}) {
                 ? "STAGING"
                 : "CREEP 0.64 M";
   const spinning = [s.vehicle.front, s.vehicle.rear].some((a) => a.omega > 4 && a.slip > 0.18);
-  const auxiliary = hardware?.includes("n2o")&&s.race.phase==="racing"?s.powertrain.engine.rpm>=build.spray?"ARMED":build.spray+" RPM": !s.settings.hudDetails
-    ? "HUD"
-    : spinning
-      ? "WHEELSPIN"
-      : details
-        ? Math.round(s.powertrain.engine.boostPa / 1000) +
-          " kPa • RT " +
-          (t.reactionMs === null ? "—" : (t.reactionMs / 1000).toFixed(3))
-        : temp;
+  const auxiliary =
+    hardware?.includes("n2o") && s.race.phase === "racing"
+      ? s.powertrain.engine.rpm >= build.spray
+        ? "ARMED"
+        : build.spray + " RPM"
+      : !s.settings.hudDetails
+        ? "HUD"
+        : spinning
+          ? "WHEELSPIN"
+          : details
+            ? Math.round(s.powertrain.engine.boostPa / 1000) +
+              " kPa • RT " +
+              (t.reactionMs === null ? "—" : (t.reactionMs / 1000).toFixed(3))
+            : temp;
   if (ended && !setup && !paused)
     return (
       <Slip
@@ -176,8 +243,7 @@ function Race({quick}:{quick:boolean}) {
         }}
         again={() => {
           reset();
-          if (level||boss)
-            r.configureOpponent(opponent());
+          if (level || boss) r.configureOpponent(opponent());
           prepare();
         }}
       />
@@ -186,10 +252,17 @@ function Race({quick}:{quick:boolean}) {
     <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen")}>
       <div className="strip">
         <GameHost />
-        {heat&&<div className="heat-card">{heatInfo.map(label=><span key={label}>{label}</span>)}</div>}
+        {heat && (
+          <div className="heat-card">
+            {heatInfo.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        )}
         {setup ? (
           <div className="nameplate">
             <small>
+              {practice && !event ? "Practice · " : null}
               {track.surface} · {track.road.ambientC} °C
             </small>
             <h2>{v.name}</h2>
@@ -202,12 +275,18 @@ function Race({quick}:{quick:boolean}) {
         <>
           <section className="panel fitting setup">
             <Tabs
-              items={event?["Track","Drive"] as const:["Track", "Rival", "Drive"] as const}
+              items={event ? (["Track", "Drive"] as const) : (["Track", "Rival", "Drive"] as const)}
               label="Race options"
               active={section}
               select={select}
             />
-            {event&&section!=="Drive"?<><h3>{boss?.name??"Cup · Round "+((cup?.round??0)+1)}</h3><p>{m?.definition.vehicleName}</p><small>Pro strip · {raceDistanceLabels[s.raceDistanceId]}</small></>:section === "Track" ? (
+            {event && section !== "Drive" ? (
+              <>
+                <h3>{boss?.name ?? "Cup · Round " + ((cup?.round ?? 0) + 1)}</h3>
+                <p>{m?.definition.vehicleName}</p>
+                <small>Pro strip · {raceDistanceLabels[s.raceDistanceId]}</small>
+              </>
+            ) : section === "Track" ? (
               <>
                 <select
                   aria-label="Race track selection"
@@ -239,7 +318,11 @@ function Race({quick}:{quick:boolean}) {
               </>
             ) : section === "Rival" ? (
               <>
-                <select aria-label="Opponent difficulty" value={level} onChange={(e) => setLevel(+e.target.value)}>
+                <select
+                  aria-label="Opponent difficulty"
+                  value={level}
+                  onChange={(e) => setLevel(+e.target.value)}
+                >
                   <option value="0">Solo time trial</option>
                   {difficulties.map((d) => (
                     <option key={d.level} value={d.level}>
@@ -253,7 +336,8 @@ function Race({quick}:{quick:boolean}) {
                   value={kind}
                   onChange={(e) => setKind(e.target.value as typeof kind)}
                 >
-                  <option value="any">Any available rival</option><option value="class">Match performance class</option>
+                  <option value="any">Any available rival</option>
+                  <option value="class">Match performance class</option>
                   {archetypes.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
@@ -264,7 +348,11 @@ function Race({quick}:{quick:boolean}) {
               </>
             ) : (
               <>
-                <select aria-label="Tree mode" value={mode} onChange={(e) => tree(e.target.value as TreeMode)}>
+                <select
+                  aria-label="Tree mode"
+                  value={mode}
+                  onChange={(e) => tree(e.target.value as TreeMode)}
+                >
                   <option value="sportsman">Sportsman tree</option>
                   <option value="pro">Pro tree</option>
                 </select>
@@ -276,18 +364,28 @@ function Race({quick}:{quick:boolean}) {
                     Stage assist
                   </button>
                 </div>
-                <select aria-label="Driving mode" value={auto?"Beginner":s.settings.autoClutch?"Amateur":"Expert"} onChange={e=>{
-                  const mode=e.target.value;
-                  r.updateSettings({automatic:mode==="Beginner",autoClutch:mode!=="Expert",stageAssist:mode!=="Expert"});
-                }}>
-                  <option value="Beginner">Beginner · Automatic</option><option value="Amateur">Amateur · Auto clutch</option><option value="Expert">Expert · Full manual</option>
+                <select
+                  aria-label="Driving mode"
+                  value={auto ? "Beginner" : s.settings.autoClutch ? "Amateur" : "Expert"}
+                  onChange={(e) => {
+                    const mode = e.target.value;
+                    r.updateSettings({
+                      automatic: mode === "Beginner",
+                      autoClutch: mode !== "Expert",
+                      stageAssist: mode !== "Expert",
+                    });
+                  }}
+                >
+                  <option value="Beginner">Beginner · Automatic</option>
+                  <option value="Amateur">Amateur · Auto clutch</option>
+                  <option value="Expert">Expert · Full manual</option>
                 </select>
               </>
             )}
             {error ? (
               <span role="alert">{error}</span>
             ) : (
-              <button disabled={s.tick > 0||!!event&&!m} className="primary" onClick={prepare}>
+              <button disabled={s.tick > 0 || (!!event && !m)} className="primary" onClick={prepare}>
                 Race · {m ? difficulties[m.selection.difficulty - 1].name : "Solo"}
               </button>
             )}
@@ -296,9 +394,11 @@ function Race({quick}:{quick:boolean}) {
             <Link className="button" href="/garage">
               Garage
             </Link>
-            {!event&&<button className="button" onClick={() => select("Rival")}>
-              {level ? "Level " + level : "Choose rival"}
-            </button>}
+            {!event && (
+              <button className="button" onClick={() => select("Rival")}>
+                {level ? "Level " + level : "Choose rival"}
+              </button>
+            )}
             {s.tick > 0 && <button onClick={reset}>Reset</button>}
           </nav>
         </>
@@ -324,7 +424,7 @@ function Race({quick}:{quick:boolean}) {
               </>
             ) : heat ? (
               <>
-                {hardware?.includes("lock")&&<Hardware label="Lock"/>}
+                {hardware?.includes("lock") && <Hardware label="Lock" />}
                 <span>{temp}</span>
                 <button disabled={rolling} className="primary" onClick={r.finishBurnout}>
                   {rolling ? "Release" : "Finish"}
@@ -354,13 +454,17 @@ function Race({quick}:{quick:boolean}) {
             ) : (
               <button
                 className="secondary"
-                onClick={() => (s.settings.hudDetails ? show(!details) : r.updateSettings({ hudDetails: true }))}
+                onClick={() =>
+                  s.settings.hudDetails ? show(!details) : r.updateSettings({ hudDetails: true })
+                }
               >
                 {auxiliary}
               </button>
             )}
-            {s.race.phase==="racing"&&hardware?.includes("n2o")&& <Hardware label={"N₂O "+((240-s.nitrousTicks)/60).toFixed(1)}/>}
-            {st.phase==="ready"&&hardware?.includes("trans")&&<Hardware label="Hold"/>}
+            {s.race.phase === "racing" && hardware?.includes("n2o") && (
+              <Hardware label={"N₂O " + ((240 - s.nitrousTicks) / 60).toFixed(1)} />
+            )}
+            {st.phase === "ready" && hardware?.includes("trans") && <Hardware label="Hold" />}
             <span className={"signal " + t.phase}>
               {b.phase === "ready"
                 ? "Warm tires"

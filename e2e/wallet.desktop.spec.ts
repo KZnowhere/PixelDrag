@@ -31,6 +31,8 @@ test("F14 real browser wallet CAS, duplicate retry, quota and reload",async({pag
  expect(denied).toMatchObject({ok:false,error:expect.stringContaining("Quota")});
  expect(await page.evaluate(()=>window.walletTest.read())).toEqual(before);
  expect(await page.evaluate(r=>window.walletTest.transact(2,r),reward)).toMatchObject({ok:true,receipt:{after:6500}});
+ // Wait for this tab to observe revision 3 before testing duplicate-reference rejection at that revision.
+ await expect.poll(()=>other.evaluate(async()=> (await window.walletTest.read()).revision)).toBe(3);
  expect(await other.evaluate(r=>window.walletTest.transact(3,{...r,id:"duplicate"}),reward)).toMatchObject({ok:false,error:expect.stringContaining("already recorded")});
  const end=await other.evaluate(()=>window.walletTest.read());
  expect(end.profiles[0].current.progress.player?.credits).toBe(6500);

@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { appearance, installed } from "../../domain/store";
-import {rating,classNames} from "../../domain/performance";
-import {garageLinks} from "../../application/navigation";
+import { rating, classNames } from "../../domain/performance";
+import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
@@ -26,11 +26,12 @@ export function Garage() {
   const vehicle = useSelectedVehicle(),
     p = player?.progression,
     owned = active(p, vehicle.id);
-  const pi=rating(vehicle.id,p);
+  const pi = rating(vehicle.id, p);
   const config = owned?.configuration ?? catalog.stockConfiguration(vehicle.id);
-  const [details,showPlan]=useState(false),[itemIndex,setItem]=useState(0);
-  const [pit,openPit]=useState(false);
-  const [page, flip] = useState<"Specs"|"Installed"|"Factory"|"Class">("Specs");
+  const [details, showPlan] = useState(false),
+    [itemIndex, setItem] = useState(0);
+  const [pit, openPit] = useState(false);
+  const [page, flip] = useState<"Specs" | "Installed" | "Factory" | "Class">("Specs");
   const [inspect, show] = useState(false);
   const [tab, set] = useState<(typeof tabs)[number]>("Cars");
   const [onlyOwned, filter] = useState(false),
@@ -41,7 +42,9 @@ export function Garage() {
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
   const options =
-    onlyOwned && p?.vehicles.length ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId)) : cars;
+    onlyOwned && p?.vehicles.length
+      ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId))
+      : cars;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
     stripe: vehicle.category === "coupe" ? 1 : 0,
@@ -61,13 +64,13 @@ export function Garage() {
   };
   const proposal = { ...config, ...target };
   const { engine, drive, transmission } = runtime.getSetup().powertrain;
-  let plan:ReturnType<typeof conversionPreview>|undefined;
+  let plan: ReturnType<typeof conversionPreview> | undefined;
   let cost = 0,
     warning = "",
     toFit = config;
   try {
-    const q = conversionPreview(owned??{id:"loan",configuration:config}, target);
-      plan=q;
+    const q = conversionPreview(owned ?? { id: "loan", configuration: config }, target);
+    plan = q;
     cost = q.cost;
     toFit = q.configuration;
   } catch (e) {
@@ -82,7 +85,8 @@ export function Garage() {
     setError("");
     lock(true);
     try {
-      if (tab === "Style") runtime.updateGarage(replace(p, { ...owned, style: { ...owned.style, ...draft } }));
+      if (tab === "Style")
+        runtime.updateGarage(replace(p, { ...owned, style: { ...owned.style, ...draft } }));
       else
         await session.transact(
           { id: crypto.randomUUID(), kind: "service", reference: owned.id, amount: cost },
@@ -96,7 +100,8 @@ export function Garage() {
       lock(false);
     }
   };
-  const field = category === "Engine" ? "engineId" : category === "Transmission" ? "transmissionId" : "layout";
+  const field =
+    category === "Engine" ? "engineId" : category === "Transmission" ? "transmissionId" : "layout";
   const choices =
     category === "Engine"
       ? prototypeCatalog.engines
@@ -116,46 +121,114 @@ export function Garage() {
           Specs
         </button>
       </Bay>
-      {details&&plan&&<PixelDialog title="Conversion" close={()=>showPlan(false)}>
-        <div className="stack">
-          <strong>{plan.before.drive.layout} → {plan.after.drive.layout} · <Money credits={plan.cost}/></strong>
-          <small>Mass {plan.before.massKg} → {plan.after.massKg} kg · Front {Math.round(plan.before.frontMassFraction*100)} → {Math.round(plan.after.frontMassFraction*100)}%</small>
-          <small>Drive efficiency {Math.round(plan.before.drive.efficiency*100)} → {Math.round(plan.after.drive.efficiency*100)}%</small>
-          <small>New fittings · {plan.required.join(", ")||"None"}</small>
-          <small>Conversion resets the active tune</small>
-        </div>
-      </PixelDialog>}
-      {pit && <PixelDialog title="Garage" close={()=>openPit(false)}>
-        <nav className="game-nav menu-dialog">{garageLinks.map(([name,url])=><Link key={url} href={url} onClick={()=>openPit(false)}>{name}</Link>)}</nav>
-      </PixelDialog>}
+      {details && plan && (
+        <PixelDialog title="Conversion" close={() => showPlan(false)}>
+          <div className="stack">
+            <strong>
+              {plan.before.drive.layout} → {plan.after.drive.layout} · <Money credits={plan.cost} />
+            </strong>
+            <small>
+              Mass {plan.before.massKg} → {plan.after.massKg} kg · Front{" "}
+              {Math.round(plan.before.frontMassFraction * 100)} →{" "}
+              {Math.round(plan.after.frontMassFraction * 100)}%
+            </small>
+            <small>
+              Drive efficiency {Math.round(plan.before.drive.efficiency * 100)} →{" "}
+              {Math.round(plan.after.drive.efficiency * 100)}%
+            </small>
+            <small>New fittings · {plan.required.join(", ") || "None"}</small>
+            <small>Conversion resets the active tune</small>
+          </div>
+        </PixelDialog>
+      )}
+      {pit && (
+        <PixelDialog title="Garage" close={() => openPit(false)}>
+          <nav className="game-nav menu-dialog">
+            {garageLinks.map(([name, url]) => (
+              <Link
+                key={url}
+                href={url}
+                onClick={() => {
+                  if (url.startsWith("/play")) runtime.reset();
+                  openPit(false);
+                }}
+              >
+                {name}
+              </Link>
+            ))}
+          </nav>
+        </PixelDialog>
+      )}
       {inspect && (
         <PixelDialog title={vehicle.name} close={() => show(false)}>
-          <Tabs label="Inspect build" items={["Specs","Installed","Factory","Class"] as const} active={page} select={flip}/>
-        {page==="Class"?<div className="stack"><h3>{pi.grade} {pi.points} · {classNames[pi.rank]}</h3><small>Standing start · Prepared strip · {pi.wheel} wheel HP</small>
-          <div className="row">{Object.values(pi.time).map((n,i)=><span key={i}>{["¼","½","1"][i]} mi<br/>{n?n.toFixed(2)+" s":"DNF"}</span>)}</div></div>:page==="Installed"? <div className="stack">
-          <p>{engine.name} · {drive.layout}</p>
-          <p>{transmission.name}</p>
-          <div>{owned?.installed?.length ? <Pager label="installed part" count={owned.installed.length} index={itemIndex} change={setItem}><span>{owned.installed[itemIndex%owned.installed.length]}</span></Pager> : "Factory equipment"}</div>
-          <Link href="/shop?tab=inventory" className="button">Inventory</Link>
-        </div> : page==="Factory" ? <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config}/> :
-          <dl className="vehicle-data">
-            <dt>Length</dt>
-            <dd>{vehicle.lengthM} m</dd>
-            <dt>Wheelbase</dt>
-            <dd>{vehicle.wheelbaseM} m</dd>
-            <dt>Layouts</dt>
-            <dd>{vehiclePlatforms[vehicle.platformId].layouts.join(" · ")}</dd>
-            <dt>Engine</dt>
-            <dd>{engine.name}</dd>
-            <dt>Redline</dt>
-            <dd>{engine.redlineRpm} RPM</dd>
-            <dt>Final drive</dt>
-            <dd>
-              {transmission.finalDriveRatio} · {drive.layout}
-            </dd>
-            <dt>Fittings</dt>
-            <dd>{config.conversionParts?.join(", ") || "Stock"}</dd>
-          </dl>}
+          <Tabs
+            label="Inspect build"
+            items={["Specs", "Installed", "Factory", "Class"] as const}
+            active={page}
+            select={flip}
+          />
+          {page === "Class" ? (
+            <div className="stack">
+              <h3>
+                {pi.grade} {pi.points} · {classNames[pi.rank]}
+              </h3>
+              <small>Standing start · Prepared strip · {pi.wheel} wheel HP</small>
+              <div className="row">
+                {Object.values(pi.time).map((n, i) => (
+                  <span key={i}>
+                    {["¼", "½", "1"][i]} mi
+                    <br />
+                    {n ? n.toFixed(2) + " s" : "DNF"}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : page === "Installed" ? (
+            <div className="stack">
+              <p>
+                {engine.name} · {drive.layout}
+              </p>
+              <p>{transmission.name}</p>
+              <div>
+                {owned?.installed?.length ? (
+                  <Pager
+                    label="installed part"
+                    count={owned.installed.length}
+                    index={itemIndex}
+                    change={setItem}
+                  >
+                    <span>{owned.installed[itemIndex % owned.installed.length]}</span>
+                  </Pager>
+                ) : (
+                  "Factory equipment"
+                )}
+              </div>
+              <Link href="/shop?tab=inventory" className="button">
+                Inventory
+              </Link>
+            </div>
+          ) : page === "Factory" ? (
+            <Specs config={catalog.stockConfiguration(vehicle.id)} compare={config} />
+          ) : (
+            <dl className="vehicle-data">
+              <dt>Length</dt>
+              <dd>{vehicle.lengthM} m</dd>
+              <dt>Wheelbase</dt>
+              <dd>{vehicle.wheelbaseM} m</dd>
+              <dt>Layouts</dt>
+              <dd>{vehiclePlatforms[vehicle.platformId].layouts.join(" · ")}</dd>
+              <dt>Engine</dt>
+              <dd>{engine.name}</dd>
+              <dt>Redline</dt>
+              <dd>{engine.redlineRpm} RPM</dd>
+              <dt>Final drive</dt>
+              <dd>
+                {transmission.finalDriveRatio} · {drive.layout}
+              </dd>
+              <dt>Fittings</dt>
+              <dd>{config.conversionParts?.join(", ") || "Stock"}</dd>
+            </dl>
+          )}
         </PixelDialog>
       )}
       <section className="panel fitting" aria-label="Workshop">
@@ -191,7 +264,12 @@ export function Garage() {
                 ))}
               </select>
             </Pager>
-            <Specs config={config} ecu={runtime.getSetup().ecu} tires={installed(owned, "Tires")?.name} />
+            <Specs
+              config={config}
+              applied={runtime.getSetup().powertrain}
+              ecu={runtime.getSetup().ecu}
+              tires={installed(owned, "Tires")?.name}
+            />
             <div className="row">
               <button
                 disabled={!p?.vehicles.length}
@@ -212,7 +290,11 @@ export function Garage() {
           </>
         ) : tab === "Style" ? (
           <>
-            <select aria-label="Appearance" value={part} onChange={(e) => choose(e.target.value as keyof Style)}>
+            <select
+              aria-label="Appearance"
+              value={part}
+              onChange={(e) => choose(e.target.value as keyof Style)}
+            >
               {Object.keys(styleOptions).map((name, i) => (
                 <option key={name} value={name}>
                   {["Paint", "Livery", "Spoiler", "Body kit", "Wheels", "Exhaust", "Roll cage", "Offset"][i]}
@@ -230,7 +312,9 @@ export function Garage() {
                 >
                   {part === "paint" && (
                     <i
-                      style={{ background: ["#39eed1", "#f3f6ff", "#ff982c", "#ff315e", "#3886ff", "#ae67ff"][i] }}
+                      style={{
+                        background: ["#39eed1", "#f3f6ff", "#ff982c", "#ff315e", "#3886ff", "#ae67ff"][i],
+                      }}
                     />
                   )}
                   {name}
@@ -263,7 +347,9 @@ export function Garage() {
             {warning ? (
               <p role="alert">{warning}</p>
             ) : (
-              <button onClick={()=>showPlan(true)}>Compare · {plan?.after.drive.layout} · {plan?.after.massKg} kg</button>
+              <button onClick={() => showPlan(true)}>
+                Compare · {plan?.after.drive.layout} · {plan?.after.massKg} kg
+              </button>
             )}
           </>
         )}
@@ -271,7 +357,12 @@ export function Garage() {
           <button
             className="primary"
             onClick={() => void apply()}
-            disabled={busy || (tab==="Style" && locked) || !!warning || (tab === "Build" ? !cost : !Object.keys(draft).length)}
+            disabled={
+              busy ||
+              (tab === "Style" && locked) ||
+              !!warning ||
+              (tab === "Build" ? !cost : !Object.keys(draft).length)
+            }
           >
             Apply {tab === "Build" && <Money credits={cost} />}
           </button>
@@ -296,7 +387,9 @@ export function Garage() {
           <Icon name="tune" />
           Tune
         </Link>
-        <button className="button" onClick={()=>openPit(true)}><Icon name="menu"/> Hub</button>
+        <button className="button" onClick={() => openPit(true)}>
+          <Icon name="menu" /> Hub
+        </button>
       </nav>
     </main>
   );

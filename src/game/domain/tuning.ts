@@ -6,7 +6,7 @@ import type { PhysicsSetup } from "./physics/vehicle";
 import type { Differential } from "./powertrain/drivetrain";
 
 export type Tune = Readonly<Record<string, number>>;
-export function ranges(config: VehicleConfiguration,nitrous=false) {
+export function ranges(config: VehicleConfiguration, nitrous = false) {
   const { engine, transmission, drive } = vehicleRegistry.resolveConfiguration(config);
   const ecu = stockEcu(engine),
     launch = launchRpmRange(engine);
@@ -28,12 +28,46 @@ export function ranges(config: VehicleConfiguration,nitrous=false) {
     field("fuel", "Fuel · Lambda", "λ", 0.65, 2.2, 0.01, ecu.fuelLambda[0]),
     field("retard", "Ignition retard", "°", 0, 25, 1, 0),
     field("final", "Transmission · Final drive", "×", 2, 6, 0.01, transmission.finalDriveRatio),
-    field("shift","Automatic · Shift RPM","rpm",engine.idleRpm+500,engine.limiterRpm,1,Math.round(engine.redlineRpm*.96)),
-    ...transmission.forwardRatios.map((ratio,i)=>field("gear"+i,"Gear "+(i+1)+" · Ratio","×",Math.ceil(ratio*75)/100,Math.floor(ratio*125)/100,.01,ratio)),
-    ...(engine.maxBoostPa?transmission.forwardRatios.map((_,i)=>field("gate"+i,"Gear "+(i+1)+" · Boost limit","%",10,100,1,100)):[]),
-    field("height","Ride height offset","mm",-45,30,1,0),
-    field("tc","Traction control","%",0,100,5,0),
-    ...(nitrous?[field("spray","Nitrous activation","rpm",engine.idleRpm+500,engine.redlineRpm,1,Math.round(engine.redlineRpm*.5))]:[]),
+    field(
+      "shift",
+      "Automatic · Shift RPM",
+      "rpm",
+      engine.idleRpm + 500,
+      engine.limiterRpm,
+      1,
+      Math.round(engine.redlineRpm * 0.96),
+    ),
+    ...transmission.forwardRatios.map((ratio, i) =>
+      field(
+        "gear" + i,
+        "Gear " + (i + 1) + " · Ratio",
+        "×",
+        Math.ceil(ratio * 75) / 100,
+        Math.floor(ratio * 125) / 100,
+        0.01,
+        ratio,
+      ),
+    ),
+    ...(engine.maxBoostPa
+      ? transmission.forwardRatios.map((_, i) =>
+          field("gate" + i, "Gear " + (i + 1) + " · Boost limit", "%", 10, 100, 1, 100),
+        )
+      : []),
+    field("height", "Ride height offset", "mm", -45, 30, 1, 0),
+    field("tc", "Traction control", "%", 0, 100, 5, 0),
+    ...(nitrous
+      ? [
+          field(
+            "spray",
+            "Nitrous activation",
+            "rpm",
+            engine.idleRpm + 500,
+            engine.redlineRpm,
+            1,
+            Math.round(engine.redlineRpm * 0.5),
+          ),
+        ]
+      : []),
     field("diff", "Differential", "", 0, 2, 1, drive.layout === "RWD" ? 1 : 0),
     ...(drive.layout === "AWD"
       ? [field("split", "AWD · Front torque", "%", 5, 95, 1, Math.round(drive.frontFraction * 100))]
@@ -44,9 +78,9 @@ export function ranges(config: VehicleConfiguration,nitrous=false) {
     field("launch", "Launch control", "rpm", launch.min, launch.max, 1, Math.round(engine.redlineRpm * 0.55)),
   ];
 }
-export function parseTune(config: VehicleConfiguration, value: unknown,nitrous=false): Tune {
+export function parseTune(config: VehicleConfiguration, value: unknown, nitrous = false): Tune {
   if (!value || Array.isArray(value) || typeof value !== "object") throw new Error("Invalid tune");
-  const rules = ranges(config,nitrous);
+  const rules = ranges(config, nitrous);
   for (const [k, v] of Object.entries(value)) {
     const rule = rules.find((r) => r.key === k);
     if (
@@ -58,10 +92,12 @@ export function parseTune(config: VehicleConfiguration, value: unknown,nitrous=f
     )
       throw new Error("Incompatible tune");
   }
-  const t=value as Tune;
-  const gears=vehicleRegistry.getTransmission(config.transmissionId).forwardRatios.map((v,i)=>t["gear"+i]??v);
-  if(gears.some((g,i)=>i>0&&g>=gears[i-1]))throw Error("Ratios must decrease with each gear");
-  if(t.shift && t.shift> (t.rpm??Infinity))throw Error("Shift above rev limit");
+  const t = value as Tune;
+  const gears = vehicleRegistry
+    .getTransmission(config.transmissionId)
+    .forwardRatios.map((v, i) => t["gear" + i] ?? v);
+  if (gears.some((g, i) => i > 0 && g >= gears[i - 1])) throw Error("Ratios must decrease with each gear");
+  if (t.shift && t.shift > (t.rpm ?? Infinity)) throw Error("Shift above rev limit");
   return Object.freeze({ ...value });
 }
 export function calibrate(setup: PhysicsSetup, tune: Tune = {}) {
@@ -80,22 +116,32 @@ export function calibrate(setup: PhysicsSetup, tune: Tune = {}) {
   validateEcu(engine, ecu);
   const diff: Differential = (["open", "limited-slip", "locked"] as const)[tune.diff];
   const key = drive.layout === "AWD" ? "centerDiff" : drive.layout === "FWD" ? "frontDiff" : "rearDiff";
-  const gearbox = { ...transmission,forwardRatios:transmission.forwardRatios.map((r,i)=>tune["gear"+i]??r), finalDriveRatio: tune.final ?? transmission.finalDriveRatio };
+  const gearbox = {
+    ...transmission,
+    forwardRatios: transmission.forwardRatios.map((r, i) => tune["gear" + i] ?? r),
+    finalDriveRatio: tune.final ?? transmission.finalDriveRatio,
+  };
   return {
     ...setup,
     ecu,
     launch: tune.launch,
-    shiftTarget:tune.shift,
-    boostByGear:transmission.forwardRatios.map((_,i)=>(tune["gate"+i]??100)/100),
-    traction:(tune.tc??0)/100, spray:tune.spray??Math.round(engine.redlineRpm*.5),
+    shiftTarget: tune.shift,
+    boostByGear: transmission.forwardRatios.map((_, i) => (tune["gate" + i] ?? 100) / 100),
+    traction: (tune.tc ?? 0) / 100,
+    spray: tune.spray ?? Math.round(engine.redlineRpm * 0.5),
     powertrain: {
       ...setup.powertrain,
       transmission: gearbox,
-      chassis:{...setup.powertrain.chassis,centerOfGravityHeightM:setup.powertrain.chassis.centerOfGravityHeightM+(tune.height??0)/1000},
+      chassis: {
+        ...setup.powertrain.chassis,
+        centerOfGravityHeightM: setup.powertrain.chassis.centerOfGravityHeightM + (tune.height ?? 0) / 1000,
+      },
       drive: {
         ...drive,
         [key]: diff ?? drive[key],
-        efficiency: drive.efficiency*(diff&&diff!==drive[key]? (diff==="locked"?.985:diff==="open"?1.004:.995):1),
+        efficiency:
+          drive.efficiency *
+          (diff && diff !== drive[key] ? (diff === "locked" ? 0.985 : diff === "open" ? 1.004 : 0.995) : 1),
         frontFraction: tune.split === undefined ? drive.frontFraction : tune.split / 100,
       },
     },

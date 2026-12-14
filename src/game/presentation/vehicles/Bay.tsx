@@ -8,7 +8,7 @@ import { workshop } from "../art/workshop";
 import { Car } from "../art/Car";
 import type { Look } from "../art/car";
 import type { EcuMap } from "../../domain/powertrain/induction";
-import { dyno } from "../../domain/workshop";
+import { dyno, type fitted } from "../../domain/workshop";
 
 export function Bay({
   id,
@@ -39,14 +39,16 @@ export function Specs({
   config,
   tires = "Street",
   compare,
+  applied,
   ecu,
 }: {
   config: VehicleConfiguration;
   ecu?: EcuMap;
+  applied?: ReturnType<typeof fitted>["powertrain"];
   tires?: string;
   compare?: VehicleConfiguration;
 }) {
-  const { engine, drive, massKg, transmission } = vehicleRegistry.resolveConfiguration(config);
+  const { engine, drive, massKg, transmission } = applied ?? vehicleRegistry.resolveConfiguration(config);
   const { hp, torque } = dyno(engine, ecu);
   const diff = compare ? hp - dyno(vehicleRegistry.resolveConfiguration(compare).engine).hp : 0;
   return (
@@ -65,7 +67,8 @@ export function Specs({
       <small>
         {Math.round((hp * 1000) / massKg)} HP/t{" "}
         {compare && " · " + (diff >= 0 ? "+" : "") + diff + " HP vs current"}
-        {!compare && " · " + vehiclePlatforms[vehicleRegistry.getVehicle(config.vehicleId).platformId].suspension}
+        {!compare &&
+          " · " + vehiclePlatforms[vehicleRegistry.getVehicle(config.vehicleId).platformId].suspension}
       </small>
     </div>
   );
