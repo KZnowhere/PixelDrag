@@ -1,6 +1,7 @@
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { dieselHardware, turboSpec } from "./vehicles/dieselParts";
 import { installed, compatible, parts } from "./store";
+import { performancePartIds } from "./parts/mechanical";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { applyConversion, conversionComponents, type ConversionComponent } from "./vehicles/fitment";
 import type { VehicleConfiguration, EngineDefinition } from "./vehicles/definitions";
@@ -9,44 +10,7 @@ import { crankPowerW, fullLoadTorque, wattsPerHorsepower } from "./powertrain/en
 import { stockEcu, manifoldTargetPa } from "./powertrain/induction";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 
-export const styleOptions = {
-  paint: ["Mint", "Ice", "Ember", "Cherry", "Ocean", "Violet"],
-  stripe: ["Clean", "Flash", "Club"],
-  wing: ["None", "GT", "Lip"],
-  kit: ["Stock", "Aero", "Sprint"],
-  wheel: ["Silver", "Gold", "White", "Rose"],
-  pipe: ["Steel", "Titanium"],
-  cage: ["None", "Cross"],
-  offset: ["Standard", "Wide"],
-};
-export const truckOptions = {
-  ...styleOptions,
-  kit: ["Stock", "Street", "Drag"],
-  wheel: ["Steel", "Gold", "White", "Rose"],
-  pipe: ["Steel", "Titanium", "Side exit"],
-  custom: ["Use palette"],
-  finish: ["Factory", "Matte", "Metallic"],
-  hood: ["Painted", "Carbon"],
-  flares: ["Factory", "Wide arch"],
-  cover: ["Open", "Tonneau"],
-  bar: ["None", "Wheelie bar"],
-  chute: ["None", "Parachute"],
-};
-export type Style = Partial<Record<keyof typeof truckOptions, number>>;
-export function parseStyle(value: unknown, pickup = false): Style {
-  const options: Record<string, readonly string[]> = pickup ? truckOptions : styleOptions;
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid paint");
-  for (const [k, v] of Object.entries(value)) {
-    if (
-      !Object.hasOwn(options, k) ||
-      !Number.isInteger(v) ||
-      v < 0 ||
-      v >= (k === "custom" ? 0x1000001 : options[k].length)
-    )
-      throw new Error("Unknown trim");
-  }
-  return Object.freeze({ ...value });
-}
+export { styleOptions, truckOptions, parseStyle, listStyleOptions, type Style, type StyleScope } from "./parts/style";
 export function active(p?: PlayerProgression, id?: string | null) {
   if (id === null) return undefined;
   const chosen = p?.vehicles.find((v) => v.id === p.activeVehicleId);
@@ -113,7 +77,9 @@ export function dyno(engine: EngineDefinition, ecu = stockEcu(engine)) {
   };
 }
 export function fitted(id: string, p?: PlayerProgression) {
-  const car = active(p, id);
+  const owned = active(p, id);
+  const ids = performancePartIds(owned?.installed);
+  const car = owned ? { ...owned, installed: ids } : undefined;
   const setup = stockPhysics(
     catalog.resolveConfiguration(car?.configuration ?? catalog.stockConfiguration(id)),
   );
@@ -134,11 +100,11 @@ export function fitted(id: string, p?: PlayerProgression) {
     Object.assign(setup, {
       suspension: { ...setup.suspension, springRateNm: springs.id === "kd-leaf" ? 56000 : springs.id === "rally" ? 70000 : 85000 },
     });
-  if (!car?.installed?.length) return setup;
-  const has = (id: string) => car.installed!.includes(id);
+  if (!ids.length) return setup;
+  const has = (id: string) => ids.some(partId => partId === id);
   const { engine, drive, transmission } = setup.powertrain;
   const mult = (id: string, n: number) => (has(id) ? n : 1);
-  const turbo = turboSpec(engine, car.installed);
+  const turbo = turboSpec(engine, ids);
   const displacement = mult("bore", 1.06);
   const flow = mult("port", 1.04);
   const curve = engine.torqueCurve.map(([rpm, t]) => {
@@ -170,7 +136,7 @@ export function fitted(id: string, p?: PlayerProgression) {
         (has("axles") ? 2 : 0),
       engine: {
         ...engine,
-        ...dieselHardware(engine, car.installed),
+        ...dieselHardware(engine, ids),
         torqueCurve: curve,
         displacementM3: engine.displacementM3 * displacement,
         inertiaKgM2: engine.inertiaKgM2 * mult("alloy", 0.92) * mult("rods", 0.95) * mult("crank", 0.88),

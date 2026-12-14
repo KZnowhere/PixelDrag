@@ -228,7 +228,7 @@ export function createProfileSession(
           target,
           player.credits,
           player.ledger!,
-          change ? player.progression : undefined,
+          change || command.kind === "partPurchase" || command.kind === "partSale" ? player.progression : undefined,
         );
         baseline = fingerprint(committed.progress);
       } finally {

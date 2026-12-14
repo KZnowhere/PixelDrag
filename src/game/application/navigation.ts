@@ -8,7 +8,7 @@ export const destinations = [
   { id: "settings", href: "/settings", label: "Settings", description: "Adjust display, audio, controls and saves." },
 ] as const;
 export const garageLinks = [
-  ["Dealership","/shop?tab=cars"], ["Parts shop","/shop?tab=parts"],
+  ["Dealership","/shop?tab=cars"], ["Performance parts","/shop?tab=parts"], ["Cosmetic shop","/shop?tab=cosmetics"],
   ["Inventory","/shop?tab=inventory"], ["Dyno","/garage?tab=tune"],
   ["Test run","/play?mode=practice"], ["Quick race","/play?mode=quick"],
   ["Career","/garage?tab=events&section=rivals"], ["Events","/garage?tab=events"]

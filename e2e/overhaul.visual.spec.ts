@@ -92,7 +92,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await page.getByRole("button", { name: /^Buy/ }).click();
   await page.getByRole("button", { name: /^Confirm/ }).click();
   await expect(page.getByText("Owned · Drive")).toBeVisible();
-  await click(page, "Parts");
+  await click(page, "Performance");
   await shot("parts");
   await click(page, "Drag radial");
   await page.getByRole("button", { name: /^Buy/ }).click();
@@ -105,7 +105,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await openGame(page, "/garage");
   await expect(page.getByText(/Drag radial/)).toBeVisible();
   await shot("garage");
-  await click(page, "Style");
+  await click(page, "Appearance");
   await click(page, "Violet");
   await shot("customize");
   await click(page, "Apply");
@@ -129,7 +129,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await openGame(page, "/profile?tab=profiles");
   await shot("profiles");
   await openGame(page, "/garage");
-  await click(page, "Build");
+  await click(page, "Performance");
   await shot("build");
   await openGame(page, "/garage?tab=events");
   await expect(page.getByRole("button", { name: "Ineligible build" })).toBeDisabled();

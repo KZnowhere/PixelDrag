@@ -43,7 +43,7 @@ test("keeps the build price and controls visible on narrow and short displays", 
     expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(button(page, /^Confirm/)).toBeInViewport({ ratio: 1 });
     await button(page, "Close").click();
-    await button(page, "Cars").click();
+    await button(page, "Overview").click();
   }
 });
 
@@ -57,7 +57,7 @@ test("quotes all four D300 builds without charging a new driver and retains inde
   await button(page, /^Review build/).click();
   await expect(button(page, /^Confirm/)).toBeDisabled();
   await button(page, "Close").click();
-  await button(page, "Style").click();
+  await button(page, "Appearance").click();
   await button(page, "Violet").click();
   for (const [slot, choice] of [["finish", "Matte"], ["hood", "Carbon"], ["cover", "Tonneau"], ["pipe", "Side exit"]]) {
     await page.getByLabel("Appearance").selectOption(slot);
@@ -83,7 +83,7 @@ test("fits a turbo and front tires separately and removes the out-of-range boost
   await buy(page);
   await openGame(page, "/shop?tab=parts");
   for (const [slot, name] of [["Induction", "KD quick vane"], ["Front tires", "Front sport"]]) {
-    await button(page, "Parts").click();
+    await button(page, "Performance").click();
     await page.getByLabel("Category", { exact: true }).selectOption(slot);
     await button(page, name).click();
     await button(page, /^Buy/).click();
@@ -125,7 +125,7 @@ test("installs and saves a Pro diesel, converts both axles and reaches the finis
   const pro = await profile(page);
   expect(pro.credits).toBe(60000 - 12500 - 26210);
   expect(pro.progression?.vehicles[0].installed).toContain("kd-compound");
-  await button(page, "Build").click();
+  await button(page, "Performance").click();
   await page.getByLabel("Assembly").selectOption("Drivetrain");
   await page.getByLabel("Drivetrain", { exact: true }).selectOption("AWD");
   await button(page, /^Apply/).click();
@@ -154,4 +154,126 @@ test("installs and saves a Pro diesel, converts both axles and reaches the finis
   await expect(page.locator(".slip")).toContainText("Trap");
   await waitSaved(page);
   expect((await profile(page)).progression?.raceHistory[0]).toMatchObject({ vehicleId: id, distanceId: "quarter" });
+});
+
+
+test("separates cosmetic inventory and exhaust equipment without replacing performance hardware", async ({ page }) => {
+  await buy(page);
+  await openGame(page,"/shop?tab=parts");
+  for (const [category,name] of [["Exhaust","Equal length header"],["Cosmetic","Burnt tip"],["Wheels","Gold mesh"]]) {
+    await button(page,category === "Cosmetic" ? "Cosmetics" : "Performance").click();
+    if (category !== "Cosmetic") await page.getByLabel("Category",{exact:true}).selectOption(category);
+    await button(page,name).click();
+    await button(page,/^Buy/).click();
+    await button(page,/^Confirm/).click();
+    await button(page,"Inventory").click();
+    await page.getByLabel("Category",{exact:true}).selectOption(category);
+    await button(page,name).click();
+    await button(page,"Install").click();
+    await expect(button(page,"Remove")).toBeVisible();
+    await waitSaved(page);
+  }
+  expect((await profile(page)).progression?.vehicles[0].installed).toEqual(["header","titanium","gold"]);
+  expect((await profile(page)).credits).toBe(1430);
+  await openGame(page,"/garage");
+  await button(page,"Appearance").click();
+  await page.getByLabel("Appearance").selectOption("wheel");
+  await button(page,"White").click();
+  await button(page,"Apply").click();
+  await waitSaved(page);
+  const edited = (await profile(page)).progression!.vehicles[0];
+  expect(edited.style?.wheelOverride).toBe(2);
+  expect(edited.installed).toEqual(["header","titanium","gold"]);
+  page.once("dialog", d=>d.accept());
+  await button(page,"Restore appearance").click();
+  await waitSaved(page);
+  await page.reload();
+  const p = await profile(page);
+  expect(p.credits).toBe(1430);
+  expect(p.progression?.vehicles[0].installed).toEqual(["header","gold"]);
+  expect(p.progression?.vehicles[0].style).toEqual({});
+  expect(p.progression?.parts.find(r=>r.partId==="titanium")?.quantity).toBe(1);
+});
+
+
+test("CP05 separates storefronts and keeps appearance previews out of saves", async ({ page }) => {
+  test.setTimeout(90000);
+  await buy(page);
+  const before = await profile(page);
+  await openGame(page, "/shop?tab=parts");
+  await expect(button(page, "Performance")).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByLabel("Category",{exact:true}).locator("option[value='Exhaust tip']")).toHaveCount(0);
+  await button(page,"Cosmetics").click();
+  await expect(button(page,"Burnt tip")).toBeVisible();
+  await expect(button(page,"Equal length header")).toHaveCount(0);
+  await expect(page.getByText("Appearance only · No performance change")).toBeVisible();
+  await button(page,"Preview").click();
+  await button(page,"Current").click();
+  await button(page,/^Buy/).click();
+  await button(page,"Close").click();
+  expect(await profile(page)).toEqual(before);
+  await page.getByRole("link",{name:"Free appearance options"}).click();
+  await expect(button(page,"Appearance")).toHaveAttribute("aria-pressed","true");
+  await button(page,"Violet").click();
+  await button(page,"Cancel").click();
+  await expect(button(page,"Apply")).toBeDisabled();
+  expect(await profile(page)).toEqual(before);
+  await button(page,"Ocean").click();
+  await button(page,"Apply").click();
+  await waitSaved(page);
+  expect((await profile(page)).progression?.vehicles[0].style?.paint).toBe(4);
+  expect((await profile(page)).credits).toBe(before.credits);
+  expect((await profile(page)).progression?.parts).toEqual(before.progression?.parts);
+  for (const [width,height] of [[320,568],[568,320],[390,844],[844,390],[768,1024],[1280,720],[1920,1080]]) {
+    await page.setViewportSize({width,height});
+    await openGame(page,"/shop?tab=cosmetics");
+    await expect(button(page,"Cosmetics")).toBeInViewport({ratio:1});
+    await expect(button(page,/^Buy/)).toBeInViewport({ratio:1});
+    await expect(page.getByRole("link",{name:"Free appearance options"})).toBeInViewport({ratio:1});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+      document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+    await openGame(page,"/garage?tab=appearance");
+    await expect(page.getByLabel("Appearance")).toBeInViewport({ratio:1});
+    await expect(button(page,"Apply")).toBeInViewport({ratio:1});
+  }
+});
+
+
+test("CP06 shares modular trim across garage, cosmetic shop and race orientation changes", async ({ page }) => {
+  test.setTimeout(90000);
+  await buy(page);
+  await button(page,"Appearance").click();
+  await button(page,"Ocean").click();
+  for (const [field,choice] of [["kit","Drag"],["wheel","White"],["hood","Carbon"],["flares","Wide arch"],["bar","Wheelie bar"],["chute","Parachute"],["pipe","Side exit"]]) {
+    await page.getByLabel("Appearance").selectOption(field);
+    await button(page,choice).click();
+  }
+  await button(page,"Apply").click();
+  await waitSaved(page);
+  const car = page.locator(".bay .sprite-car");
+  const key = await car.getAttribute("data-visual-key");
+  expect(key).toBeTruthy();
+  const before = await profile(page);
+  const image = await car.evaluate(el=>getComputedStyle(el).backgroundImage);
+  expect(image).toContain("data:image/png");
+  for (const [width,height] of [[390,844],[844,390],[320,568],[568,320]]) {
+    await page.setViewportSize({width,height});
+    await expect(car).toHaveAttribute("data-visual-key",key!);
+    expect(await car.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(image);
+  }
+  await openGame(page,"/shop?tab=cosmetics");
+  // Toggle off the temporary tip preview to see the same saved build.
+  await button(page,"Preview").click();
+  await expect(page.locator(".bay .sprite-car")).toHaveAttribute("data-visual-key",key!);
+  await openGame(page,"/play");
+  await button(page,"Race · Solo").click();
+  const canvas=page.locator(".game-host canvas");
+  await expect(canvas).toHaveAttribute("data-player-visual-key",key!);
+  for(const [width,height] of [[390,844],[844,390]]) {
+    await page.setViewportSize({width,height});
+    await expect(canvas).toHaveAttribute("data-player-visual-key",key!);
+  }
+  const after=await profile(page);
+  expect(after.progression?.vehicles).toEqual(before.progression?.vehicles);
+  expect(after.credits).toBe(before.credits);
 });

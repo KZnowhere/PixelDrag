@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { ReferenceBuilds } from "./ReferenceBuilds";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
 import { d300Spec } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { appearance, installed } from "../../domain/store";
+import { appearance, installed, applyAppearance, previewAppearance, restoreFactoryAppearance, partRegistry } from "../../domain/store";
+import type { StyleField } from "../../domain/parts/style";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
@@ -20,14 +22,16 @@ import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, Icon, PixelDialog } from "../ui/Pixel";
 import { Bay, Specs } from "./Bay";
 import { manifests } from "../art/manifest";
+import { resolveLook } from "../art/visualLayout";
 
-const trimLabels: Record<keyof Style, string> = {
+const trimLabels: Record<StyleField, string> = {
   paint: "Paint", stripe: "Livery", wing: "Spoiler", kit: "Body kit", wheel: "Wheels",
   pipe: "Exhaust", cage: "Roll cage", offset: "Offset", finish: "Finish", hood: "Hood",
   flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
 };
+import { workshopTabs, workshopTabFromQuery, type WorkshopTab } from "./customizationView";
 const cars = playableCatalog.listVehicles(),
-  tabs = ["Cars", "Build", "Style"] as const;
+  tabs = workshopTabs;
 const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
@@ -44,13 +48,14 @@ export function Garage() {
   const [pit, openPit] = useState(false);
   const [page, flip] = useState<"Specs" | "Installed" | "Factory" | "Class">("Specs");
   const [inspect, show] = useState(false);
-  const [tab, set] = useState<(typeof pickupTabs)[number]>("Cars");
+  const params = useSearchParams();
+  const [requestedTab, set] = useState<WorkshopTab>(() => workshopTabFromQuery(params.get("tab")));
   const [preset, selectPreset] = useState(1);
   const [onlyOwned, filter] = useState(false),
     [error, setError] = useState(""),
     [busy, lock] = useState(false);
   const [draft, edit] = useState<Style>({}),
-    [part, choose] = useState<keyof Style>("paint");
+    [part, choose] = useState<StyleField>("paint");
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
   const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId)) ?? [];
@@ -58,18 +63,17 @@ export function Garage() {
     ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
     : cars;
   const pickup = manifests[vehicle.id].pickup;
+  const tab = p?.bracket ? "Appearance" : requestedTab === "Presets" && (!pickup || !owned) ? "Overview" : requestedTab;
   const preview = pickup && owned && p && tab === "Presets"
     ? planKairoBuild(p, owned.id, kairoBuilds[preset])
     : undefined;
-  const defaults = {
-    paint: manifests[vehicle.id].profile[6],
-    stripe: vehicle.category === "coupe" ? 1 : 0,
-    wing: /pickup|truck|classic|muscle/.test(vehicle.category) ? 0 : 1,
-    kit: pickup ? 0 : 1,
-  };
-  const locked =
-    !!installed(owned, part === "wheel" ? "Wheels" : "Exhaust") && (part === "wheel" || part === "pipe");
-  const look = { ...defaults, ...appearance(owned), ...draft };
+  const manifest = manifests[vehicle.id];
+  const locked = part === "pipe" && !!installed(owned, "Exhaust tip");
+  const draftCar = owned ?? { id: "display", configuration: config };
+  const [showDraft, showPreview] = useState(true);
+  const draftLook = resolveLook(manifest,appearance(tab === "Appearance" ? previewAppearance(draftCar, draft) : draftCar));
+  const look = showDraft ? draftLook : resolveLook(manifest,appearance(draftCar));
+  const trimField = part === "wheel" ? "wheelOverride" : part === "pipe" ? "pipeOverride" : part;
   const select = (i: number) => {
     if (!options[i]) return;
     const car = !playableCatalog.fixtures || onlyOwned ? playableOwned[i] : active(p, options[i].id);
@@ -96,15 +100,15 @@ export function Garage() {
   }
   const apply = async () => {
     if (!owned || !p || busy) return;
-    if (tab === "Build" && cost > (player?.credits ?? 0)) {
+    if (tab === "Performance" && cost > (player?.credits ?? 0)) {
       setError("Insufficient credits");
       return;
     }
     setError("");
     lock(true);
     try {
-      if (tab === "Style")
-        runtime.updateGarage(replace(p, { ...owned, style: { ...owned.style, ...draft } }));
+      if (tab === "Appearance")
+        runtime.updateGarage(applyAppearance(p, owned, draft));
       else
         await session.transact(
           { id: crypto.randomUUID(), kind: "service", reference: owned.id, amount: cost },
@@ -137,9 +141,7 @@ export function Garage() {
           </small>
           <h2>{vehicle.name}</h2>
         </div>
-        <button className="inspect" onClick={() => show(true)}>
-          Specs
-        </button>
+        {tab === "Appearance" && Object.keys(draft).length ? <button className="inspect" aria-pressed={showDraft} onClick={() => showPreview(!showDraft)}>{showDraft ? "Preview" : "Current"}</button> : <button className="inspect" onClick={() => show(true)}>Specs</button>}
       </Bay>
       {details && plan && (
         <PixelDialog title="Conversion" close={() => showPlan(false)}>
@@ -214,10 +216,10 @@ export function Garage() {
                   <Pager
                     label="installed part"
                     count={owned.installed.length}
-                    index={itemIndex}
+                    index={itemIndex % owned.installed.length}
                     change={setItem}
                   >
-                    <span>{owned.installed[itemIndex % owned.installed.length]}</span>
+                    <span>{partRegistry.get(owned.installed[itemIndex % owned.installed.length]).name} · {partRegistry.get(owned.installed[itemIndex % owned.installed.length]).kind}</span>
                   </Pager>
                 ) : (
                   "Factory equipment"
@@ -260,7 +262,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={pickup && owned ? pickupTabs : tabs}
+          items={p?.bracket ? (["Appearance"] as const) : pickup && owned ? pickupTabs : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -268,12 +270,13 @@ export function Garage() {
             setError("");
             swap({});
             edit({});
+            showPreview(true);
           }}
         />
         {preview && player ? (
           <ReferenceBuilds plan={preview} index={preset} select={selectPreset}
-            credits={player.credits} done={() => set("Cars")} />
-        ) : tab === "Cars" ? (
+            credits={player.credits} done={() => set("Overview")} />
+        ) : tab === "Overview" ? (
           <>
             <Pager
               label="vehicle"
@@ -318,32 +321,32 @@ export function Garage() {
               </Link>
             </div>
           </>
-        ) : tab === "Style" ? (
+        ) : tab === "Appearance" ? (
           <>
             <select
               aria-label="Appearance"
               value={part}
-              onChange={(e) => choose(e.target.value as keyof Style)}
+              onChange={(e) => choose(e.target.value as StyleField)}
             >
               {Object.keys(pickup ? truckOptions : styleOptions).map((name) => (
                 <option key={name} value={name}>
-                  {trimLabels[name as keyof Style]}
+                  {trimLabels[name as StyleField]}
                 </option>
               ))}
             </select>
-            {locked && <small>Remove installed part in Parts</small>}
+            {locked && <small>Remove equipped exhaust tip in Inventory to change its appearance.</small>}
             <div className="swatches">
               {part === "custom" && (
                 <input type="color" aria-label="Custom body color"
-                  value={"#" + ((look.custom || 0x3053d9) - 1).toString(16).padStart(6, "0")}
-                  onChange={e => edit({ ...draft, custom: parseInt(e.target.value.slice(1), 16) + 1 })} />
+                  value={"#" + ((draftLook.custom || 0x3053d9) - 1).toString(16).padStart(6, "0")}
+                  onChange={e => { showPreview(true); edit({ ...draft, custom: parseInt(e.target.value.slice(1), 16) + 1 }); }} />
               )}
               {(pickup ? truckOptions[part] : styleOptions[part as keyof typeof styleOptions]).map((name, i) => (
                 <button
                   key={name}
-                  aria-pressed={!(part === "paint" && look.custom) && (look[part] ?? 0) === i}
+                  aria-pressed={!(part === "paint" && draftLook.custom) && (draftLook[part] ?? 0) === i}
                   disabled={locked}
-                  onClick={() => edit({ ...draft, ...(pickup && part === "paint" && { custom: 0 }), [part]: i })}
+                  onClick={() => { showPreview(true); edit({ ...draft, ...(pickup && part === "paint" && { custom: 0 }), [part]: i, [trimField]: i }); }}
                 >
                   {part === "paint" && (
                     <i
@@ -356,6 +359,11 @@ export function Garage() {
                 </button>
               ))}
             </div>
+            {owned && p && <button disabled={busy} onClick={() => {
+              if (!window.confirm("Restore appearance defaults and unequip cosmetic parts? Mechanical parts and inventory are retained.")) return;
+              try { runtime.updateGarage(restoreFactoryAppearance(p, owned)); edit({}); setError(""); }
+              catch (e) { setError((e as Error).message); }
+            }}>Restore appearance</button>}
           </>
         ) : (
           <>
@@ -388,19 +396,19 @@ export function Garage() {
             )}
           </>
         )}
-        {!preview && tab !== "Cars" && owned && (
-          <button
+        {tab === "Appearance" && <small className="part-kind">Appearance only · Free trim · No performance change</small>}
+        {!preview && tab !== "Overview" && owned && (
+          <div className="row"><button
             className="primary"
             onClick={() => void apply()}
             disabled={
               busy ||
-              (tab === "Style" && locked) ||
-              !!warning ||
-              (tab === "Build" ? !cost : !Object.keys(draft).length)
+              (tab === "Performance" && !!warning) ||
+              (tab === "Performance" ? !cost : !Object.keys(draft).length)
             }
           >
-            Apply {tab === "Build" && <Money credits={cost} />}
-          </button>
+            Apply {tab === "Performance" && <Money credits={cost} />}
+          </button>{tab === "Appearance" && Object.keys(draft).length > 0 && <button disabled={busy} onClick={() => { edit({}); showPreview(true); }}>Cancel</button>}</div>
         )}
         {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
           <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
@@ -417,13 +425,13 @@ export function Garage() {
         )}
       </section>
       <nav className="work-links">
-        <Link className="button" href="/shop?tab=inventory">
+        <Link className="button" href={tab === "Appearance" ? "/shop?tab=cosmetics" : "/shop?tab=parts"}>
           <Icon name="tool" />
-          Parts
+          {tab === "Appearance" ? "Cosmetics" : "Parts"}
         </Link>
-        <Link className="button" href="/garage?tab=tune">
+        <Link className="button" href={p?.bracket ? "/garage?tab=events" : "/garage?tab=tune"}>
           <Icon name="tune" />
-          Tune
+          {p?.bracket ? "Cup" : "Tune"}
         </Link>
         <button className="button" onClick={() => openPit(true)}>
           <Icon name="menu" /> Hub

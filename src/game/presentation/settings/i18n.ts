@@ -1,6 +1,12 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  Overview: "ภาพรวม", Performance: "สมรรถนะ", Cosmetics: "ของแต่ง", Appearance: "รูปลักษณ์", Inventory: "คลังอะไหล่",
+  "Performance parts": "อะไหล่เพิ่มสมรรถนะ", "Cosmetic shop": "ร้านของแต่ง", "Free appearance options": "ตัวเลือกแต่งรถฟรี",
+  "Appearance only · No performance change": "รูปลักษณ์เท่านั้น · สมรรถนะไม่เปลี่ยน",
+  "Functional · Performance + appearance": "มีผลต่อสมรรถนะและรูปลักษณ์", "Mechanical · Performance": "ชิ้นส่วนกลศาสตร์",
+  "Appearance only · Free trim · No performance change": "แต่งภายนอกฟรี · สมรรถนะไม่เปลี่ยน",
+  "No owned parts in this category.": "ไม่มีอะไหล่ในหมวดนี้", "No parts in this category.": "ไม่มีสินค้าในหมวดนี้",
   "Archive unavailable cup": "เก็บการแข่งขันที่ไม่พร้อมใช้งานเข้าคลัง",
   "Archive this unavailable cup? Completed rounds are retained. No refund or prize will be issued.": "เก็บการแข่งขันนี้เข้าคลังหรือไม่? รอบที่ชนะจะถูกบันทึกไว้ โดยไม่มีการคืนเงินหรือจ่ายรางวัล",
   "No playable vehicle selected": "ยังไม่ได้เลือกรถที่เปิดให้ใช้งาน",

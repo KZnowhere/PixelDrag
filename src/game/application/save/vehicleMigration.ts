@@ -4,7 +4,9 @@ import { parseSave } from "./schema";
 
 /** Idempotent migration/read adapter for v0/v1/v2 saves.
  * parseSave upgrades historical formats; catalog changes only affect the derived view.
- * No balance, ownership, timestamps, event or active-vehicle fields are rewritten.
+ * No balance, ownership, timestamps or active-vehicle fields are rewritten.
+ * CP07: parseBracket verifies the complete legacy V1 lock before projecting V2;
+ * the event ID, owner, paid round, field and opponents are preserved.
  * Unknown/invalid mechanical definitions still reject rather than substituting a car.
  */
 export function migrateVehicleSave(value: unknown, availability: CatalogAvailability = productionCatalog) {

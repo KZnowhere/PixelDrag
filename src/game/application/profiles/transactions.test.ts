@@ -140,7 +140,7 @@ it("commits purchases once and rejects a debit if a fitment edit fails",async()=
  await repo.transact(1,a,buy,time,change);
  await repo.transact(1,a,buy,time,change);
  expect(change).toHaveBeenCalledTimes(1);
- const item=parts[1],request={...buy,id:"part1",kind:"partPurchase" as const,amount:item.price};
+ const item=parts[1],request={...buy,id:"part1",kind:"partPurchase" as const,reference:item.id,amount:item.price};
  await expect(repo.transact(2,a,request,time,p=>toggle(p,p.vehicles[0],item))).rejects.toThrow();
  expect((await repo.get(a))!.current.progress.player!.credits).toBe(6000);
  await repo.transact(2,a,request,time,p=>toggle(stock(p,item,1),p.vehicles[0],item));

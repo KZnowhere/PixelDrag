@@ -6,13 +6,14 @@ import { acquire, compatible, parts, stock, toggle } from "./store";
 import { fitted } from "./workshop";
 it.each(parts)("validates equipment, removes and resells $name", (item) => {
   const model = registry.listVehicles().find((v) => compatible(v, item))!;
-  const garage = stock(acquire(emptyProgression(), "first", model.id, createCatalogAvailability([model.id])), item, 1);
-  const equipped = parseProgression(toggle(garage, garage.vehicles[0], item));
+  const availability = createCatalogAvailability([model.id]);
+  const garage = stock(acquire(emptyProgression(), "first", model.id, availability), item, 1);
+  const equipped = parseProgression(toggle(garage, garage.vehicles[0], item, availability));
   expect(equipped.vehicles[0].installed).toContain(item.id);
   expect(() => stock(equipped, item, -1)).toThrow();
   if (!["Launch", "Exhaust"].includes(item.slot))
     expect(fitted(model.id, equipped)).not.toEqual(fitted(model.id));
-  const removed = toggle(equipped, equipped.vehicles[0], item);
+  const removed = toggle(equipped, equipped.vehicles[0], item, availability);
   expect(fitted(model.id, removed)).toEqual(fitted(model.id));
   expect(stock(removed, item, -1).parts).toHaveLength(0);
 });

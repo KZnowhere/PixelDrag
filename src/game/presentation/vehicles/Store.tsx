@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
 import { categoryRegistry } from "../../domain/vehicles/categories";
@@ -12,7 +12,12 @@ import {
   acquire,
   appearance,
   compatible,
-  installed,
+  installedFor,
+  equipmentSlot,
+  partCategory,
+  partRegistry,
+  previewEquipment,
+  projectInventory,
   parts,
   price,
   quantity,
@@ -31,13 +36,15 @@ import { Tabs, Money, Pager, PixelDialog } from "../ui/Pixel";
 import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
 
-const tabs = ["Cars", "Parts", "Inventory"] as const;
+import { shopTabs, shopTabFromQuery, rowsForTab, categoryOptions, rowsForCategory, type ShopTab } from "./customizationView";
+const tabs = shopTabs;
 const cars = playableCatalog.listVehicles();
 const stockLabel: Record<string, string> = {
   Tires: "0.88 μ",
   Springs: "62 kN/m",
   Wheels: "OEM",
   Exhaust: "Steel",
+  "Exhaust tip": "Steel",
 };
 const glyphs: Record<string, string> = {
   Tires: "M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2zM5 5v6h6V5z",
@@ -50,7 +57,9 @@ export function Store() {
   const selected = useOptionalSelectedVehicle();
   // CatalogGate guarantees a nonempty released catalog. This is a display model only.
   const preview = selected ?? cars[0];
-  return preview ? <StoreWithCatalog v={preview} /> : <CatalogUnavailable section="Shop" />;
+  const params = useSearchParams();
+  const player = usePlayerProfile();
+  return preview ? <StoreWithCatalog key={preview.id + ":" + (player?.id ?? "guest") + ":" + params.toString()} v={preview} /> : <CatalogUnavailable section="Shop" />;
 }
 
 function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
@@ -60,10 +69,9 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     runtime = useGameRuntime();
   const p = player?.progression ?? emptyProgression(),
     owned = active(p, v.id);
-  const [tab, set] = useState<(typeof tabs)[number]>(
-    tabs.find((t) => t.toLowerCase() === search.get("tab")) ?? "Parts",
-  );
-  const [filter, choose] = useState("All"),
+  const [requestedTab, set] = useState<ShopTab>(() => shopTabFromQuery(search.get("tab")));
+  const tab = p.bracket && requestedTab !== "Inventory" ? "Cosmetics" : requestedTab;
+  const [filter, choose] = useState(search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
     [index, select] = useState(
       Math.max(
         0,
@@ -72,16 +80,19 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     );
   const [part, pick] = useState<Part>(parts[0]),
     [limit, resize] = useState(3);
-  const [action, confirm] = useState<"buy" | "sell" | null>(null),
+  const [action, confirm] = useState<null | { kind: "buy" | "sell"; reference: string; profileId: string; vehicleId: string; amount: number; name: string; transactionId: string; dealer: boolean }>(null),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
+  const inFlight = useRef(false);
+  const [showPreview, setPreview] = useState(true);
   useEffect(() => {
     const adapt = () => resize(innerHeight < 550 ? 3 : innerWidth > 1000 && innerHeight > 700 ? 9 : 6);
     adapt();
     window.addEventListener("resize", adapt);
     return () => window.removeEventListener("resize", adapt);
   }, []);
-  if (p.bracket) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
+  const cosmeticCupRoute = ["cosmetics","cosmetic","appearance","inventory"].includes(search.get("tab") ?? "");
+  if (p.bracket && (!cosmeticCupRoute || projectVehicleOwnership(p).blockedEvent)) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
       !projectVehicleOwnership(p).blockedEvent) ? <Events /> :
       <CatalogUnavailable section="Shop" blockedEvent />;
   const dealer = tab === "Cars",
@@ -106,81 +117,104 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const model = dealer ? models[index % models.length] : v;
   const pi = dealer ? rating(model.id) : null;
   const atDealer = p.vehicles.find((c) => c.configuration.vehicleId === model.id);
-  const available = parts.filter((t) => (filter === "All" || t.slot === filter) && (!inv || quantity(p, t)));
+  const inventory = inv ? projectInventory(p) : null;
+  const catalogRows = parts.filter(part => !p.bracket || partCategory(part) === "cosmetic").map(part => ({ id: part.id, part, slot: equipmentSlot(part), category: partCategory(part), owned: quantity(p, part) }));
+  const rows = rowsForTab(catalogRows, tab);
+  const categories = categoryOptions(inv ? catalogRows : rows, tab);
+  const effectiveFilter = p.bracket && !categories.includes(filter) ? "All" : filter;
+  const available = rowsForCategory(rows, effectiveFilter).map(row => row.part);
   const item = available.find((t) => t === part) ?? available[0];
   const page = item ? Math.floor(available.indexOf(item) / limit) : 0;
   const charge = dealer ? price(model) : (item?.price ?? 0);
-  const current = item && installed(owned, item.slot),
+  const current = item && installedFor(owned, item),
     fit = item && compatible(v, item, owned);
+  const review = (kind: "buy" | "sell") => {
+    if (!player || (!dealer && !item) || (dealer && (kind === "sell" || atDealer))) return;
+    fail("");
+    confirm({ kind, reference: dealer ? model.id : item!.id, profileId: player.id,
+      vehicleId: model.id, amount: kind === "sell" ? Math.floor(charge / 2) : charge,
+      name: dealer ? model.name : item!.name, transactionId: crypto.randomUUID(), dealer });
+  };
   const transact = async () => {
-    if (busy || !action || (dealer ? !playableCatalog.has(model.id) || !!atDealer : !item)) return;
-    if (action === "buy" && charge > (player?.credits ?? 0)) {
+    if (inFlight.current || !action) return;
+    const order = action;
+    if (!player || player.id !== order.profileId || model.id !== order.vehicleId || dealer !== order.dealer ||
+        (dealer ? !playableCatalog.has(model.id) || !!atDealer || order.reference !== model.id : !item || item.id !== order.reference)) {
+      fail("Selection changed. Close and review again."); return;
+    }
+    if (order.kind === "buy" && order.amount > player.credits) {
       fail("Insufficient credits");
       return;
     }
+    inFlight.current = true;
     lock(true);
     fail("");
     try {
-      const id = crypto.randomUUID(),
-        selling = action === "sell";
+      const id = order.transactionId, selling = order.kind === "sell";
       await session.transact(
         {
           id,
           kind: dealer ? "vehiclePurchase" : selling ? "partSale" : "partPurchase",
-          reference: dealer ? model.id : item.id,
-          amount: selling ? Math.floor(charge / 2) : charge,
+          reference: order.reference,
+          amount: order.amount,
         },
-        (garage) => (dealer ? acquire(garage, id, model.id) : stock(garage, item, selling ? -1 : 1)),
+        (garage) => {
+          if (order.dealer) return acquire(garage, id, order.reference);
+          const selectedPart = parts.find(t => t.id === order.reference);
+          if (!selectedPart) throw Error("Part unavailable");
+          if (!selling && !compatible(v, selectedPart, active(garage, v.id))) throw Error("Incompatible part");
+          return stock(garage, selectedPart, selling ? -1 : 1);
+        },
       );
       confirm(null);
     } catch (e) {
       fail((e as Error).message);
     } finally {
+      inFlight.current = false;
       lock(false);
     }
   };
   const look = appearance(owned);
   const preview =
     item && fit && (!inv || current !== item)
-      ? appearance({
-          id: "display",
-          style: owned?.style,
-          tune: owned?.tune,
-          configuration: owned?.configuration ?? catalog.stockConfiguration(v.id),
-          installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
-        })
+      ? appearance(previewEquipment(owned ?? { id: "display", configuration: catalog.stockConfiguration(v.id) }, item))
       : look;
   return (
     <main id="main-content" className="game-screen shop-floor">
-      <Bay id={model.id} look={dealer ? {} : preview} showroom>
+      <Bay id={model.id} look={dealer ? {} : showPreview ? preview : look} showroom>
         <div className="nameplate">
           <small>
             {pi ? categoryRegistry.get(model.category).label + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
           </small>
           <h2>{model.name}</h2>
         </div>
+        {!dealer && item && fit && <button className="inspect preview-toggle" aria-pressed={showPreview}
+          onClick={() => setPreview(!showPreview)}>{showPreview ? "Preview" : "Current"}</button>}
       </Bay>
       <section className="panel fitting store" aria-label="Catalog">
         <Tabs
-          items={tabs}
+          items={p.bracket ? (["Cosmetics","Inventory"] as const) : tabs}
           label="Catalog"
           active={tab}
           select={(t) => {
+            if (inFlight.current) return;
             set(t);
             choose("All");
             select(0);
+            setPreview(true);
+            fail("");
           }}
         />
         <div className="row">
           <select
             aria-label="Category"
-            value={filter}
+            value={effectiveFilter}
             onChange={(e) => {
               choose(e.target.value);
               select(0);
             }}
           >
-            {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
+            {(dealer ? ["All", ...new Set(cars.map(c => c.category))] : categories).map((f) => (
               <option key={f} value={f}>
                 {dealer && f !== "All" ? categoryRegistry.get(f).label :
                   !dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}
@@ -207,7 +241,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
             label={dealer ? "car" : "page"}
             count={dealer ? models.length : Math.max(1, Math.ceil(available.length / limit))}
             index={dealer ? index % models.length : page}
-            change={(i) => (dealer ? select(i) : pick(available[i * limit]))}
+            change={(i) => (dealer ? select(i) : available[i * limit] && pick(available[i * limit]))}
           />
         </div>
         {dealer ? (
@@ -219,7 +253,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
           <>
             <div className="part-grid">
               {available.slice(page * limit, page * limit + limit).map((t) => (
-                <button key={t.id} aria-label={t.name} aria-pressed={item === t} onClick={() => pick(t)}>
+                <button key={t.id} aria-label={t.name} aria-pressed={item === t} onClick={() => { pick(t); setPreview(true); }}>
                   <svg aria-hidden="true" className="icon" viewBox="0 0 16 16" shapeRendering="crispEdges">
                     <path
                       d={glyphs[t.slot] ?? "M5 0h6v3h4v4h-2v8H3V7H1V3h4zM6 6v5h4V6z"}
@@ -228,32 +262,29 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                     />
                   </svg>
                   <span>
-                    {t.id}
+                    {t.name}
                     <small>
                       {" "}
                       ×{quantity(p, t)}
-                      {installed(owned, t.slot) === t ? " ✓" : ""}
+                      {installedFor(owned, t) === t ? " ✓" : ""}
                     </small>
                   </span>
                 </button>
               ))}
             </div>
             <div>
-              <h3>
-                {item.name} · {item.stat}
-              </h3>
+              <h3>{item.name} · {item.stat}</h3>
+              <small className="part-kind">{partCategory(item) === "cosmetic" ? "Appearance only · No performance change" : partRegistry.get(item.id).kind === "FUNCTIONAL" ? "Functional · Performance + appearance" : "Mechanical · Performance"}</small>
               <small>
-                {!fit
-                  ? "Incompatible"
-                  : current === item
-                    ? "Installed"
-                    : "Fits • " + (current?.stat ?? stockLabel[item.slot] ?? "OEM") + " → " + item.stat}
+                {!fit ? "Incompatible" : current === item ? "Installed" : partCategory(item) === "cosmetic" ? "Fits · Visual preview" : "Fits • " + (current?.stat ?? stockLabel[equipmentSlot(item)] ?? "OEM") + " → " + item.stat}
               </small>
             </div>
           </>
         ) : (
-          <p>No parts here. Visit Parts to stock up.</p>
+          <p>{inv ? "No owned parts in this category." : "No parts in this category."}</p>
         )}
+        {tab === "Cosmetics" && <Link className="button compact-shop-link" href="/garage?tab=appearance">Free appearance options</Link>}
+        {inv && inventory && inventory.unknown.length > 0 && <small>Historical items retained: {inventory.unknown.reduce((sum, row) => sum + row.quantity, 0)} (not equipable)</small>}
         {!player ? (
           <Link href="/profile" className="button primary">
             Create profile {(!inv || item) && <Money credits={charge} />}
@@ -273,7 +304,10 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                 <button
                   className="primary"
                   disabled={!fit || (current !== item && quantity(p, item) <= reserved(p, item))}
-                  onClick={() => runtime.updateGarage(toggle(p, owned, item))}
+                  onClick={() => {
+                    try { runtime.updateGarage(toggle(p, owned, item)); fail(""); }
+                    catch (e) { fail((e as Error).message); }
+                  }}
                 >
                   {current === item ? "Remove" : "Install"}
                 </button>
@@ -282,39 +316,39 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
                   Select car
                 </Link>
               )}
-              <button disabled={quantity(p, item) <= reserved(p, item)} onClick={() => confirm("sell")}>
+              <button disabled={quantity(p, item) <= reserved(p, item)} onClick={() => review("sell")}>
                 Sell <Money credits={Math.floor(charge / 2)} />
               </button>
             </div>
           )
         ) : (
-          <button className="primary" disabled={!dealer && !fit} onClick={() => confirm("buy")}>
+          <button className="primary" disabled={!dealer && (!item || !fit)} onClick={() => review("buy")}>
             Buy <Money credits={charge} />
           </button>
         )}
       </section>
       <nav className="work-links">
-        <Link href="/garage" className="button">
+        <Link href={p.bracket ? "/garage?tab=appearance" : "/garage"} className="button">
           Garage
         </Link>
-        <Link href="/play" className="button">
-          Race
+        <Link href={p.bracket ? "/garage?tab=events" : "/play"} className="button">
+          {p.bracket ? "Cup" : "Race"}
         </Link>
       </nav>
+      {error && !action && <PixelDialog title="Inventory" close={() => fail("")}><p role="alert">{error}</p></PixelDialog>}
       {action && (
         <PixelDialog
-          title={action + " " + (dealer ? model.name : (item ?? part).name)}
+          title={action.kind + " " + action.name}
           close={() => {
-            confirm(null);
-            fail("");
+            if (!inFlight.current) { confirm(null); fail(""); }
           }}
         >
           <p>
-            Wallet <Money credits={player!.credits} />
+            Wallet <Money credits={player?.credits ?? 0} />
           </p>
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy} className="primary" onClick={() => void transact()}>
-            Confirm <Money credits={action === "sell" ? Math.floor(charge / 2) : charge} />
+          <button disabled={busy || (action.kind === "buy" && action.amount > (player?.credits ?? 0))} className="primary" onClick={() => void transact()}>
+            Confirm <Money credits={action.amount} />
           </button>
         </PixelDialog>
       )}

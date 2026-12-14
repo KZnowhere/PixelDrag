@@ -45,9 +45,9 @@ export function Workshop() {
     return <CatalogUnavailable section="Garage" blockedEvent />;
   if (!player?.progression?.bracket && params.get("tab") === "archive")
     return <CatalogUnavailable section="Garage" archive />;
-  if (player?.progression?.bracket || params.get("tab") === "events")
+  if ((player?.progression?.bracket && !["appearance","style"].includes(params.get("tab") ?? "")) || params.get("tab") === "events")
     return <Events key={player?.id + ":" + params.get("section")} />;
-  return params.get("tab") === "tune" ? <Tuning key={vehicle.id + player?.id} /> : <Garage />;
+  return params.get("tab") === "tune" ? <Tuning key={vehicle.id + player?.id} /> : <Garage key={vehicle.id + ":" + (player?.id ?? "guest") + ":" + params.get("tab")} />;
 }
 function Tuning() {
   const player = usePlayerProfile(),

@@ -1,0 +1,1527 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "83651add3f4a908f63f462b531065a9b334c4aa3",
+  "milestone": "CP01",
+  "auditMode": "Static source inspection; no runtime test or asset decode",
+  "counts": {
+    "parts": 47,
+    "generic": 35,
+    "dieselAndFrontTireAdditions": 12,
+    "COSMETIC": 1,
+    "MECHANICAL": 37,
+    "FUNCTIONAL": 9,
+    "equipmentSlots": 29,
+    "genericStyleFields": 8,
+    "kairoStyleFields": 15,
+    "engines": 6,
+    "transmissions": 9,
+    "conversionComponents": 10
+  },
+  "parts": [
+    {
+      "id": "sport",
+      "slot": "Tires",
+      "name": "Sport",
+      "priceCredits": 360,
+      "stat": "1.09 μ",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Sport compound on both axles unless split tires; rear on split chassis",
+      "visualBinding": "compound",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "radial",
+      "slot": "Tires",
+      "name": "Drag radial",
+      "priceCredits": 700,
+      "stat": "1.35 μ",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Radial compound on both axles unless split tires; rear on split chassis",
+      "visualBinding": "compound",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "slick",
+      "slot": "Tires",
+      "name": "Drag slick",
+      "priceCredits": 940,
+      "stat": "1.53 μ",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Slick compound on both axles unless split tires; rear on split chassis",
+      "visualBinding": "compound",
+      "compatibility": "not pickup or splitTires",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "rally",
+      "slot": "Springs",
+      "name": "Street coil",
+      "priceCredits": 450,
+      "stat": "70 kN/m",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Spring rate 70000 N/m",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "circuit",
+      "slot": "Springs",
+      "name": "Race coil",
+      "priceCredits": 820,
+      "stat": "85 kN/m",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Spring rate 85000 N/m",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "gold",
+      "slot": "Wheels",
+      "name": "Gold mesh",
+      "priceCredits": 290,
+      "stat": "8 spoke",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Drivetrain inertia x0.95",
+      "visualBinding": "wheel=1",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "snow",
+      "slot": "Wheels",
+      "name": "Ice forged",
+      "priceCredits": 360,
+      "stat": "5 spoke",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Drivetrain inertia x0.90",
+      "visualBinding": "wheel=2",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "rose",
+      "slot": "Wheels",
+      "name": "Rose dish",
+      "priceCredits": 320,
+      "stat": "4 spoke",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Drivetrain inertia x0.93",
+      "visualBinding": "wheel=3",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "titanium",
+      "slot": "Exhaust",
+      "name": "Burnt tip",
+      "priceCredits": 250,
+      "stat": "Titanium",
+      "source": "src/game/domain/store.ts",
+      "classification": "COSMETIC",
+      "mechanicalEffect": "None found in mechanical consumers",
+      "visualBinding": "pipe=1 via Exhaust slot",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "bore",
+      "slot": "Block",
+      "name": "Big bore block",
+      "priceCredits": 1650,
+      "stat": "+6% swept volume",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Displacement and torque curve x1.06",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "alloy",
+      "slot": "Pistons",
+      "name": "Alloy pistons",
+      "priceCredits": 480,
+      "stat": "−8% inertia",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Engine inertia x0.92",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "rods",
+      "slot": "Rods",
+      "name": "Titanium rods",
+      "priceCredits": 640,
+      "stat": "−5% inertia",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Engine inertia x0.95",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "crank",
+      "slot": "Crank",
+      "name": "Light crank",
+      "priceCredits": 720,
+      "stat": "−12% inertia",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Engine inertia x0.88",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "cam",
+      "slot": "Cam",
+      "name": "Long duration cam",
+      "priceCredits": 590,
+      "stat": "High RPM flow",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "RPM-dependent torque curve x(0.92+0.17*speed)",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "port",
+      "slot": "Head",
+      "name": "Ported head",
+      "priceCredits": 840,
+      "stat": "+4% flow",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Torque flow x1.04",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "valve",
+      "slot": "Valves",
+      "name": "Roller followers",
+      "priceCredits": 340,
+      "stat": "−15% friction",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Engine friction x0.85",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "turbo",
+      "slot": "Induction",
+      "name": "Quick spool turbo",
+      "priceCredits": 1450,
+      "stat": "Earlier boost",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Induction changes to quick-vane diesel or sequential petrol; boost from turboSpec",
+      "visualBinding": null,
+      "compatibility": "maxBoostPa > 0",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "blower",
+      "slot": "Induction",
+      "name": "Belt blower",
+      "priceCredits": 1570,
+      "stat": "45 kPa",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Supercharged, max boost 45000 Pa",
+      "visualBinding": null,
+      "compatibility": "no maxBoostPa and petrol",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "cooler",
+      "slot": "Charge",
+      "name": "Intercooler",
+      "priceCredits": 600,
+      "stat": "Denser charge",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Volumetric efficiency x1.07",
+      "visualBinding": null,
+      "compatibility": "maxBoostPa > 0",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "jets",
+      "slot": "Fuel",
+      "name": "Fast injectors",
+      "priceCredits": 390,
+      "stat": "−20% lag",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Throttle time x0.8",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "pump",
+      "slot": "Pump",
+      "name": "High flow pump",
+      "priceCredits": 490,
+      "stat": "High RPM fuel",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Petrol high-RPM torque curve; injected diesel pump 19 g/s",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "ecu",
+      "slot": "ECU",
+      "name": "Sport ECU",
+      "priceCredits": 670,
+      "stat": "−18% lag",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Throttle time x0.82",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "header",
+      "slot": "Exhaust",
+      "name": "Equal length header",
+      "priceCredits": 530,
+      "stat": "Midrange flow",
+      "source": "src/game/domain/store.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Midrange torque curve x(1+0.04*sin(pi*speed))",
+      "visualBinding": "pipe=1 via Exhaust slot",
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "rad",
+      "slot": "Cooling",
+      "name": "Race radiator",
+      "priceCredits": 600,
+      "stat": "Faster cooling",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Cooling factor x1.6",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "clutch",
+      "slot": "Clutch",
+      "name": "Twin plate",
+      "priceCredits": 800,
+      "stat": "−18% shift time",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Shift time x0.82",
+      "visualBinding": null,
+      "compatibility": "not automatic or drag-automatic",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "stall",
+      "slot": "Converter",
+      "name": "High stall converter",
+      "priceCredits": 850,
+      "stat": "+0.25 stall",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Stall multiplier +0.25",
+      "visualBinding": null,
+      "compatibility": "automatic or drag-automatic",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "lsd",
+      "slot": "Differential",
+      "name": "Torque bias kit",
+      "priceCredits": 710,
+      "stat": "Limited slip",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Limited-slip differential, efficiency x0.996, tuning default",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "shaft",
+      "slot": "Shaft",
+      "name": "Carbon driveshaft",
+      "priceCredits": 590,
+      "stat": "−18% inertia",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Mass -3 kg and drive inertia x0.82",
+      "visualBinding": null,
+      "compatibility": "not FWD",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "axles",
+      "slot": "Axles",
+      "name": "Race half shafts",
+      "priceCredits": 650,
+      "stat": "+20% capacity",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Mass +2 kg; axle capacity x1.2",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "case",
+      "slot": "Transfer",
+      "name": "Low loss transfer",
+      "priceCredits": 820,
+      "stat": "+3% efficiency",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Drive efficiency x1.03",
+      "visualBinding": null,
+      "compatibility": "AWD",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "discs",
+      "slot": "Brakes",
+      "name": "Track brakes",
+      "priceCredits": 710,
+      "stat": "8200 Nm",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Max brake torque 8200 Nm",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "strip",
+      "slot": "Mass",
+      "name": "Interior strip",
+      "priceCredits": 500,
+      "stat": "−45 kg",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Mass -45 kg",
+      "visualBinding": null,
+      "compatibility": "default true after configuration resolution",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "n2o",
+      "slot": "Nitrous",
+      "name": "Wet nitrous kit",
+      "priceCredits": 1250,
+      "stat": "4 s charge",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Mass +9 kg; runtime spray gated up to 240 ticks; tune support",
+      "visualBinding": null,
+      "compatibility": "petrol",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "lock",
+      "slot": "Launch",
+      "name": "Line lock",
+      "priceCredits": 300,
+      "stat": "Front hold",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Runtime auxiliary input holds front axle during burnout",
+      "visualBinding": null,
+      "compatibility": "RWD",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "trans",
+      "slot": "Launch",
+      "name": "Transbrake",
+      "priceCredits": 760,
+      "stat": "Stage hold",
+      "source": "src/game/domain/store.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Runtime auxiliary input holds rear axle with brake during staging",
+      "visualBinding": null,
+      "compatibility": "automatic or drag-automatic",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-vgt",
+      "slot": "Induction",
+      "name": "KD quick vane",
+      "priceCredits": 1550,
+      "stat": "205 kPa",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Quick-vane turbo, max boost 205000 Pa",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-big",
+      "slot": "Induction",
+      "name": "KD race turbo",
+      "priceCredits": 3100,
+      "stat": "335 kPa",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Turbocharged, max boost 335000 Pa",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-compound",
+      "slot": "Induction",
+      "name": "KD compound",
+      "priceCredits": 5800,
+      "stat": "500 kPa",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Compound turbo, max boost 500000 Pa",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-fuel",
+      "slot": "Fuel",
+      "name": "KD injectors",
+      "priceCredits": 860,
+      "stat": "185 mg",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Injection dose 185 mg",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-rail",
+      "slot": "Fuel",
+      "name": "KD race injectors",
+      "priceCredits": 2600,
+      "stat": "315 mg",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Injection dose 315 mg",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-pump",
+      "slot": "Pump",
+      "name": "KD dual pump",
+      "priceCredits": 1790,
+      "stat": "38 g/s",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Pump flow 38 g/s",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-ice",
+      "slot": "Charge",
+      "name": "KD water cooler",
+      "priceCredits": 1700,
+      "stat": "Cold charge",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Volumetric efficiency x1.19",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-inlet",
+      "slot": "Intake",
+      "name": "KD plenum",
+      "priceCredits": 810,
+      "stat": "+12% flow",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Volumetric efficiency x1.12",
+      "visualBinding": null,
+      "compatibility": "engine.injectionMg defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-clutch",
+      "slot": "Clutch",
+      "name": "KD twin disc",
+      "priceCredits": 1450,
+      "stat": "1,100 Nm",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Capacity 1100 Nm, coupling 18 Nm s, shift time x0.67",
+      "visualBinding": null,
+      "compatibility": "transmission.id === kd6-manual",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "kd-leaf",
+      "slot": "Springs",
+      "name": "Traction leaves",
+      "priceCredits": 950,
+      "stat": "56 kN/m",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "MECHANICAL",
+      "mechanicalEffect": "Spring rate 56000 N/m",
+      "visualBinding": null,
+      "compatibility": "pickup and suspension defined",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "front-sport",
+      "slot": "Front tires",
+      "name": "Front sport",
+      "priceCredits": 210,
+      "stat": "1.09 μ",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Front sport compound",
+      "visualBinding": "frontCompound=3",
+      "compatibility": "splitTires",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    },
+    {
+      "id": "front-radial",
+      "slot": "Front tires",
+      "name": "Front radial",
+      "priceCredits": 420,
+      "stat": "1.35 μ",
+      "source": "src/game/domain/vehicles/dieselParts.ts",
+      "classification": "FUNCTIONAL",
+      "mechanicalEffect": "Front radial compound",
+      "visualBinding": "frontCompound=1",
+      "compatibility": "splitTires",
+      "persistedReferences": [
+        "OwnedVehicle.installed[]",
+        "OwnedPart.partId",
+        "transaction reference",
+        "Bracket.lock (installed IDs)"
+      ]
+    }
+  ],
+  "slotCounts": {
+    "Axles": 1,
+    "Block": 1,
+    "Brakes": 1,
+    "Cam": 1,
+    "Charge": 2,
+    "Clutch": 2,
+    "Converter": 1,
+    "Cooling": 1,
+    "Crank": 1,
+    "Differential": 1,
+    "ECU": 1,
+    "Exhaust": 2,
+    "Front tires": 2,
+    "Fuel": 3,
+    "Head": 1,
+    "Induction": 5,
+    "Intake": 1,
+    "Launch": 2,
+    "Mass": 1,
+    "Nitrous": 1,
+    "Pistons": 1,
+    "Pump": 2,
+    "Rods": 1,
+    "Shaft": 1,
+    "Springs": 3,
+    "Tires": 3,
+    "Transfer": 1,
+    "Valves": 1,
+    "Wheels": 3
+  },
+  "styles": {
+    "storage": "OwnedVehicle.style; numeric indices must remain stable",
+    "classification": "COSMETIC",
+    "generic": {
+      "paint": [
+        "Mint",
+        "Ice",
+        "Ember",
+        "Cherry",
+        "Ocean",
+        "Violet"
+      ],
+      "stripe": [
+        "Clean",
+        "Flash",
+        "Club"
+      ],
+      "wing": [
+        "None",
+        "GT",
+        "Lip"
+      ],
+      "kit": [
+        "Stock",
+        "Aero",
+        "Sprint"
+      ],
+      "wheel": [
+        "Silver",
+        "Gold",
+        "White",
+        "Rose"
+      ],
+      "pipe": [
+        "Steel",
+        "Titanium"
+      ],
+      "cage": [
+        "None",
+        "Cross"
+      ],
+      "offset": [
+        "Standard",
+        "Wide"
+      ]
+    },
+    "kairo": {
+      "paint": [
+        "Mint",
+        "Ice",
+        "Ember",
+        "Cherry",
+        "Ocean",
+        "Violet"
+      ],
+      "stripe": [
+        "Clean",
+        "Flash",
+        "Club"
+      ],
+      "wing": [
+        "None",
+        "GT",
+        "Lip"
+      ],
+      "kit": [
+        "Stock",
+        "Street",
+        "Drag"
+      ],
+      "wheel": [
+        "Steel",
+        "Gold",
+        "White",
+        "Rose"
+      ],
+      "pipe": [
+        "Steel",
+        "Titanium",
+        "Side exit"
+      ],
+      "cage": [
+        "None",
+        "Cross"
+      ],
+      "offset": [
+        "Standard",
+        "Wide"
+      ],
+      "custom": [
+        "Use palette"
+      ],
+      "finish": [
+        "Factory",
+        "Matte",
+        "Metallic"
+      ],
+      "hood": [
+        "Painted",
+        "Carbon"
+      ],
+      "flares": [
+        "Factory",
+        "Wide arch"
+      ],
+      "cover": [
+        "Open",
+        "Tonneau"
+      ],
+      "bar": [
+        "None",
+        "Wheelie bar"
+      ],
+      "chute": [
+        "None",
+        "Parachute"
+      ]
+    },
+    "customColor": "0 uses palette; preserve integer range 0..16777216 per parseStyle; do not reinterpret",
+    "renderOnlyDerivedFields": [
+      "heightMm (from mechanical tune.height)",
+      "compound (from mechanical rear/both tires)",
+      "frontCompound (from front tires)"
+    ],
+    "legacyPrecedence": "installed Wheels override style.wheel; any installed Exhaust overrides style.pipe to 1"
+  },
+  "components": {
+    "engines": [
+      "petrol-i4-na",
+      "petrol-i6-turbo",
+      "diesel-i4-turbo",
+      "petrol-v8-na",
+      "petrol-v8-turbo",
+      "kd30-t"
+    ],
+    "transmissions": [
+      "manual-5-compact",
+      "manual-6-sport",
+      "manual-6-pickup",
+      "automatic-6",
+      "dct-7",
+      "sequential-6",
+      "drag-auto-3",
+      "kd6-manual",
+      "kd4-drag"
+    ],
+    "conversionComponentsCredits": {
+      "mounts": 450,
+      "adapter": 650,
+      "ecu": 800,
+      "radiator": 700,
+      "orientationKit": 1450,
+      "differential": 900,
+      "axles": 850,
+      "driveshaft": 650,
+      "transferCase": 1400,
+      "gearboxMount": 350
+    },
+    "conversionStorage": "VehicleConfiguration.conversionParts; separate namespace from inventory (ecu and axles overlap)"
+  },
+  "referenceRecipes": [
+    {
+      "name": "Factory Stock",
+      "transmissionId": "kd6-manual",
+      "items": []
+    },
+    {
+      "name": "Street Diesel",
+      "transmissionId": "kd6-manual",
+      "items": [
+        "kd-vgt",
+        "kd-fuel",
+        "pump",
+        "ecu",
+        "cooler",
+        "rally",
+        "sport",
+        "front-sport",
+        "gold"
+      ]
+    },
+    {
+      "name": "Drag Street",
+      "transmissionId": "kd6-manual",
+      "items": [
+        "kd-big",
+        "kd-fuel",
+        "kd-pump",
+        "ecu",
+        "cooler",
+        "kd-inlet",
+        "port",
+        "kd-clutch",
+        "lsd",
+        "radial",
+        "front-sport",
+        "rose",
+        "rad",
+        "lock",
+        "axles"
+      ]
+    },
+    {
+      "name": "Pro Diesel Drag",
+      "transmissionId": "kd4-drag",
+      "items": [
+        "kd-compound",
+        "kd-rail",
+        "kd-pump",
+        "ecu",
+        "kd-ice",
+        "kd-inlet",
+        "rad",
+        "port",
+        "cam",
+        "bore",
+        "rods",
+        "alloy",
+        "crank",
+        "valve",
+        "lsd",
+        "shaft",
+        "axles",
+        "kd-leaf",
+        "slick",
+        "front-sport",
+        "snow",
+        "strip",
+        "trans",
+        "discs"
+      ]
+    }
+  ],
+  "assetManifest": {
+    "vehicleId": "kairo-d300-ec-2026",
+    "assetId": "kairo-d300-ec",
+    "files": [
+      {
+        "role": "body",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/body.png",
+        "sha256": "eb04db7d61884026137a3414e9780fcd234ac0f34d7ef52c1239e185f366adde"
+      },
+      {
+        "role": "paint-mask",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/paint-mask.png",
+        "sha256": "14fe7f29bc4c3ca0b4d6d8f0e2870b72f266fe6855b0f43543ac01368425d715"
+      },
+      {
+        "role": "windows",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/windows.png",
+        "sha256": "5ba25d34f93da6cbef2d1a5c1529d46b79ebbe7025a14922c3b5552b5a831c15"
+      },
+      {
+        "role": "front-wheel",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/front-wheel.png",
+        "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b"
+      },
+      {
+        "role": "rear-wheel",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/rear-wheel.png",
+        "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b"
+      },
+      {
+        "role": "thumbnail",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/thumbnail.png",
+        "sha256": "ecb2833dffe0575aa5213dcb8e8148e54fe45f7622689ee0945fd004c993c60c"
+      },
+      {
+        "role": "audio",
+        "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json",
+        "sha256": "75494fa6adc873b203d7589ad681b7f1344e8f28cc82c2e88c8ef894fb7cc8ee"
+      }
+    ],
+    "grid": {
+      "width": 384,
+      "height": 160,
+      "pixelsPerMetre": 48,
+      "origin": {
+        "x": 66,
+        "y": 39
+      },
+      "baseline": 81
+    },
+    "attachments": {
+      "chassis": {
+        "x": 126,
+        "y": 52
+      },
+      "paint": {
+        "x": 126,
+        "y": 52
+      },
+      "window": {
+        "x": 105,
+        "y": 6
+      },
+      "cage": {
+        "x": 108,
+        "y": 8
+      },
+      "hood": {
+        "x": 193,
+        "y": 24
+      },
+      "livery": {
+        "x": 126,
+        "y": 52
+      },
+      "decal": {
+        "x": 126,
+        "y": 52
+      },
+      "rearBumper": {
+        "x": 2,
+        "y": 57
+      },
+      "frontBumper": {
+        "x": 248,
+        "y": 59
+      },
+      "spoiler": {
+        "x": 12,
+        "y": 21
+      },
+      "skirt": {
+        "x": 126,
+        "y": 65
+      },
+      "exhaust": {
+        "x": 17,
+        "y": 65
+      },
+      "wheelieBar": {
+        "x": 7,
+        "y": 61
+      },
+      "headlight": {
+        "x": 241,
+        "y": 38
+      },
+      "taillight": {
+        "x": 5,
+        "y": 31
+      },
+      "rearFender": {
+        "x": 58,
+        "y": 49
+      },
+      "frontFender": {
+        "x": 208,
+        "y": 49
+      },
+      "damage": {
+        "x": 126,
+        "y": 52
+      },
+      "bed": {
+        "x": 94,
+        "y": 21
+      },
+      "sideExit": {
+        "x": 87,
+        "y": 67
+      },
+      "parachute": {
+        "x": 3,
+        "y": 48
+      },
+      "frontTire": {
+        "x": 208,
+        "y": 65
+      },
+      "rearTire": {
+        "x": 58,
+        "y": 65
+      },
+      "shadow": {
+        "x": 126,
+        "y": 80
+      },
+      "frontBrake": {
+        "x": 208,
+        "y": 65
+      },
+      "rearBrake": {
+        "x": 58,
+        "y": 65
+      },
+      "frontWheel": {
+        "x": 208,
+        "y": 65
+      },
+      "rearWheel": {
+        "x": 58,
+        "y": 65
+      }
+    }
+  },
+  "preserveBlobBaseline": [
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/body.png",
+      "gitBlobSha": "25d6ded60ce410af33701328e29bad617e8c631f"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/front-wheel.png",
+      "gitBlobSha": "82c2c84e673639ec8830118fcecb7af3bffd78c1"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json",
+      "gitBlobSha": "9366e75d7d98108f4b76d20ef740cbe8f1f33d5b"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/manifest.json",
+      "gitBlobSha": "60557ad6f344480801c57dfe431b7d977573e879"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/paint-mask.png",
+      "gitBlobSha": "8f1c31113515485e7c1064a638a21ee919a985e8"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/rear-wheel.png",
+      "gitBlobSha": "82c2c84e673639ec8830118fcecb7af3bffd78c1"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/thumbnail.png",
+      "gitBlobSha": "2f069068d5f9fdd1d6e576f0c3ea6583aa30bfb5"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/windows.png",
+      "gitBlobSha": "937d9f45ff4dadd0927dd87f6456b2f1da492271"
+    },
+    {
+      "path": "src/game/application/profiles/repository.ts",
+      "gitBlobSha": "f78eb1f2e53973404dc23deb9111b9d74aa157c5"
+    },
+    {
+      "path": "src/game/application/runtime.ts",
+      "gitBlobSha": "3b710278f98096f6955f1cdbccd6b741f7f7d4d6"
+    },
+    {
+      "path": "src/game/application/save/schema.ts",
+      "gitBlobSha": "8ecbf092bdeb97c374551d7baedd42766ffe9560"
+    },
+    {
+      "path": "src/game/content/components/index.ts",
+      "gitBlobSha": "ae8acbd425d5b990ce6820f9579e5948e105d643"
+    },
+    {
+      "path": "src/game/content/components/kd.ts",
+      "gitBlobSha": "96aab2aa4f9974844e46945c4b555128aa6ebe30"
+    },
+    {
+      "path": "src/game/content/vehicles/README.md",
+      "gitBlobSha": "a0e2708917904f4630d909458a5a8b59ebbbdaab"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/README.md",
+      "gitBlobSha": "b7735710d6e513c853d55d9dbf17ed8900f05ff1"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/index.ts",
+      "gitBlobSha": "8747080a703152572ffd16ec24860157c545413c"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/audio.json",
+      "gitBlobSha": "565f6af4d27636a309380ef9721040a6d35e21d2"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/calibration.json",
+      "gitBlobSha": "1ad49c9e44d9105b5959fe751d2fbcb052cefec3"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/gameplay.json",
+      "gitBlobSha": "4e4f991c05703014a54cd9e35e4e29e7ef34c4a4"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/mechanical.json",
+      "gitBlobSha": "2aca212c28b399e6828dfcbcab01b0f612fa49d5"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/persistence.json",
+      "gitBlobSha": "7d509ac2f59178ccba76495967ca410e62fcae88"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/responsive.json",
+      "gitBlobSha": "56e407de80c13b775241d3126ef9f1788462f534"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/rights.json",
+      "gitBlobSha": "84b97372d0f99cb03b65d5a9a1f1cef247596782"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/specification.json",
+      "gitBlobSha": "30bd6e1093abb4f30686e34153b6f3e93bd0b205"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/visual.json",
+      "gitBlobSha": "3ea585a2592095f971bfcbe38c05c78b7eb2a55e"
+    },
+    {
+      "path": "src/game/content/vehicles/index.ts",
+      "gitBlobSha": "4487bad4d3365d105d73ad3fa56a482f7a09dcff"
+    },
+    {
+      "path": "src/game/content/vehicles/lifecycle.ts",
+      "gitBlobSha": "8885f1a6cc815b87fcfb8238b926d2c412d1d62d"
+    },
+    {
+      "path": "src/game/domain/cup.ts",
+      "gitBlobSha": "c93d166ee418f4885b1f941decf591f379b84166"
+    },
+    {
+      "path": "src/game/domain/performance.ts",
+      "gitBlobSha": "ab6af7d17a4b4ab93c0f7adde77880c4b6d11e26"
+    },
+    {
+      "path": "src/game/domain/progression.ts",
+      "gitBlobSha": "5eca41525fc7cfa0eb5c1c3c8ca5cc730249f870"
+    },
+    {
+      "path": "src/game/domain/store.ts",
+      "gitBlobSha": "e04883cf88afe1e73f050f0cd79da65954a9571c"
+    },
+    {
+      "path": "src/game/domain/tuning.ts",
+      "gitBlobSha": "97bdb1c19a07fcf636abd696168ceca9f88c0411"
+    },
+    {
+      "path": "src/game/domain/vehicles/dieselParts.ts",
+      "gitBlobSha": "c12aee6a4f54d58fd60ddbd4e30348b4b84add92"
+    },
+    {
+      "path": "src/game/domain/vehicles/fitment.ts",
+      "gitBlobSha": "b668d537371a17995f7ae2989265652b0ac916fb"
+    },
+    {
+      "path": "src/game/domain/vehicles/kairoBuilds.ts",
+      "gitBlobSha": "72f6ac0b540c0dd0adc4eaa2a45c3edd0667e0f6"
+    },
+    {
+      "path": "src/game/domain/vehicles/stock.ts",
+      "gitBlobSha": "c2b02d50b4a3ccc57b3ab0f5afa6663184b0a8bf"
+    },
+    {
+      "path": "src/game/domain/workshop.ts",
+      "gitBlobSha": "67d605a13443440f7ae25997da485c71e7767a5e"
+    },
+    {
+      "path": "src/game/presentation/art/Car.tsx",
+      "gitBlobSha": "469af1399a5c5f2e9bc88c5f8b7b4b8c9471b0a8"
+    },
+    {
+      "path": "src/game/presentation/art/Scenery.tsx",
+      "gitBlobSha": "20f473f14903fa1c31d9351f6da967e43eb86743"
+    },
+    {
+      "path": "src/game/presentation/art/assets.test.ts",
+      "gitBlobSha": "e68b8bbf26742282e6c1fd853865201534883daf"
+    },
+    {
+      "path": "src/game/presentation/art/assets.ts",
+      "gitBlobSha": "7bd2955e886512d2b2a4e9b90fafc8aa74b96f30"
+    },
+    {
+      "path": "src/game/presentation/art/car.ts",
+      "gitBlobSha": "4ef5b0edbbcd5a220bf042e0c07d357dd5ccb0dd"
+    },
+    {
+      "path": "src/game/presentation/art/cinematic.test.ts",
+      "gitBlobSha": "8c74721f573a6e5ad28b9ec2163f77e52590e660"
+    },
+    {
+      "path": "src/game/presentation/art/cinematic.ts",
+      "gitBlobSha": "49ab80b9125aff026ab82d8eb88ee251b2242d29"
+    },
+    {
+      "path": "src/game/presentation/art/course.test.ts",
+      "gitBlobSha": "329746c136780be27e27ff59b68276c0395d6632"
+    },
+    {
+      "path": "src/game/presentation/art/course.ts",
+      "gitBlobSha": "7ecbb440369188f2c662b3545e74a0cc24020b26"
+    },
+    {
+      "path": "src/game/presentation/art/d300.ts",
+      "gitBlobSha": "fef50de0e98ed6099faff81838a98aa56f444bc9"
+    },
+    {
+      "path": "src/game/presentation/art/d300Wheels.ts",
+      "gitBlobSha": "0ae4dec7c3b542ed6cc47ef4cb04d0633931ed6c"
+    },
+    {
+      "path": "src/game/presentation/art/manifest.test.ts",
+      "gitBlobSha": "c16ddebf316726ff392e7c006eb060860c080365"
+    },
+    {
+      "path": "src/game/presentation/art/manifest.ts",
+      "gitBlobSha": "0d63a24570d2b09f253bbeaed20a65a88f52cd1e"
+    },
+    {
+      "path": "src/game/presentation/art/motion.test.ts",
+      "gitBlobSha": "708eaf5bfc60d8759d70babcdcfbd28c9814ea2e"
+    },
+    {
+      "path": "src/game/presentation/art/motion.ts",
+      "gitBlobSha": "11540d66d547aa029c65f0f97971f07223dd0de2"
+    },
+    {
+      "path": "src/game/presentation/art/pixels.ts",
+      "gitBlobSha": "00428f4595d3cbdfe66ba883195f9f92bcc4c99f"
+    },
+    {
+      "path": "src/game/presentation/art/waterfront.ts",
+      "gitBlobSha": "64066ffff1d945f5bf88c33f216f14ae742dbf0a"
+    },
+    {
+      "path": "src/game/presentation/art/workshop.ts",
+      "gitBlobSha": "cf80d5b9ef6a7e867cee5f31c7de64d168a88a4f"
+    },
+    {
+      "path": "src/game/presentation/vehicles/Garage.tsx",
+      "gitBlobSha": "103a8bfe291b53ba50d9750521c823cd1ec82aa9"
+    },
+    {
+      "path": "src/game/presentation/vehicles/Store.tsx",
+      "gitBlobSha": "247618fc69df312cecb1dd53bc0e4d82e66c94ed"
+    }
+  ]
+}

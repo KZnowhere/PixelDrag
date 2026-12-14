@@ -1,5 +1,6 @@
 import { brush, surface } from "./pixels";
 import type { Look } from "./car";
+import { pickupRimRadius } from "./visualLayout";
 
 type Brush = ReturnType<typeof brush>;
 const black = "#060a12", tread = "#11131e", stone = "#373a47",
@@ -85,9 +86,16 @@ export function pickupWheel(frame: number, look: Look, front: boolean) {
   ctx.translate(16,16);
   const pen = brush(ctx), phase = frame * Math.PI / 24;
   const compound = (front ? look.frontCompound : look.compound) ?? 0;
-  const rim = (compound === 2 ? 9 : compound === 1 ? 10 : 11) + (look.offset ?? 0);
-  tire(pen, compound, phase, look.wheel ? rim : 9);
+  const rim = pickupRimRadius(look, front ? "front" : "rear");
+  tire(pen, compound, phase, rim);
   if (look.wheel) forged(pen, look.wheel, phase, rim);
-  else stampedSteel(pen, phase);
+  else if (rim === 9) stampedSteel(pen, phase);
+  else {
+    // Rasterize the stamped design on its native grid, then resize only that layer.
+    const native = surface(19,19);
+    native.translate(9,9);
+    stampedSteel(brush(native),phase);
+    ctx.drawImage(native.canvas,-rim,-rim,2*rim+1,2*rim+1);
+  }
   return ctx.canvas;
 }

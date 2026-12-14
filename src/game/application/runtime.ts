@@ -1,5 +1,5 @@
 import { validateInvitation } from "../domain/career";
-import { advanceCup } from "../domain/cup";
+import { advanceCup, assertCupEdit } from "../domain/cup";
 import { settleFinish } from "../domain/economy/settlement";
 import { parsePendingRace } from "../domain/economy/pendingRace";
 import { assist, type Assists } from "./assist";
@@ -7,6 +7,7 @@ import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
 import type { RaceReceiptRef } from "../domain/racing/resultReceipt";
 import { active, fitted } from "../domain/workshop";
+import { mechanicalKey, ownedMechanicalKey, performancePartIds } from "../domain/parts/mechanical";
 import { createMatchHost, cancelMatch, type AiMatch, type MatchSelection } from "./ai/match";
 import { isTerminalRace } from "../domain/ai/matchResult";
 import {
@@ -218,7 +219,14 @@ export function createGameRuntime(
   const canDrive = () => !state.player?.pendingRace && state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
     (availability.fixtures || (!!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
       !projectVehicleOwnership(state.player.progression, availability).blockedEvent));
+  const setupKey = (id: string | null, garage?: PlayerProgression) => {
+    if (id === null) return null;
+    const car = active(garage, id);
+    return car ? ownedMechanicalKey(car) : mechanicalKey(vehicleRegistry.stockConfiguration(id));
+  };
+  let selectedKey = setupKey(state.selectedVehicleId, state.player?.progression);
   let selectedSetup = state.selectedVehicleId === null ? null : calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
+  let selectedHardware = performancePartIds(active(state.player?.progression, state.selectedVehicleId)?.installed);
   const requireSetup = () => {
     if (!selectedSetup) throw new Error("No available vehicle selected");
     return selectedSetup;
@@ -240,14 +248,18 @@ export function createGameRuntime(
     const previous = state;
     if (previous === current) return;
     const inputFrame = action === "tick" && previous.selectedVehicleId !== null ? assist(previous, input.consumeFrame(), assists) : undefined;
-    if (
-      current.selectedVehicleId !== previous.selectedVehicleId ||
-      current.player?.progression !== previous.player?.progression
-    )
-      selectedSetup = current.selectedVehicleId === null ? null : calibrate(
-        fitted(current.selectedVehicleId, current.player?.progression),
-        active(current.player?.progression, current.selectedVehicleId)?.tune,
-      );
+    if (current.selectedVehicleId !== previous.selectedVehicleId ||
+        current.player?.progression !== previous.player?.progression) {
+      const key = setupKey(current.selectedVehicleId, current.player?.progression);
+      if (key !== selectedKey) {
+        selectedSetup = current.selectedVehicleId === null ? null : calibrate(
+          fitted(current.selectedVehicleId, current.player?.progression),
+          active(current.player?.progression, current.selectedVehicleId)?.tune,
+        );
+        selectedHardware = performancePartIds(active(current.player?.progression, current.selectedVehicleId)?.installed);
+        selectedKey = key;
+      }
+    }
     const setup = selectedSetup;
     if (!setup) applied = Object.freeze({ throttle: 0, brake: 0, clutch: 0 });
     if (
@@ -273,7 +285,7 @@ export function createGameRuntime(
         inputFrame.clutch < 0.2 &&
         previous.powertrain.engine.rpm >= setup.spray &&
         !previous.powertrain.gearbox.shiftRemainingS &&
-        active(previous.player?.progression, previous.selectedVehicleId)?.installed?.includes("n2o");
+        selectedHardware.includes("n2o");
       if (spraying) current = Object.freeze({ ...current, nitrousTicks: previous.nitrousTicks + 1 });
       const pedals = {
         ...inputFrame,
@@ -296,7 +308,7 @@ export function createGameRuntime(
               pedals,
             );
       if (!playerFinished && input.getSnapshot().auxiliary) {
-        const hardware = active(previous.player?.progression, previous.selectedVehicleId)?.installed;
+        const hardware = selectedHardware;
         if (previous.burnout.phase === "active" && hardware?.includes("lock"))
           driver = { ...driver, holdAxle: "front" };
         if (previous.staging.phase === "ready" && hardware?.includes("trans"))
@@ -771,6 +783,7 @@ export function createGameRuntime(
         if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const progression = parseProgression(value);
         assertLegacyOwnershipPreserved(state.player.progression, progression, availability);
+        assertCupEdit(state.player.progression, progression);
         const id = chooseVehicle(progression, state.selectedVehicleId);
         input.clear();
         clock.reset();

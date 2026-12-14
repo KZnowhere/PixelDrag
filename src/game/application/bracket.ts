@@ -48,7 +48,7 @@ export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number,
     heat(heat(field[3], field[4]), heat(field[5], field[6]), 1),
   ];
   const bracket = parseBracket(
-    { version: 1, id, cup: c.id, owner: car.id, lock: buildLock(car), round: 0, field, opponents },
+    { version: 2, id, cup: c.id, owner: car.id, lock: buildLock(car), round: 0, field, opponents },
     p,
   );
   return { ...p, bracket };

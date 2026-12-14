@@ -7,6 +7,8 @@ import { appearance } from "../../domain/store";
 import { active } from "../../domain/workshop";
 import { STAGE_END_M } from "../../domain/burnout/staging";
 import { STEP_MS } from "../../application/clock";
+import { opponentTrim, rasterSize, resolveLook, showcaseKey } from "../art/visualLayout";
+import { manifests } from "../art/manifest";
 
 const environments = cache<ReturnType<typeof scenery>>(2);
 export class StripScene extends Phaser.Scene {
@@ -65,10 +67,7 @@ export class StripScene extends Phaser.Scene {
       this.track = environments(s.trackId, () => scenery(s.trackId));
     this.last = s;
     this.lastCinematic = cinematic;
-    const ratio = width / height,
-      density = s.settings.resolution / 100;
-    const w = Math.round(density * Math.max(288, Math.min(1200, 240 * ratio))),
-      h = Math.min(800, Math.round(w / ratio));
+    const {width:w,height:h} = rasterSize(width,height,s.settings.resolution / 100);
     const ctx = this.target.context;
     if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
       this.target.setSize(w, h);
@@ -86,7 +85,8 @@ export class StripScene extends Phaser.Scene {
       this.rival.draw(
         ctx,
         m.definition.configuration.vehicleId,
-        { paint: 3, stripe: 2, wheel: 1 },
+        appearance({ id:"ai-visual", configuration:m.definition.configuration,
+          installed:m.build?.installed, tune:m.build?.tune, style:opponentTrim(m.selection.seed) }),
         vehicle,
         powertrain,
         c.start + (vehicle.distanceM - origin) * c.scale,
@@ -99,10 +99,14 @@ export class StripScene extends Phaser.Scene {
         m.definition.fuel === "diesel",
       );
     }
-    if (s.selectedVehicleId !== null) this.player.draw(
+    const playerManifest = s.selectedVehicleId === null ? undefined : manifests[s.selectedVehicleId];
+    if (s.selectedVehicleId !== null && playerManifest) {
+      const look = resolveLook(playerManifest,appearance(active(s.player?.progression,s.selectedVehicleId)));
+      this.game.canvas.dataset.playerVisualKey = showcaseKey(playerManifest,look,false);
+      this.player.draw(
       ctx,
       s.selectedVehicleId,
-      appearance(active(s.player?.progression, s.selectedVehicleId)),
+      look,
       s.vehicle,
       s.powertrain,
       c.nose,
@@ -113,7 +117,8 @@ export class StripScene extends Phaser.Scene {
       s.settings.particles,
       s.tick > 0 && this.runtime.getPedals().brake > 0,
       this.runtime.getSetup().powertrain.engine.fuel === "diesel",
-    );
+      );
+    } else delete this.game.canvas.dataset.playerVisualKey;
     this.image.setPosition(
       0,
       details && s.postRace.phase === "idle" && s.settings.shake && s.powertrain.gearbox.shiftRemainingS > 0
