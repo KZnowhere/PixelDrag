@@ -72,6 +72,7 @@ export function idleEngine(engine: EngineDefinition, ambientC = 20): EngineState
 
 export interface EngineInput {
   readonly shiftTarget?:number;
+  readonly nitrous?:boolean;
   readonly throttle: number;
   /** Positive load resists crankshaft rotation. Negative load represents backdrive. */
   readonly ecu?: EcuMap;
@@ -92,7 +93,7 @@ export function stepEngine(engine: EngineDefinition, state: EngineState, input: 
   const protection = input.thermalProtection === false ? 1 : clamp((145 - state.temperatureC) / 25, .25, 1);
   const targetPa = manifoldTargetPa(engine, state.rpm, throttle, ecu.boostTargetPa);
   const boostPa = spoolBoostPa(engine, state.boostPa, targetPa, dt);
-  const available = torqueAtRpm(engine.torqueCurve, state.rpm) * chargeFactor(engine, ecu, state.rpm, boostPa);
+  const available = torqueAtRpm(engine.torqueCurve, state.rpm) * chargeFactor(engine, ecu, state.rpm, boostPa) * (input.nitrous&&engine.fuel==="petrol"?1.18:1);
   const combustion = state.rpm >= ecu.revLimitRpm ? 0 :
     (Math.min(ecu.torqueLimitNm, available) + friction) * throttle * state.condition * protection;
   const torqueNm = combustion - friction;

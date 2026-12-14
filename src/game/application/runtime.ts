@@ -70,6 +70,7 @@ import { parseProgress, type SavedProgress } from "./save/schema";
 import { defaultSettings, parseSettings, type GameSettings } from "./settings";
 
 export interface GameState {
+  readonly nitrousTicks:number;
   readonly status: "paused" | "running";
   readonly tick: number;
   readonly elapsedMs: number;
@@ -133,6 +134,7 @@ export function initialGameState(
   return Object.freeze({
     status: "paused",
     tick: 0,
+    nitrousTicks:0,
     elapsedMs: 0,
     player: null,
     settings: defaultSettings,
@@ -219,10 +221,15 @@ export function createGameRuntime(
         powertrain: parkedPowertrain(setup.powertrain, resolveTrack(current.trackId).road.ambientC),
       });
     if (inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
+      const spraying=previous.race.phase==="racing" && previous.nitrousTicks<240 &&
+        input.getSnapshot().auxiliary && inputFrame.throttle>.8 && inputFrame.clutch<.2 &&
+        previous.powertrain.engine.rpm>=setup.spray && !previous.powertrain.gearbox.shiftRemainingS &&
+        active(previous.player?.progression,previous.selectedVehicleId)?.installed?.includes("n2o");
+      if(spraying)current=Object.freeze({...current,nitrousTicks:previous.nitrousTicks+1});
       const pedals = {
         ...inputFrame,
         automatic: assists.automatic && previous.race.phase === "racing",
-        engineControls: { ecu: setup.ecu },
+        engineControls: { ecu: setup.ecu, nitrous: spraying },
       };
       let driver =
         previous.burnout.phase === "active"

@@ -2,14 +2,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Tabs } from "../ui/Pixel";
-import { useGameState } from "../GameProvider";
+import {useGameRuntime, useGameState } from "../GameProvider";
 import { checkpoints } from "../../domain/racing/timing";
 import { TelemetryChart } from "./RaceResults";
 const time = (ms: number) => (ms / 1000).toFixed(3) + " s";
-const tabs = ["Result", "Splits", "Telemetry"] as const;
+const tabs = ["Result", "Splits", "Telemetry","Review"] as const;
 export function Slip({ reset, again, change }: { reset: () => void; again: () => void; change: () => void }) {
   const { race, aiMatch: m, tree, staging, burnout, player, raceTelemetry } = useGameState();
   const [tab, set] = useState<(typeof tabs)[number]>("Result");
+  const setup=useGameRuntime().getSetup();
+  const [shift,chooseShift]=useState(0);
   const finish = race.phase === "finished" ? race.finish : null;
   const status = finish
     ? m?.outcome
@@ -70,6 +72,12 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
                 ))}
               </tbody>
             </table>
+          ) : tab==="Review"&&raceTelemetry ? (
+            <div className="stack">
+              <strong>Peak {(raceTelemetry.peakSpeedMps*3.6).toFixed(1)} km/h · Spin {time(raceTelemetry.wheelspinMs)}</strong>
+              <small>{raceTelemetry.wheelspinMs>finish.etMs*.2?"Over 20% wheelspin · Ease launch torque":raceTelemetry.samples.some(x=>x.rpm>=setup.ecu.revLimitRpm)?"Rev limit reached · Try an earlier shift":finish.reactionMs>500?"Reaction over 0.5 s · Practise the tree":"Check the splits against your best run"}</small>
+              {!!raceTelemetry.shifts.length&&<select aria-label="Shift events" value={shift} onChange={e=>chooseShift(+e.target.value)}>{raceTelemetry.shifts.map((x,i)=><option key={i} value={i}>{x.from} → {x.to} · {time(x.etMs)} · {Math.round(x.rpm)} RPM</option>)}</select>}
+            </div>
           ) : raceTelemetry ? (
             <TelemetryChart samples={raceTelemetry.samples} officialEt={finish.etMs} />
           ) : (

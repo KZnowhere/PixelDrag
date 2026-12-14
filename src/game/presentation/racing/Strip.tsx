@@ -139,7 +139,7 @@ function Race({quick}:{quick:boolean}) {
                 ? "STAGING"
                 : "CREEP 0.64 M";
   const spinning = [s.vehicle.front, s.vehicle.rear].some((a) => a.omega > 4 && a.slip > 0.18);
-  const auxiliary = !s.settings.hudDetails
+  const auxiliary = hardware?.includes("n2o")&&s.race.phase==="racing"?s.powertrain.engine.rpm>=build.spray?"ARMED":build.spray+" RPM": !s.settings.hudDetails
     ? "HUD"
     : spinning
       ? "WHEELSPIN"
@@ -348,6 +348,7 @@ function Race({quick}:{quick:boolean}) {
                 {auxiliary}
               </button>
             )}
+            {s.race.phase==="racing"&&hardware?.includes("n2o")&& <Hardware label={"N₂O "+((240-s.nitrousTicks)/60).toFixed(1)}/>}
             {st.phase==="ready"&&hardware?.includes("trans")&&<Hardware label="Hold"/>}
             <span className={"signal " + t.phase}>
               {b.phase === "ready"
