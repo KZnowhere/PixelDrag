@@ -1850,3 +1850,27 @@ button[aria-pressed="true"]:not(.driving-button) {
   .finish-metrics,.result-awards { gap:4px; }
   .finish-metrics > div,.result-awards > div { padding:3px 5px; }
 }
+
+/* CP05: four compact shop tabs; retain the existing no-scroll grid and pagination. */
+.store .tabs button { flex: 1 1 0; min-width: 0; font-size: clamp(12px, 2vmin, 18px); }
+.store .tabs button:last-child { flex: 1 1 0; }
+.fitting .tabs button { min-width: 0; overflow-wrap: anywhere; }
+.part-kind { display: block; font-size: clamp(10px, 1.7vmin, 13px); line-height: 1.2; color: var(--aqua); }
+.part-grid button span { overflow-wrap: anywhere; }
+.compact-shop-link { min-height: 32px; }
+@media (max-height: 510px) and (orientation: landscape) {
+  .store .tabs button, .fitting .tabs button { font-size: 12px; padding-inline: 2px; }
+  .fitting .part-kind { font-size: 10px; }
+  .compact-shop-link { min-height: 30px !important; }
+}
+
+@media (max-height: 510px) and (orientation: landscape) {
+  .store .part-grid button { font-size: 12px; }
+  .store h3 { font-size: 16px; }
+  .store .part-grid .icon { width: 16px; height: 16px; }
+  .store .compact-shop-link { font-size: 12px; }
+}
+/* Keep the part preview toggle out of the vehicle nameplate. */
+@container (max-width: 360px) {
+  .nameplate:has(+ .preview-toggle) { max-width: calc(90% - 78px); }
+}

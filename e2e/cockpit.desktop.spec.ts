@@ -10,13 +10,13 @@ test("swap and convert an owned car, keep paint and tune across reloads", async 
   await page.getByRole("button", { name: /Buy/ }).click();
   await page.getByRole("button", { name: /Confirm/ }).click();
   await page.getByText("Owned · Drive").click();
-  await button("Build").click();
+  await button("Performance").click();
   await page.getByLabel("Engine", { exact: true }).selectOption("petrol-v8-na");
   await page.getByLabel("Assembly").selectOption("Drivetrain");
   await page.getByLabel("Drivetrain", { exact: true }).selectOption("AWD");
   await page.getByRole("button", { name: /Apply/ }).click();
   await waitSaved(page);
-  await button("Style").click();
+  await button("Appearance").click();
   await button("Ocean").click();
   await button("Apply").click();
   await waitSaved(page);
@@ -93,7 +93,7 @@ test("purchase, remove and sell the last spare without duplicating the receipt",
   await button(/^Buy/).click();
   await button(/^Confirm/).click();
   await page.getByText("Owned · Drive").waitFor();
-  await button(/^Parts$/).click();
+  await button(/^Performance$/).click();
   await button(/^Buy/).click();
   await button(/^Confirm/).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -106,7 +106,7 @@ test("purchase, remove and sell the last spare without duplicating the receipt",
   await button(/^Sell/).click();
   await button(/^Confirm/).click();
   await waitSaved(page);
-  await expect(page.getByText(/No parts here/)).toBeVisible();
+  await expect(page.getByText(/No owned parts in this category/)).toBeVisible();
   expect((await readProfiles(page)).profiles[0].current.progress.player).toMatchObject({
     credits: 9620,
     progression: { parts: [] },
