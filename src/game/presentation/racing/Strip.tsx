@@ -19,6 +19,9 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
+import { canPresentPostRaceSlip, isPostRaceMotionActive, isAnyRunoffActive } from "../../domain/racing/postRace";
+import { RunSummary } from "./RunSummary";
+import type { RaceState } from "../../domain/racing/session";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
 import { Dashboard, Ribbon } from "./Dashboard";
@@ -88,9 +91,18 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     [paused, setPause] = useState(false),
     [details, show] = useState(false);
   const { staging: st, burnout: b, tree: t, aiMatch: m } = s;
+  const [skippedCinematic, setSkippedCinematic] = useState<RaceState | null>(null);
+  const cinematicEnabled = skippedCinematic !== s.race;
+  // No driving controls once the player is terminal, even if the rival is
+  // still racing or shutting down. A pending verdict is not a final result.
+  const liveResults = isTerminalRace(s.race) &&
+    (m?.phase === "running" || isAnyRunoffActive(s.postRace,m?.postRace)) && !paused;
+  const canSkipCinematic = cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard";
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
+    !isAnyRunoffActive(s.postRace,m?.postRace) &&
+    (s.race.phase !== "finished" || canPresentPostRaceSlip(s.postRace)) &&
     (isTerminalRace(s.race) ||
       st.phase === "cancelled" ||
       b.phase === "cancelled" ||
@@ -131,7 +143,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     [r],
   );
   useEffect(() => {
-    if (!setup || s.status !== "paused" || s.tick) return;
+    if (!setup || s.status !== "paused" || s.tick || s.player?.pendingRace) return;
     try {
       if (event) {
         r.configureTrack("professional");
@@ -150,6 +162,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     boss,
     practice,
     s.player?.id,
+    s.player?.pendingRace,
     s.trackId,
     s.raceDistanceId,
     r,
@@ -204,7 +217,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
         ? "WAIT FOR GREEN"
         : t.phase === "launched"
           ? s.race.phase === "finished"
-            ? "RIVAL RACING"
+            ? s.postRace.phase === "deceleration" ? "FINISH • BRAKING"
+              : s.postRace.phase === "complete" && m?.phase === "running" ? "RIVAL RACING"
+              : s.postRace.phase === "complete" && m && isPostRaceMotionActive(m.postRace) ? "RIVAL BRAKING" : "FINISH • COASTING"
             : auto
               ? "AUTO"
               : "MANUAL"
@@ -251,9 +266,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
       />
     );
   return (
-    <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen")}>
+    <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen") + (liveResults ? " post-race-screen" : "")}>
       <div className="strip">
-        <GameHost />
+        <GameHost cinematicEnabled={cinematicEnabled} />
         {heat && (
           <div className="heat-card">
             {heatInfo.map((label) => (
@@ -273,7 +288,10 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
           <Ribbon />
         )}
       </div>
-      {setup ? (
+      {liveResults ? (
+        <RunSummary state={s} onSkip={canSkipCinematic && isPostRaceMotionActive(s.postRace) ? () => setSkippedCinematic(s.race) : undefined}
+          onCancel={m?.phase === "running" ? () => r.pause() : undefined} />
+      ) : setup ? (
         <>
           <section className="panel fitting setup">
             <Tabs
@@ -407,6 +425,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
       ) : (
         <>
           <div className="race-actions">
+            {isPostRaceMotionActive(s.postRace) && cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard" && (
+              <button type="button" onClick={() => setSkippedCinematic(s.race)}>Skip cinematic</button>
+            )}
             <PixelIconButton
               icon="pause"
               label="Pause"

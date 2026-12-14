@@ -10,6 +10,8 @@ import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { resolveTrack,type TrackId } from "../../domain/racing/tracks";
 import { resolveRaceDistance,type RaceDistanceId } from "../../domain/racing/distances";
+import { runoffBrakeCapability,runoffPedals,runoffAtRest,planRunoffLength } from "../../domain/racing/runoff";
+import type { TimedRaceFinish } from "../../domain/racing/timing";
 
 /** Trusted preparation context, supplied by the session host, never by a DriverPolicy. */
 export interface AiPreparationContext {
@@ -52,5 +54,17 @@ export function createAiParticipant(configuration:VehicleConfiguration,trackId:T
     const next=stepVehicle(setup,s.vehicle,s.powertrain,input,road,STEP_MS/1000);
     return Object.freeze({...next,driver:decision.state,lastInput:decision.input});
   };
-  return Object.freeze({initial,observe,step});
+  // The driver policy and RNG stop at the finish beam. Only the same physical
+  // shutdown controller used by the player may move this lane afterwards.
+  const stepRunoff=(s:AiParticipantState,ageTicks:number):AiParticipantState=>{
+    const input=runoffPedals(ageTicks,s.vehicle.speedMps,runoffBrakeCapability(setup));
+    const next=stepVehicle(setup,s.vehicle,s.powertrain,input,road,STEP_MS/1000);
+    return Object.freeze({...next,driver:s.driver,lastInput:Object.freeze(input)});
+  };
+  const observeRunoff=(s:AiParticipantState,finish:TimedRaceFinish,initial:boolean)=>({
+    atRest:runoffAtRest(s.vehicle.speedMps,s.vehicle.front.omega,s.vehicle.rear.omega),
+    travelM:s.vehicle.distanceM-finish.finishBeamM,
+    remainingM:planRunoffLength(initial?finish.finishSpeedMps:s.vehicle.speedMps,runoffBrakeCapability(setup),road.grip),
+  });
+  return Object.freeze({initial,observe,step,stepRunoff,observeRunoff});
 }

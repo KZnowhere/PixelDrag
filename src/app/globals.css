@@ -1765,3 +1765,88 @@ button[aria-pressed="true"]:not(.driving-button) {
 .catalog-notice { min-width: 0; overflow-wrap: anywhere; }
 .catalog-actions { min-width: 0; }
 @media (max-height: 400px) { .catalog-notice p, .catalog-notice small { font-size: 11px; } .catalog-actions .button { min-height: 30px; padding-block: 3px; } }
+
+
+/* FL05: compact non-modal results sheet keeps the upper driving scene mounted. */
+.race-screen.post-race-screen {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.run-summary {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-height: 48dvh;
+  overflow: auto;
+  margin-top: -8px;
+  padding: clamp(8px, 2vmin, 18px);
+  border-top: 2px solid var(--aqua);
+  background: #101d34f5;
+  display: grid;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.run-summary-heading, .run-summary-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.run-summary-heading h2 { margin: 0; color: var(--aqua); }
+.run-summary-heading small, .run-summary > small, .result-payout-note { font-size: clamp(11px, 2vmin, 15px); }
+.run-summary-phase { color: var(--gold); }
+.finish-metrics, .result-awards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+.finish-metrics > div, .result-awards > div {
+  min-width: 0;
+  padding: 4px 7px;
+  background: #081831b8;
+  border: 1px solid #314565;
+}
+.finish-metrics dt, .result-awards dt { font-size: clamp(11px, 2vmin, 14px); }
+.finish-metrics dd, .result-awards dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.finish-metrics dd { font: clamp(18px, 3.5vmin, 29px)/1.15 var(--pixel); color: var(--aqua); }
+.result-payout { display: grid; gap: 5px; min-width: 0; }
+.result-payout strong { color: var(--gold); }
+.result-payout-note { margin: 0; }
+.run-summary-footer button { min-height: 40px; }
+@media (orientation: landscape) {
+  .finish-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .result-awards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .run-summary { gap: 3px; padding-block: 5px; }
+}
+
+/* FL06: persisted reward recovery and claim control. */
+.claim-race-reward { display:grid; gap:4px; min-width:0; }
+.claim-race-reward small { font-size:12px; }
+.pending-race-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; padding:8px; }
+.game-root:has(.pending-race-recovery) { grid-template-rows:auto var(--header) minmax(0,1fr); }
+.game-root:has(.pending-race-recovery):has(.race-screen) { grid-template-rows:auto minmax(0,1fr); }
+.game-root:has(.pending-race-recovery) .race-screen { height:100%; min-height:0; }
+
+/* FL08: result controls and recovery remain reachable on short/mobile screens. */
+.race-screen.post-race-screen { grid-template-rows:minmax(80px,1fr) minmax(0,auto); }
+.run-summary { max-height:min(55dvh,100%); min-height:0; overscroll-behavior:contain; }
+.run-summary-footer > *, .result-payout, .finish-metrics > div { min-width:0; }
+.run-summary-footer .result-payout { flex:1 1 180px; }
+.run-summary-footer button,.claim-race-reward button { min-height:44px; white-space:normal; }
+.slip[data-pending-reward="true"] > .muted { grid-column:1/-1; margin:0; }
+.slip { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.slip .stack { min-width:0; }
+.pending-race-recovery { max-height:40dvh; overflow:auto; min-height:0; }
+@media (orientation:landscape) and (max-height:480px) {
+  .run-summary { max-height:56dvh; }
+  .run-summary-heading h2 { font-size:clamp(17px,5vmin,24px); }
+  .finish-metrics dd { font-size:clamp(16px,5vmin,24px); }
+  .run-summary-footer { gap:4px; }
+  .slip[data-pending-reward="true"] { grid-template-rows:minmax(0,auto) auto; }
+}
+@media (orientation:portrait) and (max-width:360px) {
+  .run-summary { padding:6px; }
+  .finish-metrics,.result-awards { gap:4px; }
+  .finish-metrics > div,.result-awards > div { padding:3px 5px; }
+}

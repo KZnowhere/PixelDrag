@@ -11,7 +11,8 @@ import {
 } from "../../infrastructure/save/localStorageSaveProvider";
 import { Wordmark } from "../ui/Wordmark";
 import { Pager } from "../ui/Pixel";
-import { useGameRuntime } from "../GameProvider";
+import { useGameRuntime, useRaceSummary } from "../GameProvider";
+import { usePathname } from "next/navigation";
 import { useTranslation } from "../settings/useSettings";
 const SaveContext = createContext<ProfileSession | null>(null);
 const ACTIVE_KEY = "pixeldrag-active-profile";
@@ -121,6 +122,31 @@ export function useSaveStatus() {
   const manager = useSaveManager();
   return useSyncExternalStore(manager.subscribe, manager.getSnapshot, manager.getSnapshot);
 }
+/** The same command is used in the live result, final slip and recovered profile. */
+export function ClaimRaceReward({raceId}: {raceId:string}) {
+  const session = useProfileSession(), status = useSaveStatus();
+  const view = useSyncExternalStore(session.subscribe,session.getProfileSnapshot,session.getProfileSnapshot);
+  const [working,setWorking] = useState(false), [error,setError] = useState("");
+  return <div className="claim-race-reward">
+    <button type="button" className="primary" disabled={working || view.busy || !status.canSave}
+      onClick={async () => {
+        setWorking(true);setError("");
+        try { await session.claimRace(raceId); }
+        catch (e) { setError(textError(e)); }
+        finally { setWorking(false); }
+      }}>{working ? "Claiming…" : status.phase === "saving" ? "Saving result…" : "Claim reward"}</button>
+    <small role="status">{status.phase === "error" ? "Save unavailable · retry or reload after exporting" : status.dirty || status.phase === "saving" ? "Result not yet saved · keep this page open" : "Pending result saved to local profile"}</small>
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+function RecoveredRaceReward() {
+  const state = useRaceSummary(), path = usePathname(), pending = state.player?.pendingRace;
+  if (!pending || (path === "/play" && state.race.phase === "finished")) return null;
+  return <section className="pending-race-recovery panel" aria-label="Pending race reward">
+    <strong>Unclaimed race reward · {(pending.pass.etMs/1000).toFixed(3)} s</strong>
+    <ClaimRaceReward raceId={pending.pass.id}/>
+  </section>;
+}
 function ProfileWorkspace({ children }: { children: ReactNode }) {
   const runtime = useGameRuntime(),
     t = useTranslation();
@@ -180,6 +206,7 @@ function ProfileWorkspace({ children }: { children: ReactNode }) {
                   : t("No local save yet")}
       </p>
       <div className="game-root" inert={status.phase === "restoring"}>
+        <RecoveredRaceReward />
         {children}
       </div>
     </SaveContext.Provider>

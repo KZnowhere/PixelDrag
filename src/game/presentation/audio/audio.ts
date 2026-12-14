@@ -3,6 +3,7 @@ import { treeLights } from "../../domain/burnout/tree";
 import { effectiveVolume } from "../../application/settings";
 import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
+import { runoffSound } from "../art/cinematic";
 
 export function motorTone(rpm: number, cylinders: number, throttle: number) {
   return { frequency: Math.max(20, (rpm * cylinders) / 120), gain: 0.028 + 0.048 * throttle };
@@ -66,7 +67,8 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const base = voice("triangle"),
     firing = voice("sawtooth"),
     turbo = voice("sine"),
-    rubber = voice("triangle"), knock = voice("square"), exhaust = voice("triangle");
+    rubber = voice("triangle"), knock = voice("square"), exhaust = voice("triangle"),
+    road = voice("triangle"), brake = voice("sine");
   const update = (s: GameState, prev?: GameState) => {
     if (ctx.state === "closed") return;
     bus.gain.setTargetAtTime(effectiveVolume(s.settings, "effects"), ctx.currentTime, 0.012);
@@ -74,14 +76,20 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
     if (!setup) {
-      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0);
+      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
       return;
     }
     const motor = s.powertrain.engine,
       engine = setup.powertrain.engine;
     const { frequency, gain } = motorTone(motor.rpm, engine.cylinders, motor.throttle);
     const limit = motor.rpm >= setup.ecu.revLimitRpm - 90;
-    const amplitude = running ? gain * (limit && s.tick % 6 < 3 ? 0.1 : 1) : 0;
+    const finish = s.race.phase === "finished" ? s.race.finish : null;
+    const mix = runoffSound(finish ? s.tick - finish.snapshotTick : null, s.vehicle.speedMps,
+      finish?.finishSpeedMps ?? 0, runtime.getPedals().brake, s.postRace.phase === "complete");
+    const amplitude = running ? gain * mix.engine * (limit && s.tick % 6 < 3 ? 0.1 : 1) : 0;
+    const speed = Math.abs(s.vehicle.speedMps);
+    road(45 + Math.min(100, speed), running ? mix.road : 0);
+    brake(160 + Math.min(300, speed * 3), running ? mix.brake : 0);
     base(frequency / 2, amplitude * 1.25);
     firing(frequency, amplitude * (engine.fuel === "diesel" ? 0.85 : 0.55));
     const rail = engine.id === kd.id;
@@ -110,9 +118,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
       else if (lights.red && !was.red) tone(95, 0.34);
       else if (lights.amber.some((a, i) => a && !was.amber[i])) tone(495, 0.15);
     }
-    if (s.race.phase === "finished" && prev.race.phase !== "finished") chord([440, 660, 880]);
+    // Prefer the match outcome cue if both finish and outcome land on one tick.
     if (s.aiMatch?.phase === "complete" && prev.aiMatch?.phase !== "complete")
       chord(s.aiMatch.outcome === "player" ? [523, 659, 784, 1047] : [392, 349, 261]);
+    else if (s.race.phase === "finished" && prev.race.phase !== "finished") chord([440, 660, 880]);
     if (s.player?.id === prev.player?.id && s.player?.credits !== prev.player?.credits) chord([840, 1150]);
     else if (s.player?.progression?.vehicles !== prev.player?.progression?.vehicles && s.status === "paused")
       chord([220, 440]);

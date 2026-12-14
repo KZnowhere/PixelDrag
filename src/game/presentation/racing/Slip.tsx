@@ -7,15 +7,19 @@ import { review } from "../../domain/racing/advice";
 import { rivalById, rivals } from "../../domain/career";
 import { checkpoints } from "../../domain/racing/timing";
 import { TelemetryChart } from "./RaceResults";
+import { receiptForRun, resultTitle } from "../../domain/racing/resultReceipt";
+import { FinishMetrics, RacePayout, resultSpeed } from "./RunSummary";
 const time = (ms: number) => (ms / 1000).toFixed(3) + " s";
 const tabs = ["Result", "Splits", "Telemetry", "Review"] as const;
 export function Slip({ reset, again, change }: { reset: () => void; again: () => void; change: () => void }) {
-  const { race, aiMatch: m, tree, staging, burnout, player, raceTelemetry } = useGameState();
+  const state = useGameState();
+  const { race, aiMatch: m, tree, staging, burnout, player, raceTelemetry, raceReceipt } = state;
   const [tab, set] = useState<(typeof tabs)[number]>("Result");
   const setup = useGameRuntime().getSetup();
   const [shift, chooseShift] = useState(0);
   const finish = race.phase === "finished" ? race.finish : null;
   const [tip, cycle] = useState(0);
+  const pending = player?.pendingRace?.pass.id === raceReceipt?.recordId && !!player?.pendingRace;
   const tips =
     finish && raceTelemetry
       ? review(raceTelemetry, finish.etMs, finish.reactionMs, {
@@ -25,9 +29,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
         })
       : [];
   const status = finish
-    ? m?.outcome
-      ? ({ player: "Victory", opponent: "Defeat", tie: "Tie", noContest: "No contest" } as const)[m.outcome]
-      : "Time trial"
+    ? resultTitle(m?.outcome ?? null, !!m)
     : tree.phase === "red"
       ? "Red light"
       : "Run ended";
@@ -37,7 +39,8 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
   const history = player?.progression?.raceHistory.filter(
     (r) => r.distanceId === ("distanceId" in race ? race.distanceId : ""),
   );
-  const receipt = finish && m?.selection.competitive ? history?.[0] : undefined;
+  const receipt = finish && m?.selection.competitive
+    ? receiptForRun(raceReceipt, player?.id ?? null, player?.progression?.raceHistory) : undefined;
   const beaten = receipt?.rival && receipt.prize ? rivalById(receipt.rival) : undefined;
   const next = beaten && rivals.at(beaten.difficulty);
   const unlock = next
@@ -55,37 +58,20 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
         : null;
   return (
     <main id="main-content" className="game-screen">
-      <section className="workspace panel slip" aria-label="Race results">
+      <section className="workspace panel slip" aria-label="Race results" data-pending-reward={pending}>
         <div className="stack">
           <h2>{status}</h2>
-          {finish && <Tabs label="Results" items={tabs} active={tab} select={set} />}
+          {finish && !pending && <Tabs label="Results" items={tabs} active={tab} select={set} />}
         </div>
         {finish ? (
-          tab === "Result" ? (
+          tab === "Result" || pending ? (
             <div className="stack">
-              <h3>
-                ET {time(finish.etMs)} · RT {time(finish.reactionMs)}
-              </h3>
-              <p>
-                Trap {finish.trapSpeedMps ? (finish.trapSpeedMps * 3.6).toFixed(1) + " km/h" : "—"} · Total{" "}
-                {time(finish.totalMs)}
-              </p>
+              <FinishMetrics finish={finish} />
+              <p>Finish speed {resultSpeed(finish.finishSpeedMps)} · Total {time(finish.totalMs)}</p>
               {m && <p>Rival {rival ? time(rival.etMs) + " + " + time(rival.reactionMs) : "DNF"}</p>}
               {pb && <p>Personal best · {time(pb)}</p>}
               {unlock && <strong>{unlock}</strong>}
-              {receipt?.xp ? (
-                <small className="payout">
-                  {receipt.unpaid ? "Wallet full · no credit" : "+" + receipt.reward + " cr"} · +{receipt.xp}{" "}
-                  XP{receipt.prize ? " · Prize " + receipt.prize : ""}
-                  {receipt.bonus ? " · Goals " + receipt.bonus : ""}
-                </small>
-              ) : (
-                <small>
-                  {m && !player
-                    ? "Create a profile to earn rewards"
-                    : "No credit, XP or unlock awards in this mode"}
-                </small>
-              )}
+              <RacePayout state={state} />
             </div>
           ) : tab === "Splits" ? (
             <table aria-label="Checkpoint splits">
@@ -144,7 +130,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
             <p>{tree.reactionMs !== null ? time(tree.reactionMs) : "No valid time"}</p>
           </div>
         )}
-        <nav className="slip-actions">
+        {pending ? <p className="muted">Claim the reward before starting another race or changing your build.</p> : <nav className="slip-actions">
           {m?.selection.cupId ? (
             <Link
               href={
@@ -173,7 +159,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
           <Link href="/garage" onClick={reset} className="button">
             Garage
           </Link>
-        </nav>
+        </nav>}
       </section>
     </main>
   );

@@ -83,13 +83,17 @@ export class CarAnimation {
           }
         }
       }
-    } else if (details) {
-      const tail = m.attachments.taillight.y - m.height;
-      glow(2, tail, v.accelerationMps2 < -1 ? 42 : 16, "#ff1639c0", 10);
-      if (p.engine.boostPa > 20000) glow(-5, -8, 13, "#516ffbad", 6);
-      if (p.engine.throttle > 0.5 && rpm > 2200 && (tick % 7 < 2 || p.gearbox.shiftRemainingS > 0)) {
-        rect("#ec5d32", -15, -9, 12, 3);
-        rect("#ffea78", -10, -8, 7, 2);
+    } else {
+      const tail = m.attachments.taillight;
+      // Brake lights follow the actual applied pedal, including low-graphics mode.
+      if (braking) rect("#ff514b", tail.x - 1, tail.y - m.height - 1, 3, 4);
+      if (details) {
+        glow(2, tail.y - m.height, braking ? 42 : 16, "#ff1639c0", 10);
+        if (p.engine.boostPa > 20000) glow(-5, -8, 13, "#516ffbad", 6);
+        if (p.engine.throttle > 0.5 && rpm > 2200 && (tick % 7 < 2 || p.gearbox.shiftRemainingS > 0)) {
+          rect("#ec5d32", -15, -9, 12, 3);
+          rect("#ffea78", -10, -8, 7, 2);
+        }
       }
     }
     ctx.restore();

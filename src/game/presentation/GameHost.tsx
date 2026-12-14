@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameRuntime } from "./GameProvider";
 
-export function GameHost() {
+export function GameHost({ cinematicEnabled = true }: { cinematicEnabled?: boolean }) {
   const runtime = useGameRuntime();
   const host = useRef<HTMLDivElement>(null);
+  const cinematic = useRef(cinematicEnabled);
+  useEffect(() => { cinematic.current = cinematicEnabled; }, [cinematicEnabled]);
   const [attempt, retry] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +20,7 @@ export function GameHost() {
     void import("./phaser/createGame")
       .then(({ createGame }) => {
         if (disposed) return;
-        const game = createGame(parent, runtime);
+        const game = createGame(parent, runtime, () => cinematic.current);
         const resize = () => {
           if (game.isBooted && parent.clientWidth && parent.clientHeight)
             game.scale.setParentSize(parent.clientWidth, parent.clientHeight);

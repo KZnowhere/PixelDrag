@@ -1,9 +1,11 @@
 import { validateInvitation } from "../domain/career";
 import { advanceCup } from "../domain/cup";
 import { settleFinish } from "../domain/economy/settlement";
+import { parsePendingRace } from "../domain/economy/pendingRace";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
+import type { RaceReceiptRef } from "../domain/racing/resultReceipt";
 import { active, fitted } from "../domain/workshop";
 import { createMatchHost, cancelMatch, type AiMatch, type MatchSelection } from "./ai/match";
 import { isTerminalRace } from "../domain/ai/matchResult";
@@ -14,6 +16,8 @@ import {
   type RaceTelemetry,
 } from "../domain/racing/telemetry";
 import type { TimedRaceFinish } from "../domain/racing/timing";
+import { idlePostRace, synchronizePostRace, isPostRaceMotionActive, isAnyRunoffActive, type PostRaceState } from "../domain/racing/postRace";
+import { planRunoffLength, runoffAtRest, runoffPedals, runoffBrakeCapability } from "../domain/racing/runoff";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
 import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
 import {
@@ -89,6 +93,9 @@ export interface GameState {
   readonly tree: TreeState;
   readonly raceHandoff: RaceHandoff;
   readonly race: RaceState;
+  readonly postRace: PostRaceState;
+  /** Session-only identity of the record produced by this exact run. */
+  readonly raceReceipt: RaceReceiptRef | null;
   readonly aiMatch: AiMatch | null;
   readonly raceTelemetry: RaceTelemetry | null;
   readonly raceDistanceId: RaceDistanceId;
@@ -130,6 +137,7 @@ export interface GameEvents {
   tick: Readonly<{ tick: number; deltaMs: number; elapsedMs: number; input: InputFrame }>;
   raceStarted: RaceStart;
   raceFinished: TimedRaceFinish;
+  postRaceChanged: Readonly<{ previous: PostRaceState; current: PostRaceState }>;
   timeDropped: Readonly<{ droppedMs: number }>;
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
@@ -160,6 +168,8 @@ export function initialGameState(
     tree: idleTree,
     raceHandoff: idleRaceHandoff,
     race: idleRace,
+    postRace: idlePostRace,
+    raceReceipt: null,
     aiMatch: null,
     raceTelemetry: null,
     raceDistanceId,
@@ -205,7 +215,7 @@ export function createGameRuntime(
   const chooseVehicle = (p?: PlayerProgression, preferred?: string | null) =>
     choosePlayableModel(p, preferred, availability);
   let state = initialGameState(chooseVehicle());
-  const canDrive = () => state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
+  const canDrive = () => !state.player?.pendingRace && state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
     (availability.fixtures || (!!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
       !projectVehicleOwnership(state.player.progression, availability).blockedEvent));
   let selectedSetup = state.selectedVehicleId === null ? null : calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
@@ -250,7 +260,11 @@ export function createGameRuntime(
         ...current,
         powertrain: parkedPowertrain(setup.powertrain, resolveTrack(current.trackId).road.ambientC),
       });
-    if (setup && previous.selectedVehicleId !== null && inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
+    const playerFinished = previous.race.phase === "finished";
+    const mayStepPlayer = playerFinished
+      ? isPostRaceMotionActive(previous.postRace)
+      : !(previous.aiMatch && isTerminalRace(previous.race));
+    if (setup && previous.selectedVehicleId !== null && inputFrame && mayStepPlayer) {
       const spraying =
         previous.race.phase === "racing" &&
         previous.nitrousTicks < 240 &&
@@ -263,6 +277,11 @@ export function createGameRuntime(
       if (spraying) current = Object.freeze({ ...current, nitrousTicks: previous.nitrousTicks + 1 });
       const pedals = {
         ...inputFrame,
+        // Ignore held controls after timing completes; the shutdown controller
+        // drives the original physical brake, clutch and tire model.
+        ...(previous.race.phase === "finished" ? runoffPedals(
+          previous.tick - previous.race.finish.snapshotTick, previous.vehicle.speedMps, runoffBrakeCapability(setup),
+        ) : {}),
         automatic: assists.automatic && previous.race.phase === "racing",
         engineControls: { ecu: setup.ecu, nitrous: spraying },
       };
@@ -276,7 +295,7 @@ export function createGameRuntime(
               setup.powertrain.engine,
               pedals,
             );
-      if (input.getSnapshot().auxiliary) {
+      if (!playerFinished && input.getSnapshot().auxiliary) {
         const hardware = active(previous.player?.progression, previous.selectedVehicleId)?.installed;
         if (previous.burnout.phase === "active" && hardware?.includes("lock"))
           driver = { ...driver, holdAxle: "front" };
@@ -368,7 +387,7 @@ export function createGameRuntime(
       current = Object.freeze({
         ...current,
         race,
-        status: "paused",
+        status: race.phase === "finished" ? current.status : "paused",
         raceHandoff: interruptRaceHandoff(
           current.raceHandoff,
           race.phase === "finished" ? "raceFinished" : race.reason,
@@ -379,12 +398,42 @@ export function createGameRuntime(
       let match = current.aiMatch;
       if (match.phase === "preparing" && isStagingOpen(current.staging) && current.tree.phase === "idle")
         match = matchHost.prepare(match, current.tick);
-      else if (match.phase === "running") {
+      else if (match.phase === "running" || (match.phase === "complete" && isPostRaceMotionActive(match.postRace))) {
         match = matchHost.step(match, current.race, current.tick);
         if (isTerminalRace(current.race)) input.clear();
-        current = Object.freeze({ ...current, status: match.phase === "running" ? "running" : "paused" });
+        current = Object.freeze({
+          ...current,
+          status: match.phase === "running" || isPostRaceMotionActive(match.postRace) || current.race.phase === "finished" ? "running" : "paused",
+        });
       }
       if (match !== current.aiMatch) current = Object.freeze({ ...current, aiMatch: match });
+    }
+    // Official timing is already frozen. Motion and result availability now
+    // have their own lifecycle; an unresolved rival must keep the clock alive.
+    const finish = current.race.phase === "finished" ? current.race.finish : null;
+    const postRace = synchronizePostRace(
+      current.postRace, finish?.snapshotTick ?? null, current.tick,
+      current.aiMatch?.phase === "running",
+      {
+        atRest: runoffAtRest(current.vehicle.speedMps, current.vehicle.front.omega, current.vehicle.rear.omega),
+        travelM: finish ? current.vehicle.distanceM - finish.finishBeamM : 0,
+        remainingM: finish && setup ? planRunoffLength(
+          current.postRace.phase === "idle" ? finish.finishSpeedMps : current.vehicle.speedMps,
+          runoffBrakeCapability(setup), resolveTrack(current.trackId).road.grip,
+        ) : 100,
+      },
+      action !== "tick" && current.status === "paused",
+    );
+    if (postRace !== current.postRace) current = Object.freeze({ ...current, postRace });
+    // A non-tick interruption of a decided race ends remaining visual motion
+    // but must never rewrite the official winner or create another reward.
+    if (action !== "tick" && current.status === "paused" && current.aiMatch?.phase === "complete" &&
+        isPostRaceMotionActive(current.aiMatch.postRace))
+      current = Object.freeze({...current,aiMatch:cancelMatch(current.aiMatch,"pause")});
+    if (inputFrame && isTerminalRace(current.race) && current.aiMatch?.phase !== "running" &&
+        !isAnyRunoffActive(postRace,current.aiMatch?.postRace) && current.status === "running") {
+      input.clear();
+      current = Object.freeze({ ...current, status: "paused" });
     }
     if (!current.aiMatch) matchHost = null;
     if (
@@ -394,23 +443,33 @@ export function createGameRuntime(
       (previous.race.phase !== "finished" || previous.aiMatch?.phase === "running")
     ) {
       const finish = current.race.finish;
-      const player = settleFinish(
-        current.player,
-        {
-          id: crypto.randomUUID(),
-          completedAt: new Date().toISOString(),
-          trackId: current.trackId,
-          distanceId: current.raceDistanceId,
-          vehicleId: requireVehicleId(current.selectedVehicleId),
-          rtMs: finish.reactionMs,
-          etMs: finish.etMs,
-          trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
-        },
-        current.aiMatch?.outcome ?? null,
-        current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined,
-        availability,
-      );
-      current = Object.freeze({ ...current, player });
+      const recordId = crypto.randomUUID();
+      const pass = {
+        id: recordId,
+        completedAt: new Date().toISOString(),
+        trackId: current.trackId,
+        distanceId: current.raceDistanceId,
+        vehicleId: requireVehicleId(current.selectedVehicleId),
+        rtMs: finish.reactionMs,
+        etMs: finish.etMs,
+        trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
+      };
+      const outcome = current.aiMatch?.outcome ?? null;
+      const rules = current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined;
+      if (rules && outcome && outcome !== "noContest") {
+        if (current.player.pendingRace) throw new Error("Claim previous race reward first");
+        const pendingRace = parsePendingRace({playerId:current.player.id, pass, outcome, rules}, current.player.id)!;
+        // Validate event eligibility with the existing pure settlement engine, but discard
+        // the projected profile. Only the profile repository can commit the award.
+        settleFinish(current.player, pass, outcome, rules, availability);
+        current = Object.freeze({ ...current, player: Object.freeze({...current.player,pendingRace}),
+          raceReceipt: Object.freeze({playerId:current.player.id,recordId}) });
+      } else {
+        const player = settleFinish(current.player, pass, outcome, rules, availability);
+        const raceReceipt = player.progression?.raceHistory.some(record => record.id === recordId)
+          ? Object.freeze({ playerId: player.id, recordId }) : null;
+        current = Object.freeze({ ...current, player, raceReceipt });
+      }
     }
     const cup = current.player?.progression?.bracket,
       match = current.aiMatch;
@@ -445,6 +504,8 @@ export function createGameRuntime(
       bus.emit("raceStarted", current.raceHandoff.start);
     if (previous.race.phase !== "finished" && current.race.phase === "finished")
       bus.emit("raceFinished", current.race.finish);
+    if (previous.postRace !== current.postRace)
+      bus.emit("postRaceChanged", Object.freeze({ previous: previous.postRace, current: current.postRace }));
     if (inputFrame)
       bus.emit(
         "tick",
@@ -545,6 +606,7 @@ export function createGameRuntime(
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
         if (selection) {
+          if (state.player?.pendingRace) throw new Error("Claim pending race reward first");
           if (!canDrive()) throw new Error("Vehicle unavailable in the playable catalog");
           availability.require(requireVehicleId(state.selectedVehicleId));
           if (selection.fixedVehicle) availability.require(selection.fixedVehicle);
@@ -604,7 +666,11 @@ export function createGameRuntime(
     stopRacePreview: () =>
       exclusive(() => {
         if (state.aiMatch?.phase === "running") interruptMatch("previewStopped");
-        else stopRaceHandoff("previewStopped");
+        else if (isAnyRunoffActive(state.postRace,state.aiMatch?.postRace)) {
+          clock.discard();
+          input.clear();
+          dispatch("pause");
+        } else stopRaceHandoff("previewStopped");
       }),
     beginStaging: () =>
       exclusive(() => {
@@ -702,6 +768,7 @@ export function createGameRuntime(
     updateGarage: (value: PlayerProgression) =>
       exclusive(() => {
         if (!state.player || state.status !== "paused") throw new Error("Pause and select a profile first");
+        if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const progression = parseProgression(value);
         assertLegacyOwnershipPreserved(state.player.progression, progression, availability);
         const id = chooseVehicle(progression, state.selectedVehicleId);
@@ -717,10 +784,20 @@ export function createGameRuntime(
           }),
         );
       }),
+    /** Project an atomically committed race settlement without resetting live runoff. */
+    applyClaimedRace: (id: string, raceId: string, player: PlayerProfile) =>
+      exclusive(() => {
+        if (!state.player || state.player.id !== id || player.id !== id ||
+          state.player.pendingRace?.pass.id !== raceId || player.pendingRace ||
+          !player.progression?.raceHistory.some(record => record.id === raceId))
+          throw new Error("Race claim projection mismatch");
+        publish("walletCommitted", Object.freeze({...state, player: Object.freeze({...player,name:state.player.name})}));
+      }),
     // Internal projection of an already committed repository wallet, not a payment API.
     applyCommittedWallet: (id: string, credits: number, ledger: WalletLedger, garage?: PlayerProgression) =>
       exclusive(() => {
         if (!state.player || state.player.id !== id) throw new Error("Active profile identity mismatch");
+        if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const validated = parseWalletLedger(ledger, validateBalance(credits));
         if (!validated) throw new Error("Missing committed ledger");
         const progression = garage && parseProgression(garage);
@@ -834,6 +911,7 @@ export function createGameRuntime(
         if (isBurnoutOpen(state.burnout)) burnoutCommand("visibility");
         if (isStagingOpen(state.staging)) interruptStaging("visibility");
         if (state.raceHandoff.phase === "active") stopRaceHandoff("visibility");
+        if (state.status === "running" && isAnyRunoffActive(state.postRace,state.aiMatch?.postRace)) dispatch("pause");
         if (wasRunning || discardedMs > 0)
           bus.emit(
             "clockInterrupted",
@@ -874,6 +952,8 @@ export function createGameRuntime(
         if (result.droppedMs > 0 && isStagingOpen(state.staging)) interruptStaging("timeDropped");
         if (result.droppedMs > 0 && state.raceHandoff.phase === "active") stopRaceHandoff("timeDropped");
         if (
+          // dispatch may change status inside the clock callback; read fresh after it.
+          (state as GameState).status === "paused" &&
           state.aiMatch?.phase !== "running" &&
           state.burnout.phase !== "idle" &&
           !isBurnoutOpen(state.burnout) &&

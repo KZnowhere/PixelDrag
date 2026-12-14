@@ -4,6 +4,7 @@ import { STAGE_END_M, STAGE_M, PRE_STAGE_M } from "../../domain/burnout/staging"
 import { treeLights } from "../../domain/burnout/tree";
 import { raceDistances } from "../../domain/racing/distances";
 import { brush, random, surface } from "./pixels";
+import { cinematicFraming } from "./cinematic";
 
 const palettes = {
   professional: ["#2184d8", "#a5ecff", "#385996", "#fc3c56"],
@@ -13,13 +14,18 @@ const palettes = {
   street: ["#050e39", "#1b80b0", "#142356", "#ec3897"],
   industrial: ["#29144f", "#f78886", "#642d56", "#fa8e3a"],
 };
-export function camera(s: GameState, w: number, h: number) {
+export function camera(s: GameState, w: number, h: number, cinematicEnabled = true) {
   const beam = "start" in s.race ? s.race.start.startBeamM : s.staging.originM + STAGE_END_M;
   const pos = s.vehicle.distanceM - beam;
-  const scale = Math.min(w / 11.8, h * (s.aiMatch?.phase ? 0.133 : 0.163));
-  const nose = w * 0.54;
+  const age = s.postRace.phase === "idle" ? null : s.tick - s.postRace.finishTick;
+  const { nose, scale, blend } = cinematicFraming(age, s.vehicle.speedMps, w, h, !!s.aiMatch,
+    cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard");
   const start = nose - pos * scale;
-  return { nose, scale, pos, start, finish: start + raceDistances[s.raceDistanceId] * scale };
+  // Atlas scroll uses a constant pixels/metre scale, preventing a reverse scroll
+  // caused by zooming out hundreds of metres from the origin.
+  const baseScale = Math.min(w / 11.8, h * (s.aiMatch ? .133 : .163));
+  const scroll = pos * baseScale + w * .54 - nose;
+  return { nose, scale, pos, start, finish: start + raceDistances[s.raceDistanceId] * scale, scroll, blend };
 }
 export function scenery(id: TrackId) {
   const [top, bottom, far, accent] = palettes[id],
@@ -138,14 +144,15 @@ export function scenery(id: TrackId) {
   }
   return { layers: [sky.canvas, background.canvas, near.canvas, road.canvas], accent };
 }
-export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: ReturnType<typeof scenery>) {
+export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: ReturnType<typeof scenery>,
+    view = camera(s, ctx.canvas.width, ctx.canvas.height)) {
   const { width: w, height: h } = ctx.canvas,
-    { pos, scale, start, finish } = camera(s, w, h);
+    { pos, scale, start, finish, scroll } = view;
   const { rect, oval, glow } = brush(ctx);
   const length = Math.round((640 * h) / 240);
   atlas.layers.forEach((layer, i) => {
     const factor = [0.025, 0.12, 0.45, 1][i];
-    const x0 = -Math.round((((pos * scale * factor) % length) + length) % length);
+    const x0 = -Math.round((((scroll * factor) % length) + length) % length);
     for (let x = x0; x < w; x += length) ctx.drawImage(layer, x, 0, length, h);
   });
   if (start >= -2 && start <= w) rect("#f7fbff", start - 1, 0.48 * h, 2, 0.48 * h);
@@ -168,6 +175,25 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
         rect((i + j) % 2 ? "#f4f8ff" : "#101222", finish + (j - 1) * size, 0.48 * h + size * i, size, size);
     rect("#12142d", finish - 3, 0.25 * h, 6, 0.22 * h);
     rect("#fff45b", finish - 8, 0.25 * h, 16, 10);
+  }
+  // The road atlas already scrolls without a hard boundary. Mark the dynamically
+  // provisioned shutdown area in world metres, after (not instead of) the timing beam.
+  const otherRunoff = s.aiMatch?.postRace;
+  const runwayM = Math.max(s.postRace.phase === "idle" ? 0 : s.postRace.runoffLengthM,
+    !otherRunoff || otherRunoff.phase === "idle" ? 0 : otherRunoff.runoffLengthM);
+  if (runwayM > 0) {
+    const finishM = raceDistances[s.raceDistanceId];
+    const first = Math.max(0, Math.floor((pos - w / scale - finishM) / 50) * 50);
+    const last = Math.min(runwayM, pos + w / scale - finishM);
+    for (let d = first; d <= last; d += 50) {
+      const marker = start + (finishM + d) * scale;
+      if (marker < -50 || marker > w + 50) continue;
+      rect("#102337", marker - 22, h * .39, 44, 14);
+      ctx.fillStyle = "#f9d66b";
+      ctx.textAlign = "center";
+      ctx.font = "12px Jersey";
+      ctx.fillText(d === 0 ? "RUNOFF" : "+" + d + "m", Math.round(marker), Math.round(h * .39) + 10);
+    }
   }
   const x = Math.round(start + scale * 1.35);
   if (x < -40 || x > w + 40) return;

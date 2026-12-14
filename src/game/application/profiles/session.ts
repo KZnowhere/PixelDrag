@@ -163,6 +163,7 @@ export function createProfileSession(
     const doc = parseSave(value);
     return run("restoring", async () => {
       const importedId = doc.progress.player?.id ?? null;
+      if (runtime.getSnapshot().player?.pendingRace) throw new Error("Claim pending race reward before restoring");
       if (!activeId && options.guest && importedId) {
         if (snapshot.profiles.some((p) => p.id === importedId))
           throw new Error("Profile already exists; select it before restoring");
@@ -183,6 +184,26 @@ export function createProfileSession(
         ? await repo.restore(snapshot.revision, activeId, next)
         : await repo.saveGuest(snapshot.revision, next);
       apply(next);
+    });
+  };
+  const claimRace = (raceId: string) => {
+    const target = activeId;
+    return run("restoring", async () => {
+      if (!target || target !== activeId) throw new Error("Active profile changed");
+      await flush(); // persist the pending record before any payment
+      if (dirty()) throw new Error("Profile changed during save; retry claim");
+      const revision = snapshot.revision;
+      const result = await repo.claimRace(revision,target,raceId,now());
+      if (result.replayed && result.snapshot.revision !== revision) throw new SaveConflictError();
+      snapshot = result.snapshot;
+      const committed = current()!.current;
+      applying = true;
+      try {
+        if (runtime.getSnapshot().player?.pendingRace?.pass.id === raceId)
+          runtime.applyClaimedRace(target,raceId,committed.progress.player!);
+        baseline = fingerprint(committed.progress);
+      } finally { applying = false; }
+      return result.record;
     });
   };
   const transact = (request: TransactionRequest, change?: GarageChange) => {
@@ -248,6 +269,7 @@ export function createProfileSession(
     create,
     restore,
     transact,
+    claimRace,
     archiveUnavailableCup,
     restoreBackup: () => {
       const backup = current()?.backup;

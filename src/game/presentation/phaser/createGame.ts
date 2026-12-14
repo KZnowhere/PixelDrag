@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import type { GameRuntime } from "../../application/runtime";
 import { StripScene } from "./StripScene";
 
-export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Game {
+export function createGame(parent: HTMLElement, runtime: GameRuntime, cinematicEnabled?: () => boolean): Phaser.Game {
   return new Phaser.Game({
     type: Phaser.CANVAS,
     parent,
@@ -14,7 +14,7 @@ export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Ga
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [new StripScene(runtime)],
+    scene: [new StripScene(runtime, cinematicEnabled)],
     audio: { noAudio: true },
   });
 }
