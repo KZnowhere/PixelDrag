@@ -3,7 +3,7 @@
   "buildCommand": "node scripts/verify-post-race.mjs",
   "git": {
     "deploymentEnabled": {
-      "feat/cosmetic-mechanical-parts-separation": false
+      "feat/cosmetic-mechanical-parts-separation": true
     }
   }
 }

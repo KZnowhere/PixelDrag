@@ -19,7 +19,9 @@
     "test:e2e:fixtures": "playwright test",
     "test:visual": "playwright test -c playwright.visual.config.ts",
     "test:catalog:smoke": "node --test scripts/catalog-smoke.mjs",
-    "test:catalog:full": "node scripts/verify-catalog.mjs"
+    "test:catalog:full": "node scripts/verify-catalog.mjs",
+    "test:cosmetics": "vitest run src/game/domain/parts src/game/presentation/art/visualLayout.test.ts src/game/presentation/vehicles/customizationView.test.ts src/game/application/profiles/cosmeticCompatibility.test.ts src/game/application/profiles/transactions.test.ts src/game/application/profiles/vehicleMigration.test.ts src/game/application/bracket.test.ts src/game/domain/economy/settlement.test.ts",
+    "test:cosmetics:full": "node scripts/verify-catalog.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",
