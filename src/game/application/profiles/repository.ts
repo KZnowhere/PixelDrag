@@ -1,3 +1,4 @@
+import { verifyRaceWallet } from "../../domain/economy/settlement";
 import { parseProgression, type PlayerProgression } from "../../domain/progression";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 import {
@@ -42,6 +43,7 @@ export interface ProfileRepository {
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   save(expectedRevision: number, id: string, document: SaveDocument): Promise<ProfileSnapshot>;
+  settle(expectedRevision:number,id:string,document:SaveDocument):Promise<ProfileSnapshot>;
   saveGuest(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
   transact(
     expectedRevision: number,
@@ -110,7 +112,7 @@ export function parseProfileSnapshot(value: unknown): ProfileSnapshot {
  * must also compare at commit to prevent a race between reading and writing. */
 export function createProfileRepository(store: ProfileStore): ProfileRepository {
   const read = async () => parseProfileSnapshot(await store.read());
-  async function change(expectedRevision: number, document: SaveDocument, id?: string): Promise<ProfileSnapshot> {
+  async function change(expectedRevision: number, document: SaveDocument, id?: string, race=false): Promise<ProfileSnapshot> {
     revision(expectedRevision);
     const save = profileSave(document);
     const playerId = save.progress.player!.id;
@@ -121,7 +123,8 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
     const existing = before.profiles.find((p) => p.id === target);
     if (id === undefined && existing) throw new Error("Profile already exists");
     if (id !== undefined && !existing) throw new Error("Profile not found");
-    if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
+    if (existing && race)verifyRaceWallet(existing.current.progress.player!,save.progress.player!);
+    else if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
       throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
     if (existing && JSON.stringify(existing.current) === JSON.stringify(save)) return before;
     if (before.revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
@@ -200,6 +203,7 @@ export function createProfileRepository(store: ProfileStore): ProfileRepository 
       return (await read()).profiles.find((p) => p.id === target) ?? null;
     },
     create: (expectedRevision: number, document: SaveDocument) => change(expectedRevision, document),
+    settle: (revision:number,id:string,document:SaveDocument)=>change(revision,document,id,true),
     save: (expectedRevision: number, id: string, document: SaveDocument) => change(expectedRevision, document, id),
   });
 }

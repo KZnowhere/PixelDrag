@@ -72,16 +72,16 @@ function Race({quick}:{quick:boolean}) {
     m?.phase !== "running" &&
     (isTerminalRace(s.race) || st.phase === "cancelled" || b.phase === "cancelled" || m?.phase === "cancelled");
   function opponent(){
-    if(cup){const o=cup.opponents[cup.round];return {difficulty:o.difficulty,fixedVehicle:o.vehicle,seed:o.seed,cupId:cup.id,round:cup.round}}
-    if(boss)return challenge(s.player?.progression,boss);
+    if(cup){const o=cup.opponents[cup.round];return {competitive:true,difficulty:o.difficulty,fixedVehicle:o.vehicle,seed:o.seed,cupId:cup.id,round:cup.round}}
+    if(boss)return {...challenge(s.player?.progression,boss),competitive:true};
     if(!level)return null;
     const difficulty=level as DifficultyLevel;
     if(kind==="class"){
      const rank=rating(v.id,s.player?.progression).rank;
      const pool=vehicleRegistry.listVehicles().filter(c=>rating(c.id).rank===rank);
-     return {difficulty,seed:42,fixedVehicle:pool.find(c=>c.id!==v.id)?.id??pool[0].id};
+     return {competitive:true,difficulty,seed:42,fixedVehicle:pool.find(c=>c.id!==v.id)?.id??pool[0].id};
     }
-    return {difficulty, seed:42,archetype:kind==="any"?undefined:kind};
+    return {competitive:true,difficulty, seed:42,archetype:kind==="any"?undefined:kind};
   }
   useEffect(
     () => () => {

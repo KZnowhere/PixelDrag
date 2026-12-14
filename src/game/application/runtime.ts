@@ -1,6 +1,6 @@
-import {defeatRival,rivalById,validateInvitation} from "../domain/career";
+import {validateInvitation} from "../domain/career";
 import {advanceCup} from "../domain/cup";
-import { recordFinish } from "../domain/record";
+import {settleFinish} from "../domain/economy/settlement";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
@@ -356,11 +356,10 @@ export function createGameRuntime(
       (previous.race.phase !== "finished" || previous.aiMatch?.phase === "running")
     ) {
       const finish = current.race.finish;
-      const player = recordFinish(
+      const player = settleFinish(
         current.player,
         {
           id: crypto.randomUUID(),
-          rival:current.aiMatch?.selection.rival,
           completedAt: new Date().toISOString(),
           trackId: current.trackId,
           distanceId: current.raceDistanceId,
@@ -370,12 +369,12 @@ export function createGameRuntime(
           trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
         },
         current.aiMatch?.outcome ?? null,
+        current.aiMatch?.selection.competitive?current.aiMatch.selection:undefined,
       );
-      const rival=current.aiMatch?.selection.rival;
-      current = Object.freeze({ ...current, player:rival&&current.aiMatch?.outcome==="player"?Object.freeze({...player,progression:parseProgression(defeatRival(player.progression!,rivalById(rival)))}):player });
+      current = Object.freeze({ ...current, player });
     }
     const cup=current.player?.progression?.bracket, match=current.aiMatch;
-    if(cup&&current.player?.progression&&match?.phase==="complete"&&previous.aiMatch?.phase==="running"&&
+    if(current.race.phase!=="finished"&&cup&&current.player?.progression&&match?.phase==="complete"&&previous.aiMatch?.phase==="running"&&
        match.selection.cupId===cup.id&&match.selection.round===cup.round&&
        (match.outcome==="player"||match.outcome==="opponent")){
        current=Object.freeze({...current,player:Object.freeze({...current.player,progression:parseProgression(advanceCup(current.player.progression,match.outcome==="player"))})});
@@ -487,7 +486,7 @@ export function createGameRuntime(
         const bracket=state.player?.progression?.bracket;
         if(bracket){
           const o=bracket.opponents[bracket.round];
-          if(selection?.cupId!==bracket.id||selection.round!==bracket.round||selection.fixedVehicle!==o.vehicle||selection.seed!==o.seed||selection.difficulty!==o.difficulty||state.raceDistanceId!=="quarter"||state.trackId!=="professional")throw Error("Locked bracket");
+          if(!selection?.competitive||selection.cupId!==bracket.id||selection.round!==bracket.round||selection.fixedVehicle!==o.vehicle||selection.seed!==o.seed||selection.difficulty!==o.difficulty||state.raceDistanceId!=="quarter"||state.trackId!=="professional")throw Error("Locked bracket");
         }else if(selection?.cupId)throw Error("Inactive bracket");
         if(selection?.rival!==undefined){
           if(state.trackId!=="professional")throw Error("Rivals race on the pro strip");

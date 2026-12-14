@@ -93,8 +93,10 @@ export function createProfileSession(
     if ((!activeId && !options.guest) || !dirty()) return;
     const doc = makeSave(runtime.getProgress(), now());
     if ((doc.progress.player?.id ?? null) !== activeId) throw new Error("Active profile identity mismatch");
+    const prior=current()?.current.progress.player;
+    const earned=prior&&doc.progress.player&&doc.progress.player.stats.racesCompleted>prior.stats.racesCompleted&&doc.progress.player.credits>prior.credits;
     snapshot = activeId
-      ? await repo.save(snapshot.revision, activeId, doc)
+      ? earned?await repo.settle(snapshot.revision,activeId,doc):await repo.save(snapshot.revision, activeId, doc)
       : await repo.saveGuest(snapshot.revision, doc);
     baseline = fingerprint(doc.progress);
   };

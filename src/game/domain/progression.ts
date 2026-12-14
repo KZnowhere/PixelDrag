@@ -1,3 +1,4 @@
+import {resolveDifficulty,type DifficultyLevel} from "./ai/difficulty";
 import {rivalById} from "./career";
 import {parseBracket,cupById,type Bracket,type CupResult} from "./cup";
 import { parseTune, type Tune } from "./tuning";
@@ -34,6 +35,14 @@ export interface TuningPreset {
 export interface RaceRecord {
   readonly rival?:string;
   readonly won?:boolean;
+  readonly difficulty?:DifficultyLevel;
+  readonly cupId?:string;
+  readonly round?:number;
+  readonly xp?:number;
+  readonly reward?:number;
+  readonly prize?:number;
+  readonly bonus?:number;
+  readonly unpaid?:true;
   readonly id: string;
   readonly vehicleId: string;
   readonly trackId: TrackId;
@@ -201,6 +210,10 @@ export function parseProgression(value: unknown): PlayerProgression {
         vehicleId: id(v.vehicleId),
         trackId,
         distanceId,
+        ...(v.difficulty===undefined?{}:{difficulty:resolveDifficulty(integer(v.difficulty) as DifficultyLevel).level}),
+        ...(v.cupId===undefined?{}:{cupId:id(v.cupId),round:integer(v.round)}),
+        ...(v.xp===undefined?{}:{xp:integer(v.xp),reward:integer(v.reward),prize:integer(v.prize),bonus:integer(v.bonus)}),
+        ...(v.unpaid===true?{unpaid:true as const}:{}),
         ...(v.won===undefined?{}:{won:v.won}),
         ...(v.rival===undefined?{}:{rival:rivalById(id(v.rival)).id}),
         rtMs: number(v.rtMs),

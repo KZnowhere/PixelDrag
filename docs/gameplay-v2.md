@@ -84,3 +84,7 @@ Career requires sequential wins on the professional strip. Each invitation check
 ### M14 · Rotate local challenges and unlock the existing Arc RS blueprint
 
 Date and owned vehicles drive Goals. The daily distance rotates and three monthly wins qualify for a bonus. A one-time blueprint can grant the existing Arc RS while preserving the selected car. TypeScript and 12 tests passed including date rollover, double claims and monthly deduplication. M15 connects these rules to competitive finishes.
+
+### M15 · Settle competitive runs with the profile wallet in one revision
+
+Local profiles record a reward receipt, XP, reputation and career changes together. A separate repository command replays new finishes against the last committed balance. Ordinary imports still cannot alter the wallet. Solo and bench runs pay zero. Competitive victories pay 250 × √difficulty weight × distance (1, 1.5, 2), rounded once to keep top-tier wins below the price of a hypercar. Cup finals replace base pay with the posted prize. TypeScript and 78 tests passed including stale writes, forged amounts, replay, ladder wins and a full bracket.

@@ -26,6 +26,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
   const history = player?.progression?.raceHistory.filter(
     (r) => r.distanceId === ("distanceId" in race ? race.distanceId : ""),
   );
+  const receipt=finish&&m?.selection.competitive?history?.[0]:undefined;
   const pb =
     race.phase === "finished" && race.distanceId === "quarter"
       ? player?.stats.bestQuarterMileMs
@@ -51,7 +52,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
               </p>
               {m && <p>Rival {rival ? time(rival.etMs) + " + " + time(rival.reactionMs) : "DNF"}</p>}
               {pb && <p>Personal best · {time(pb)}</p>}
-              <small>No credit, XP or unlock awards in this mode</small>
+              {receipt?.xp?<small className="payout">{receipt.unpaid?"Wallet full · no credit": "+"+receipt.reward+" cr"} · +{receipt.xp} XP{receipt.prize?" · Prize "+receipt.prize:""}{receipt.bonus?" · Goals "+receipt.bonus:""}</small>:<small>{m&&!player?"Create a profile to earn rewards":"No credit, XP or unlock awards in this mode"}</small>}
             </div>
           ) : tab === "Splits" ? (
             <table aria-label="Checkpoint splits">
