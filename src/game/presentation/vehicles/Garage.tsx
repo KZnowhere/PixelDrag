@@ -369,10 +369,10 @@ export function Garage() {
             Apply {tab === "Build" && <Money credits={cost} />}
           </button>
         )}
+        {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
+          <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
+        )}
         {!owned && (
-          {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
-            <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
-          )}
           <Link className="button" href={"/shop?tab=cars&id=" + vehicle.id}>
             Dealership
           </Link>
