@@ -1,11 +1,9 @@
 import { prototypeCatalog, vehicleRegistry } from "./catalog";
 import { categoryRegistry, type VehicleCategory } from "./categories";
+import { vehicleLifecycle } from "./releaseCatalog";
 
-/** VC02: resolvable legacy chassis are not necessarily playable content.
- * The allowlist stays empty until a vehicle passes its individual content PR.
- * VC03/VC04 will add the package and release lifecycle; this is the fail-closed seam.
- */
-export const releasedVehicleIds: readonly string[] = Object.freeze([]);
+/** VC04: availability derives from validated lifecycle records, not a manual ID allowlist. */
+export const releasedVehicleIds = vehicleLifecycle.releasedIds();
 
 export function createCatalogAvailability(ids: readonly string[], fixtures = false) {
   const unique = new Set(ids);

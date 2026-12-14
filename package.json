@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run validate:vehicle-releases",
     "build": "next build",
+    "validate:vehicle-releases": "vitest run src/game/domain/vehicles/releaseFiles.test.ts",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

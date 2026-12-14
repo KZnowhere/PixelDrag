@@ -109,3 +109,12 @@ Verification: source changes and tests authored, but local Git DNS/dependency av
 - Added tests for two independent synthetic models sharing powertrain components, duplicate IDs/assets, invalid metadata and fitment, and empty categories. Synthetic models exist only in test code.
 
 CI policy from VC03: user requested no GitHub Actions because the included minutes are exhausted. Use [skip ci] on milestone commits, do not dispatch workflows. Do not delete CI configuration. Local git clone remains blocked by DNS; no full repository tests have been run in this environment. Do not mark VC03 verified until executable checks are available.
+
+
+## VC04 — Vehicle release lifecycle & validation (implementation; verification pending)
+
+- Added source-controlled lifecycle history and explicit allowed transitions. PLANNED/IN_DEVELOPMENT may precede a package; CALIBRATION and later require a validated package. QA may return to calibration or development; retirement is terminal and retains definition/save resolution.
+- Kairo D300 now has only a PLANNED lifecycle record, with no chassis or actual vehicle assets. Eleven prototype IDs remain outside lifecycle promotion. Only RELEASED model IDs derive the production availability set; existing purchase, runtime and AI/event guards consume it.
+- Release metadata requires a reviewed approval, complete nine-gate report references, unique matching paths, hashes and audio profile. Local build validation verifies the package/component snapshot and actual manifest, asset and report bytes. These checks do not prove legal rights or independently execute human QA; actual renderer, audio, benchmarks and gameplay evidence must be supplied by individual vehicle work.
+- No released vehicles. No save changes, no new production vehicle, no changes to shared physics. VC05/06/07 still own full empty/legacy UX, migrations and event/AI policies.
+- CI paused as requested: [skip ci], no workflow dispatch. Executable repository checks remain pending unless explicitly recorded as run.
