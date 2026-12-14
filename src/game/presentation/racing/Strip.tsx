@@ -19,6 +19,7 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
+import { canPresentPostRaceSlip } from "../../domain/racing/postRace";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
 import { Dashboard, Ribbon } from "./Dashboard";
@@ -91,7 +92,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
-    (s.race.phase !== "finished" || s.status !== "running") &&
+    (s.race.phase !== "finished" || canPresentPostRaceSlip(s.postRace)) &&
     (isTerminalRace(s.race) ||
       st.phase === "cancelled" ||
       b.phase === "cancelled" ||

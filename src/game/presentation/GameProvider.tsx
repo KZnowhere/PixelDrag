@@ -99,6 +99,7 @@ export function useRaceSummary() {
         s.staging.limiterEnabled !== last.staging.limiterEnabled ||
         s.aiMatch?.ready !== last.aiMatch?.ready ||
         s.race.phase !== last.race.phase ||
+        s.postRace !== last.postRace ||
         s.tick === 0
       )
         last = s;

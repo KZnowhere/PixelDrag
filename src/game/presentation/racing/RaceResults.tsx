@@ -4,6 +4,7 @@ import {useGameRuntime,useGameState} from "../GameProvider";
 import {resolveTrack} from "../../domain/racing/tracks";
 import {resolveRaceDistance} from "../../domain/racing/distances";
 import {checkpoints} from "../../domain/racing/timing";
+import {arePostRaceResultsReady} from "../../domain/racing/postRace";
 import type {RaceSample,RaceTelemetry} from "../../domain/racing/telemetry";
 
 const channels=[
@@ -72,8 +73,8 @@ function Performance({telemetry:t,et}:{telemetry:RaceTelemetry;et:number}){
   </>;
 }
 export function RaceResults(){
-  const {race,raceTelemetry,aiMatch}=useGameState(),runtime=useGameRuntime();
-  if(aiMatch?.phase==="running")return null;
+  const {race,raceTelemetry,aiMatch,postRace}=useGameState(),runtime=useGameRuntime();
+  if(aiMatch?.phase==="running"||(race.phase==="finished"&&!arePostRaceResultsReady(postRace)))return null;
   if(race.phase!=="finished"&&race.phase!=="aborted"&&race.phase!=="invalid")return null;
   const result=race.phase==="finished"?race.finish:null;
   const timing="timing" in race?race.timing:null;

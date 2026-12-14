@@ -66,6 +66,7 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
     if(s.race.phase==="finished"){
       finishedPlayer??=s.race;
       expect(s.race).toBe(finishedPlayer);
+      expect(s.postRace).toMatchObject({resultsReady:false});
       if(s.tick-s.race.finish.snapshotTick>=FINISH_COAST_TICKS){
         frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);
       }
@@ -89,6 +90,7 @@ describe("AI07 shared clock head-to-head",()=>{
     game.on("raceFinished",finished);
     const end=drive(game,mode),m=end.aiMatch!;
     expect(end.status).toBe("paused");expect(m.phase).toBe("complete");
+    expect(end.postRace).toMatchObject({phase:"complete",resultsReady:true});
     expect(end.race.phase).toBe("finished");expect(m.race.phase).toBe("finished");
     if(end.race.phase!=="finished"||m.race.phase!=="finished")throw Error("Missing finish");
     expect(end.race.start.greenElapsedMs).toBeCloseTo(m.race.start.greenElapsedMs,8);

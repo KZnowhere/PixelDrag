@@ -57,12 +57,15 @@ for (const v of vehicleRegistry.listVehicles())
     expect(r.getSnapshot().tree.phase).toBe("green");
     r.input.keyDown("KeyW");
     let finishEvents = 0;
+    const phases: string[] = [];
     r.on("raceFinished", () => { finishEvents++; });
+    r.on("postRaceChanged", ({current}) => { phases.push(current.phase); });
     for (let i = 0; i < 5000 && r.getSnapshot().status === "running" &&
       r.getSnapshot().race.phase !== "finished"; i++) advance();
     const crossing = r.getSnapshot();
     if (crossing.race.phase !== "finished") throw Error("No finish");
     expect(crossing.status).toBe("running");
+    expect(crossing.postRace).toMatchObject({phase:"finishCrossed",resultsReady:true,finishTick:crossing.tick});
     expect(crossing.vehicle.distanceM).toBeGreaterThanOrEqual(crossing.race.finish.finishBeamM);
     expect(crossing.vehicle.speedMps).toBeGreaterThan(0);
     expect(crossing.raceTelemetry?.closed).toBe(true);
@@ -73,11 +76,14 @@ for (const v of vehicleRegistry.listVehicles())
     expect(coast.vehicle.distanceM).toBeGreaterThan(crossing.vehicle.distanceM);
     expect(coast.vehicle.speedMps).toBeGreaterThan(0);
     expect(coast.race).toBe(crossing.race);
+    expect(coast.postRace).toMatchObject({phase:"cinematic",resultsReady:true});
     expect(coast.raceTelemetry).toBe(crossing.raceTelemetry);
     expect(r.getPedals().throttle).toBe(0);
     for (let i = 1; i < FINISH_COAST_TICKS; i++) advance();
     const stopped = r.getSnapshot();
     expect(stopped.status).toBe("paused");
+    expect(stopped.postRace).toMatchObject({phase:"complete",resultsReady:true});
+    expect(phases).toEqual(["finishCrossed","cinematic","deceleration","complete"]);
     expect(stopped.race).toBe(crossing.race);
     expect(stopped.raceTelemetry).toBe(crossing.raceTelemetry);
     expect(stopped.tick).toBe(crossing.tick + FINISH_COAST_TICKS);
@@ -86,4 +92,5 @@ for (const v of vehicleRegistry.listVehicles())
     expect(r.getSnapshot()).toBe(stopped);
     r.reset();
     expect(r.getSnapshot().race.phase).toBe("idle");
+    expect(r.getSnapshot().postRace).toEqual({phase:"idle"});
   });
