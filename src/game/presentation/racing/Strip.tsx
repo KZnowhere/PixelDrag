@@ -19,7 +19,8 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
-import { canPresentPostRaceSlip } from "../../domain/racing/postRace";
+import { canPresentPostRaceSlip, isPostRaceMotionActive } from "../../domain/racing/postRace";
+import type { RaceState } from "../../domain/racing/session";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
 import { Dashboard, Ribbon } from "./Dashboard";
@@ -89,6 +90,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     [paused, setPause] = useState(false),
     [details, show] = useState(false);
   const { staging: st, burnout: b, tree: t, aiMatch: m } = s;
+  const [skippedCinematic, setSkippedCinematic] = useState<RaceState | null>(null);
+  const cinematicEnabled = skippedCinematic !== s.race;
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
@@ -256,7 +259,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   return (
     <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen")}>
       <div className="strip">
-        <GameHost />
+        <GameHost cinematicEnabled={cinematicEnabled} />
         {heat && (
           <div className="heat-card">
             {heatInfo.map((label) => (
@@ -410,6 +413,9 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
       ) : (
         <>
           <div className="race-actions">
+            {isPostRaceMotionActive(s.postRace) && cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard" && (
+              <button type="button" onClick={() => setSkippedCinematic(s.race)}>Skip cinematic</button>
+            )}
             <PixelIconButton
               icon="pause"
               label="Pause"

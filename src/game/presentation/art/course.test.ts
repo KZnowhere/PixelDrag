@@ -14,3 +14,16 @@ for (const [id, length] of Object.entries(raceDistances))
       expect(end.nose).toBeCloseTo(end.finish);
     }
   });
+
+it("uses one world-to-screen projection throughout runoff in both orientations", () => {
+  const s = initialGameState("prototype-rwd");
+  const postRace = {phase:"deceleration" as const,finishTick:100,resultsReady:true,runoffLengthM:600,completionReason:null};
+  for(const [w,h] of [[270,400],[1100,230]]) {
+    const state = {...s, tick:160, postRace, vehicle:{...s.vehicle,distanceM:STAGE_END_M+raceDistances.quarter+20,speedMps:45}};
+    const view=camera(state,w,h);
+    expect(view.nose-view.finish).toBeCloseTo(20*view.scale);
+    expect(view.blend).toBe(1);
+    expect(camera(state,w,h,false).blend).toBe(0);
+    expect(camera({...state,settings:{...state.settings,reducedMotion:true}},w,h).blend).toBe(0);
+  }
+});

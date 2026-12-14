@@ -4,6 +4,7 @@ import { STAGE_END_M, STAGE_M, PRE_STAGE_M } from "../../domain/burnout/staging"
 import { treeLights } from "../../domain/burnout/tree";
 import { raceDistances } from "../../domain/racing/distances";
 import { brush, random, surface } from "./pixels";
+import { cinematicFraming } from "./cinematic";
 
 const palettes = {
   professional: ["#2184d8", "#a5ecff", "#385996", "#fc3c56"],
@@ -13,13 +14,18 @@ const palettes = {
   street: ["#050e39", "#1b80b0", "#142356", "#ec3897"],
   industrial: ["#29144f", "#f78886", "#642d56", "#fa8e3a"],
 };
-export function camera(s: GameState, w: number, h: number) {
+export function camera(s: GameState, w: number, h: number, cinematicEnabled = true) {
   const beam = "start" in s.race ? s.race.start.startBeamM : s.staging.originM + STAGE_END_M;
   const pos = s.vehicle.distanceM - beam;
-  const scale = Math.min(w / 11.8, h * (s.aiMatch?.phase ? 0.133 : 0.163));
-  const nose = w * 0.54;
+  const age = s.postRace.phase === "idle" ? null : s.tick - s.postRace.finishTick;
+  const { nose, scale, blend } = cinematicFraming(age, s.vehicle.speedMps, w, h, !!s.aiMatch,
+    cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard");
   const start = nose - pos * scale;
-  return { nose, scale, pos, start, finish: start + raceDistances[s.raceDistanceId] * scale };
+  // Atlas scroll uses a constant pixels/metre scale, preventing a reverse scroll
+  // caused by zooming out hundreds of metres from the origin.
+  const baseScale = Math.min(w / 11.8, h * (s.aiMatch ? .133 : .163));
+  const scroll = pos * baseScale + w * .54 - nose;
+  return { nose, scale, pos, start, finish: start + raceDistances[s.raceDistanceId] * scale, scroll, blend };
 }
 export function scenery(id: TrackId) {
   const [top, bottom, far, accent] = palettes[id],
@@ -138,14 +144,15 @@ export function scenery(id: TrackId) {
   }
   return { layers: [sky.canvas, background.canvas, near.canvas, road.canvas], accent };
 }
-export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: ReturnType<typeof scenery>) {
+export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: ReturnType<typeof scenery>,
+    view = camera(s, ctx.canvas.width, ctx.canvas.height)) {
   const { width: w, height: h } = ctx.canvas,
-    { pos, scale, start, finish } = camera(s, w, h);
+    { pos, scale, start, finish, scroll } = view;
   const { rect, oval, glow } = brush(ctx);
   const length = Math.round((640 * h) / 240);
   atlas.layers.forEach((layer, i) => {
     const factor = [0.025, 0.12, 0.45, 1][i];
-    const x0 = -Math.round((((pos * scale * factor) % length) + length) % length);
+    const x0 = -Math.round((((scroll * factor) % length) + length) % length);
     for (let x = x0; x < w; x += length) ctx.drawImage(layer, x, 0, length, h);
   });
   if (start >= -2 && start <= w) rect("#f7fbff", start - 1, 0.48 * h, 2, 0.48 * h);
