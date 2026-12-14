@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
+import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useTranslation } from "../settings/useSettings";
 import { Wordmark } from "../ui/Wordmark";
@@ -15,9 +16,7 @@ import { useOptionalSelectedVehicle } from "./VehicleCatalogPanel";
 export function CatalogGate({ section, children }: { section: string; children: ReactNode }) {
   const selected = useOptionalSelectedVehicle();
   const player = usePlayerProfile();
-  const bracket = player?.progression?.bracket;
-  const blockedEvent = !playableCatalog.fixtures && !!bracket &&
-    (!selected || bracket.opponents.some(o => !playableCatalog.has(o.vehicle)));
+  const blockedEvent = !playableCatalog.fixtures && projectVehicleOwnership(player?.progression).blockedEvent;
   const hasReleased = playableCatalog.listVehicles().length > 0;
   const available = section === "Shop" ? hasReleased : hasReleased && !!selected;
   return available && !blockedEvent ? children : <CatalogUnavailable section={section} blockedEvent={blockedEvent} />;
@@ -26,8 +25,7 @@ export function CatalogGate({ section, children }: { section: string; children: 
 export function CatalogUnavailable({ section, blockedEvent = false, archive = false }: { section: string; blockedEvent?: boolean; archive?: boolean }) {
   const t = useTranslation();
   const player = usePlayerProfile();
-  const owned = player?.progression?.vehicles ?? [];
-  const legacy = owned.filter(car => !playableCatalog.has(car.configuration.vehicleId));
+  const { archived: legacy } = projectVehicleOwnership(player?.progression);
   const [index, choose] = useState(0);
   const count = playableCatalog.listVehicles().length;
   const noCatalog = count === 0;

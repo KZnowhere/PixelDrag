@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createProfile, openGame, waitSaved } from "./helpers";
+import { createProfile, openGame, waitSaved, seedBeforeBoot, readSlot, readProfiles, v1 } from "./helpers";
 
 test("normal build exposes no prototype cars even through direct route queries", async ({ page }) => {
   const errors: string[] = [];
@@ -38,4 +38,30 @@ test("empty catalog keeps navigation available without race controls", async ({ 
   await notice.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.locator(".sprite-car,canvas")).toHaveCount(0);
+});
+
+
+test("legacy vehicle and tuning survive production migration and reload", async ({ page }) => {
+  const old = v1("Legacy Driver");
+  const configuration = { vehicleId: "prototype-rwd", engineId: "petrol-i6-turbo", transmissionId: "manual-6-sport", layout: "RWD" };
+  const progression = { version: 1, avatar: null, createdAt: null, lastPlayedAt: null, reputation: 5,
+    vehicles: [{ id: "old-owned", configuration, tune: { final: 3.5 }, style: { paint: 2 } }],
+    activeVehicleId: "old-owned", parts: [],
+    builds: [{ id: "old-build", vehicleId: "old-owned", configuration }],
+    tuningPresets: [{ id: "old-preset", vehicleId: "old-owned", name: "Quarter", values: { final: 3.5 } }],
+    raceHistory: [], achievements: ["first-race"], unlocks: ["garage"] };
+  const current = { ...old, progress: { ...old.progress, player: { ...old.progress.player, progression } } };
+  const source = { revision: 1, current, backup: current };
+  await seedBeforeBoot(page, source);
+  await openGame(page, "/garage");
+  await expect(page.getByRole("region", { name: "Saved vehicle archive" })).toBeVisible();
+  await expect(page.getByText("Prototype RWD", { exact: true })).toBeVisible();
+  await expect(page.locator(".sprite-car,canvas")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Saved vehicle archive" })).toBeVisible();
+  await waitSaved(page);
+  const profiles = await readProfiles(page);
+  expect(profiles.profiles[0].current.progress.player).toMatchObject({ credits: 12345, progression });
+  expect(profiles.profiles[0].current.version).toBe(2);
+  expect(await readSlot(page)).toEqual(source);
 });

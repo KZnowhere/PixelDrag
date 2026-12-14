@@ -166,8 +166,9 @@ export function createProfileSession(
           throw new Error("Profile already exists; select it before restoring");
         await flush();
         if (dirty()) throw new Error("Guest settings changed during save; retry import");
-        const imported = makeSave(doc.progress, now());
-        snapshot = await repo.create(snapshot.revision, imported);
+        // Preserve the source timestamp and payload on an explicit new-identity import.
+        const imported = doc;
+        snapshot = await repo.importProfile(snapshot.revision, imported);
         if (dirty())
           throw new Error("Profile imported; guest settings changed. Save and select the imported profile.");
         apply(imported);
@@ -177,7 +178,7 @@ export function createProfileSession(
         throw new Error("Backup belongs to another profile");
       const next = makeSave(doc.progress, now());
       snapshot = activeId
-        ? await repo.save(snapshot.revision, activeId, next)
+        ? await repo.restore(snapshot.revision, activeId, next)
         : await repo.saveGuest(snapshot.revision, next);
       apply(next);
     });

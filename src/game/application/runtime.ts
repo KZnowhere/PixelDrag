@@ -67,7 +67,8 @@ import { emptyPowertrain, parkedPowertrain, type PowertrainState } from "../doma
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { DEFAULT_TRACK_ID, resolveTrack, type TrackId } from "../domain/racing/tracks";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
-import { assertNewOwnership, playableCatalog } from "../domain/vehicles/availability";
+import { playableCatalog } from "../domain/vehicles/availability";
+import { assertLegacyOwnershipPreserved, choosePlayableModel } from "../domain/vehicles/legacyOwnership";
 import { parseWalletLedger, type WalletLedger } from "../domain/economy/ledger";
 import { validateBalance } from "../domain/economy/wallet";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
@@ -201,16 +202,8 @@ export function createGameRuntime(
   const clock = new FixedStepClock(catchUp);
   const input = createInputController();
   const listeners = new Set<() => void>();
-  const chooseVehicle = (p?: PlayerProgression, preferred?: string | null): string | null => {
-    const owned = p?.vehicles.filter(car => availability.has(car.configuration.vehicleId)) ?? [];
-    const selected = owned.find(car => car.id === p?.activeVehicleId);
-    if (selected) return selected.configuration.vehicleId;
-    if (preferred && owned.some(car => car.configuration.vehicleId === preferred)) return preferred;
-    if (owned.length) return owned[0].configuration.vehicleId;
-    // Fixture-only loan cars preserve mechanical and gameplay regression scenarios.
-    return availability.fixtures ? (preferred && availability.has(preferred) ? preferred :
-      availability.listVehicles()[0]?.id ?? null) : null;
-  };
+  const chooseVehicle = (p?: PlayerProgression, preferred?: string | null) =>
+    choosePlayableModel(p, preferred, availability);
   let state = initialGameState(chooseVehicle());
   const canDrive = () => state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
     (availability.fixtures || !!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId));
@@ -706,7 +699,7 @@ export function createGameRuntime(
       exclusive(() => {
         if (!state.player || state.status !== "paused") throw new Error("Pause and select a profile first");
         const progression = parseProgression(value);
-        assertNewOwnership(state.player.progression, progression, availability);
+        assertLegacyOwnershipPreserved(state.player.progression, progression, availability);
         const id = chooseVehicle(progression, state.selectedVehicleId);
         input.clear();
         clock.reset();
