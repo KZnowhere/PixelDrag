@@ -9,12 +9,15 @@ import * as workshop from "../workshop";
 describe("CP02 part classification and preservation", () => {
   it("preserves every original ID, slot, name, price, stat and classification", () => {
     expect(parts).toHaveLength(47);
-    expect(partRegistry.list()).toEqual(baseline.parts.map(p => ({
+    const original = partRegistry.list().slice(0, baseline.parts.length);
+    expect(original).toEqual(baseline.parts.map(p => ({
       id: p.id, slot: p.slot, name: p.name, price: p.priceCredits, stat: p.stat,
       ...classifications[p.id as keyof typeof classifications],
     })));
-    expect(partRegistry.list().map(p => p.kind)).toEqual(baseline.parts.map(p => p.classification));
-    expect(partRegistry.cosmetic().map(p => p.id)).toEqual(["titanium"]);
+    expect(original.map(p => p.kind)).toEqual(baseline.parts.map(p => p.classification));
+    expect(partRegistry.cosmetic().map(p => p.id)).toEqual([
+      "titanium", "wheel_01", "wheel_02", "wheel_03", "wheel_04", "wheel_05", "wheel_06",
+    ]);
     expect(partRegistry.performance()).toHaveLength(46);
     expect(partRegistry.performance().filter(p => p.kind === "FUNCTIONAL")).toHaveLength(9);
     expect(Object.isFrozen(partRegistry.list())).toBe(true);

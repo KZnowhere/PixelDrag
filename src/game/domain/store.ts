@@ -2,6 +2,7 @@ import { dieselParts } from "./vehicles/dieselParts";
 import { classifications, createPartRegistry, type Classification } from "./parts/registry";
 import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from "./parts/equipment";
 import { parseStyle, type Style } from "./parts/style";
+import { wheelCatalog, wheelParts } from "./parts/wheels";
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
@@ -22,6 +23,7 @@ const prices = {
   drag: 9950,
 };
 export const price = (v: ChassisDefinition) => vehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
+/** Released items only. This list also authorizes transactions and persisted installations. */
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },
   { id: "radial", slot: "Tires", name: "Drag radial", price: 700, stat: "1.35 μ" },
@@ -61,8 +63,11 @@ export const parts = [
   ...dieselParts,
 ] as const;
 export type Part = (typeof parts)[number];
-// Read-only projection; legacy store, slots, prices, fitment and transactions are unchanged.
-export const partRegistry = createPartRegistry(parts, classifications satisfies Record<Part["id"], Classification>);
+// Classify upcoming rims immediately so even an in-memory draft is mechanically inert.
+const catalogParts = [...parts, ...wheelParts] as const;
+type CatalogPart = (typeof catalogParts)[number];
+export const partRegistry = createPartRegistry(catalogParts,
+  classifications satisfies Record<CatalogPart["id"], Classification>);
 export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle) {
   const { engine, transmission, drive } = catalog.resolveConfiguration(
     car?.configuration ?? catalog.stockConfiguration(v.id),
@@ -109,16 +114,14 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
       return true;
   }
 }
-export type EquipmentSlot = Part["slot"] | "Exhaust tip";
-export const equipmentSlot = (item: Part): EquipmentSlot => effectiveSlot(partRegistry.get(item.id)) as EquipmentSlot;
+export type EquipmentSlot = CatalogPart["slot"] | "Exhaust tip";
+export const equipmentSlot = (item: CatalogPart): EquipmentSlot => effectiveSlot(partRegistry.get(item.id)) as EquipmentSlot;
 export const installed = (car: OwnedVehicle | undefined, slot: EquipmentSlot) =>
-  parts.find(item => equipmentSlot(item) === slot && car?.installed?.includes(item.id));
-export const installedFor = (car: OwnedVehicle | undefined, item: Part) => installed(car, equipmentSlot(item));
-export const partCategory = (item: Part) => categoryOf(partRegistry.get(item.id));
-export const projectInventory = (p: PlayerProgression) => inventoryProjection(p.parts, id => {
-  const item = parts.find(t => t.id === id);
-  return item ? partCategory(item) : "unknown";
-});
+  catalogParts.find(item => equipmentSlot(item) === slot && car?.installed?.includes(item.id));
+export const installedFor = (car: OwnedVehicle | undefined, item: CatalogPart) => installed(car, equipmentSlot(item));
+export const partCategory = (item: CatalogPart) => categoryOf(partRegistry.get(item.id));
+export const projectInventory = (p: PlayerProgression) => inventoryProjection(p.parts, id =>
+  partRegistry.has(id) ? categoryOf(partRegistry.get(id)) : "unknown");
 const slotForId = (id: string) => effectiveSlot(partRegistry.get(id));
 export const appearance = (car?: OwnedVehicle) => {
   const wheel = installed(car, "Wheels"),
@@ -147,10 +150,18 @@ export function acquire(p: PlayerProgression, id: string, vehicleId: string, ava
     vehicles: [...p.vehicles, { id, configuration: catalog.stockConfiguration(vehicleId) }],
   };
 }
-export const quantity = (p: PlayerProgression, item: Part) =>
+export const quantity = (p: PlayerProgression, item: CatalogPart) =>
   p.parts.filter((t) => t.partId === item.id).reduce((n, t) => n + t.quantity, 0);
-export const reserved = (p: PlayerProgression, item: Part) =>
+export const reserved = (p: PlayerProgression, item: CatalogPart) =>
   p.vehicles.filter((v) => v.installed?.includes(item.id)).length;
+/** Profile and vehicle state are derived on demand, never stored on shared definitions. */
+export function wheelOptions(p: PlayerProgression, ownedVehicleId = p.activeVehicleId) {
+  const car = p.vehicles.find(v => v.id === ownedVehicleId);
+  return Object.freeze(wheelCatalog.map(wheel => {
+    const owned = quantity(p, wheel) > 0;
+    return Object.freeze({ wheel, owned, equipped: owned && !!car?.installed?.includes(wheel.id) });
+  }));
+}
 export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
   const canonical = parts.find(t => t.id === item.id);
   if (!canonical || (delta !== 1 && delta !== -1)) throw Error("Invalid part transaction");

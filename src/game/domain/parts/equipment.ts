@@ -7,7 +7,7 @@ export type InventoryCategory = EquipmentCategory | "unknown";
  * Functional parts occupy their performance slot once. Visual binding is not a second item.
  */
 export function effectiveSlot(part: Pick<ClassifiedPart, "kind" | "slot">): string {
-  return part.kind === "COSMETIC" ? "Exhaust tip" : part.slot;
+  return part.kind === "COSMETIC" && part.slot === "Exhaust" ? "Exhaust tip" : part.slot;
 }
 
 export function categoryOf(part: Pick<ClassifiedPart, "kind">): EquipmentCategory {

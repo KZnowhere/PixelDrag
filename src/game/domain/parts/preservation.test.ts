@@ -9,7 +9,7 @@ describe("CP08 original content preservation",()=>{
   it("retains original catalog identities, descriptions, prices, classifications and free trim choices",()=>{
     expect(parts.map(p=>({id:p.id,slot:p.slot,name:p.name,priceCredits:p.price,stat:p.stat})))
       .toEqual(baseline.parts.map(({id,slot,name,priceCredits,stat})=>({id,slot,name,priceCredits,stat})));
-    expect(partRegistry.list().map(p=>p.kind)).toEqual(baseline.parts.map(p=>p.classification));
+    expect(parts.map(p=>partRegistry.get(p.id).kind)).toEqual(baseline.parts.map(p=>p.classification));
     expect(new Set(parts.map(equipmentSlot)).size).toBe(30);
     expect(styleOptions).toEqual(baseline.styles.generic);
     expect(truckOptions).toEqual(baseline.styles.kairo);
