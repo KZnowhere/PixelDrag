@@ -26,8 +26,11 @@ export function stockPhysics(powertrain: Powertrain): PhysicsSetup {
   const tire = (radius: number, widthMm: number): Tire => ({
     compound: "street", widthMm, rimInches: 16, aspectRatio: (radius - .2032) / (widthMm / 1000), pressureKpa: 205,
   });
-  return { powertrain, frontTire: tire(powertrain.chassis.frontTireRadiusM, 215),
-    rearTire: tire(powertrain.chassis.rearTireRadiusM, 235), suspension: roadSuspension };
+  const { factoryTire, suspension, frontTireRadiusM, rearTireRadiusM } = powertrain.chassis;
+  return {
+    powertrain, frontTire: factoryTire ?? tire(frontTireRadiusM, 215),
+    rearTire: factoryTire ?? tire(rearTireRadiusM, 235), suspension: suspension ?? roadSuspension,
+  };
 }
 export function parkedVehicle(ambientC: number): PhysicsState {
   return Object.freeze({ ...stationary, front: Object.freeze(coldAxle(ambientC)), rear: Object.freeze(coldAxle(ambientC)), pitch: levelPitch });

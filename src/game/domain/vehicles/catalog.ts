@@ -28,6 +28,7 @@ export function validateTransmission(t: TransmissionDefinition): void {
   validateIdentity(t);
   validateTransmissionFitment(t.fitment);
   if (!gearboxKinds.includes(t.kind) || ![t.shiftTimeS, t.efficiency, t.capacityNm, t.stallMultiplier].every(positive) ||
+      (t.couplingNmS !== undefined && !positive(t.couplingNmS)) ||
       t.efficiency > 1 || t.stallMultiplier < 1 || t.stallMultiplier > 3 || !Array.isArray(t.forwardRatios) || !t.forwardRatios.length ||
       !Array.from(t.forwardRatios).every((ratio, i) => positive(ratio) && (i === 0 || ratio < t.forwardRatios[i - 1])) ||
       !Number.isFinite(t.reverseRatio) || t.reverseRatio >= 0 || !positive(t.finalDriveRatio)) fail("Invalid transmission: " + t.id);
@@ -58,7 +59,11 @@ function index<T extends { id: string }>(values: readonly T[], validate: (v: T) 
 export function createVehicleRegistry(data: VehicleCatalog) {
   const engines = index(data.engines, validateEngine, v => Object.freeze({ ...v, packaging: Object.freeze({ ...v.packaging }), torqueCurve: Object.freeze(v.torqueCurve.map(([rpm, nm]) => Object.freeze([rpm, nm] as const))) }));
   const transmissions = index(data.transmissions, validateTransmission, v => Object.freeze({ ...v, fitment: Object.freeze({ ...v.fitment, layouts: Object.freeze([...v.fitment.layouts]) }), forwardRatios: Object.freeze([...v.forwardRatios]) }));
-  const vehicles = index(data.vehicles, validateChassis, v => Object.freeze({ ...v }));
+  const vehicles = index(data.vehicles, validateChassis, v => Object.freeze({
+    ...v,
+    ...(v.factoryTire && { factoryTire: Object.freeze({ ...v.factoryTire }) }),
+    ...(v.suspension && { suspension: Object.freeze({ ...v.suspension }) }),
+  }));
   if (!vehicles.size) fail("Empty vehicle registry");
   for (const v of vehicles.values()) {
     if (!engines.has(v.stockEngineId) || !transmissions.has(v.stockTransmissionId)) fail("Missing stock powertrain: " + v.id);

@@ -148,6 +148,7 @@ export function parseProgression(value: unknown): PlayerProgression {
                 configuration(v.configuration),
                 v.tune,
                 Array.isArray(v.installed) && v.installed.includes("n2o"),
+                Array.isArray(v.installed) ? v.installed : [],
               ),
             }),
         ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 48) }),

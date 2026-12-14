@@ -4,7 +4,7 @@ import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { emptyProgression } from "./progression";
 it("measures the current catalog over three physical beams", () => {
   const cars = catalog.listVehicles();
-  expect(cars.length).toBe(11);
+  expect(cars.length).toBe(12);
   expect(new Set(cars.map((c) => [c.massKg, c.dragCoefficient, c.stockEngineId].join("-"))).size).toBe(
     cars.length,
   );
@@ -26,6 +26,7 @@ it("measures the current catalog over three physical beams", () => {
     "mesa-pickup": "C",
     "foundry-68": "A",
     "rail-special": "X",
+    "kairo-d300-ec-2026": "D",
   });
   expect(new Set(scores.map((s) => s.grade)).size).toBe(7);
 }, 30000);

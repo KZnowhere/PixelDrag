@@ -30,7 +30,7 @@ it("counts real wins by local calendar and never pays the same daily or monthly 
   expect(goals(p, today)).toMatchObject({ dailyDone: true, monthlyDone: true, blueprint: true });
   expect(goals(p, new Date(2026, 11, 1))).toMatchObject({ dailyDone: false, monthlyDone: false, wins: 0 });
   const claimed = parseProgression(redeemBlueprint(p));
-  expect(goals(claimed, today)).toMatchObject({ owned: true, collection: 2, target: 11 });
+  expect(goals(claimed, today)).toMatchObject({ owned: true, collection: 2, target: 12 });
   expect(claimed.activeVehicleId).toBe("car1");
   expect(() => redeemBlueprint(claimed)).toThrow();
   expect(() => redeemBlueprint(acquire(p, "car2", "arc-sport"))).toThrow();

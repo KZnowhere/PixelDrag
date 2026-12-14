@@ -4,6 +4,8 @@ import type { inductionResponse } from "../powertrain/induction";
 import type { EngineCalibration } from "../powertrain/engine";
 import type { PlatformId, VehicleCategory } from "./platform";
 import type { VehicleDefinition } from "../vehicle";
+import type { Tire } from "../physics/tire";
+import type { Suspension } from "../physics/suspension";
 
 /** All quantities use SI units except explicitly named RPM and dimensionless ratios. */
 export type Drivetrain = VehicleDefinition["drivetrain"];
@@ -22,6 +24,8 @@ export interface EngineDefinition extends EngineCalibration {
   readonly limiterRpm: number;
 }
 export interface TransmissionDefinition {
+  /** Torque transmitted per rad/s of speed difference across the coupling. */
+  readonly couplingNmS?: number;
   readonly id: string;
   readonly name: string;
   readonly fitment: TransmissionFitment;
@@ -35,6 +39,11 @@ export interface TransmissionDefinition {
   readonly finalDriveRatio: number;
 }
 export interface ChassisDefinition extends VehicleDefinition {
+  readonly price?: number;
+  readonly factoryTire?: Tire;
+  readonly suspension?: Suspension;
+  readonly rearDifferential?: "open" | "limited-slip";
+  readonly splitTires?: boolean;
   readonly name: string;
   readonly category: VehicleCategory;
   readonly platformId: PlatformId;

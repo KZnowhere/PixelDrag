@@ -55,7 +55,7 @@ export function transmitTorque(box: TransmissionDefinition, state: GearboxState,
   const slipRadS = pumpOmega - turbineOmega;
   const engagement = 1 - clamp(clutchPedal, 0, 1);
   const capacity = box.capacityNm * engagement;
-  const crankLoadNm = clamp(slipRadS * (converter ? 1.5 : 4) * engagement, -capacity, capacity);
+  const crankLoadNm = clamp(slipRadS * (box.couplingNmS ?? (converter ? 1.5 : 4)) * engagement, -capacity, capacity);
   const speedRatio = clamp(turbineOmega / Math.max(1, pumpOmega), 0, 1);
   const multiplication = converter && crankLoadNm > 0 ? 1 + (box.stallMultiplier - 1) * (1 - speedRatio) : 1;
   return { crankLoadNm, outputNm: crankLoadNm * ratio * box.efficiency * multiplication, slipRadS };

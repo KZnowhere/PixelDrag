@@ -123,7 +123,8 @@ export function Store() {
       ? appearance({
           id: "display",
           style: owned?.style,
-          configuration: catalog.stockConfiguration(v.id),
+          tune: owned?.tune,
+          configuration: owned?.configuration ?? catalog.stockConfiguration(v.id),
           installed: [...(owned?.installed ?? []).filter((id) => id !== current?.id), item.id],
         })
       : look;
@@ -158,7 +159,7 @@ export function Store() {
             }}
           >
             {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
-              <option key={f}>{f}</option>
+              <option key={f} value={f}>{!dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}</option>
             ))}
             {dealer && (
               <>
