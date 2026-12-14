@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { createCatalogAvailability } from "../domain/vehicles/availability";
-import { createGameRuntime, FINISH_COAST_TICKS } from "./runtime";
+import { createGameRuntime } from "./runtime";
+import { RUNOFF_MAX_TICKS, runoffAtRest } from "../domain/racing/runoff";
 import { canReady } from "../domain/burnout/staging";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 
@@ -79,14 +80,20 @@ for (const v of vehicleRegistry.listVehicles())
     expect(coast.postRace).toMatchObject({phase:"cinematic",resultsReady:true});
     expect(coast.raceTelemetry).toBe(crossing.raceTelemetry);
     expect(r.getPedals().throttle).toBe(0);
-    for (let i = 1; i < FINISH_COAST_TICKS; i++) advance();
+    for (let i = 1; i <= RUNOFF_MAX_TICKS && r.getSnapshot().status === "running"; i++) {
+      advance();
+      const s = r.getSnapshot();
+      expect(s.vehicle.speedMps).toBeGreaterThanOrEqual(0);
+      expect(s.race).toBe(crossing.race);
+    }
     const stopped = r.getSnapshot();
     expect(stopped.status).toBe("paused");
-    expect(stopped.postRace).toMatchObject({phase:"complete",resultsReady:true});
-    expect(phases).toEqual(["finishCrossed","cinematic","deceleration","complete"]);
+    expect(stopped.postRace).toMatchObject({phase:"complete",resultsReady:true,completionReason:"stopped"});
+    expect(runoffAtRest(stopped.vehicle.speedMps, stopped.vehicle.front.omega, stopped.vehicle.rear.omega)).toBe(true);
+    expect([...new Set(phases)]).toEqual(["finishCrossed","cinematic","deceleration","complete"]);
     expect(stopped.race).toBe(crossing.race);
     expect(stopped.raceTelemetry).toBe(crossing.raceTelemetry);
-    expect(stopped.tick).toBe(crossing.tick + FINISH_COAST_TICKS);
+    expect(stopped.tick).toBeGreaterThan(crossing.tick + 30);
     expect(finishEvents).toBe(1);
     advance();
     expect(r.getSnapshot()).toBe(stopped);

@@ -1,7 +1,7 @@
 import { axleGripLimitNm } from "../powertrain/drivetrain";
 import { stepPowertrain, type Pedals, type Powertrain, type PowertrainState } from "../powertrain/assembly";
 import type { EngineInput } from "../powertrain/engine";
-import { advanceMotion, stationary, type Motion } from "./longitudinal";
+import { advanceMotion, advanceBrakingMotion, stationary, type Motion } from "./longitudinal";
 import { axleLoads, gravityMps2 } from "./loads";
 import { resistanceN, type Road } from "./resistance";
 import { axleBrakes, levelPitch, roadSuspension, stepSuspension, type Pitch, type Suspension } from "./suspension";
@@ -37,6 +37,8 @@ export function parkedVehicle(ambientC: number): PhysicsState {
 }
 export interface DriverInput extends Pedals {
   readonly automatic: boolean;
+  /** Shutdown-area-only forward rest constraint, enabled with disconnected drive and brakes. */
+  readonly stopAtRest?: boolean;
   readonly handling?: "arcade" | "simulation";
   readonly holdAxle?: "front" | "rear";
   readonly brakeAxles?: "front" | "rear" | "both";
@@ -77,7 +79,9 @@ function integrateVehicle(setup: PhysicsSetup, vehicle: PhysicsState, previous: 
   const front = axle("front", loads.frontN, powertrain.frontNm);
   const rear = axle("rear", loads.rearN, powertrain.rearNm);
   const resistance = resistanceN(vehicle.speedMps, car.massKg, car.chassis.dragCoefficient * car.chassis.frontalAreaM2, road);
-  const motion = advanceMotion(vehicle, front.forceN + rear.forceN - resistance, car.massKg, dt);
+  const integrateMotion = input.stopAtRest && input.throttle === 0 && input.clutch === 1 && input.brake > 0
+    ? advanceBrakingMotion : advanceMotion;
+  const motion = integrateMotion(vehicle, front.forceN + rear.forceN - resistance, car.massKg, dt);
   const transferN = (car.massKg * gravityMps2) * car.frontMassFraction - loads.frontN;
   const pitch = stepSuspension(setup.suspension, vehicle.pitch, transferN, car.massKg, dt);
   return { powertrain, vehicle: Object.freeze({ ...motion, front: Object.freeze(front.axle), rear: Object.freeze(rear.axle), pitch: Object.freeze(pitch) }) };

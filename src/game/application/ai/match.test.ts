@@ -1,5 +1,6 @@
 import {describe,expect,it,vi} from "vitest";
-import {createGameRuntime,FINISH_COAST_TICKS} from "../runtime";
+import {createGameRuntime} from "../runtime";
+import {RUNOFF_MAX_TICKS,runoffAtRest} from "../../domain/racing/runoff";
 import {STEP_MS} from "../clock";
 import {canReady,stagingPosition} from "../../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../../domain/burnout/tree";
@@ -67,7 +68,7 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
       finishedPlayer??=s.race;
       expect(s.race).toBe(finishedPlayer);
       expect(s.postRace).toMatchObject({resultsReady:false});
-      if(s.tick-s.race.finish.snapshotTick>=FINISH_COAST_TICKS){
+      if(s.postRace.phase==="complete"){
         frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);
       }
     }else if(isTerminalRace(s.race)){frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);}
@@ -81,7 +82,7 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
     game.advance(STEP_MS);
   }
   // The winner is already decided; a bounded player coast may still be running.
-  for(let i=0;i<FINISH_COAST_TICKS&&game.getSnapshot().status==="running";i++)game.advance(STEP_MS);
+  for(let i=0;i<RUNOFF_MAX_TICKS&&game.getSnapshot().status==="running";i++)game.advance(STEP_MS);
   return game.getSnapshot();
 }
 describe("AI07 shared clock head-to-head",()=>{
@@ -90,7 +91,7 @@ describe("AI07 shared clock head-to-head",()=>{
     game.on("raceFinished",finished);
     const end=drive(game,mode),m=end.aiMatch!;
     expect(end.status).toBe("paused");expect(m.phase).toBe("complete");
-    expect(end.postRace).toMatchObject({phase:"complete",resultsReady:true});
+    expect(end.postRace).toMatchObject({phase:"complete",resultsReady:true,completionReason:"stopped"});
     expect(end.race.phase).toBe("finished");expect(m.race.phase).toBe("finished");
     if(end.race.phase!=="finished"||m.race.phase!=="finished")throw Error("Missing finish");
     expect(end.race.start.greenElapsedMs).toBeCloseTo(m.race.start.greenElapsedMs,8);
@@ -102,7 +103,7 @@ describe("AI07 shared clock head-to-head",()=>{
     expect(m.telemetry?.samples.length).toBeLessThanOrEqual(1802);
     expect(end.raceTelemetry?.closed).toBe(true);
     expect(end.vehicle.distanceM).toBeGreaterThan(end.race.finish.finishBeamM);
-    expect(end.tick-end.race.finish.snapshotTick).toBeGreaterThanOrEqual(FINISH_COAST_TICKS);
+    expect(runoffAtRest(end.vehicle.speedMps,end.vehicle.front.omega,end.vehicle.rear.omega)).toBe(true);
     expect(finished).toHaveBeenCalledTimes(1);expect(game.getProgress()).toEqual(progress);
     game.advance(STEP_MS*4);expect(game.getSnapshot()).toBe(end);
     game.reset();expect(game.getSnapshot().aiMatch).toBeNull();

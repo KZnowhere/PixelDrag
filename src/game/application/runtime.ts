@@ -15,7 +15,9 @@ import {
 } from "../domain/racing/telemetry";
 import type { TimedRaceFinish } from "../domain/racing/timing";
 import { idlePostRace, synchronizePostRace, isPostRaceMotionActive, type PostRaceState } from "../domain/racing/postRace";
-export { FINISH_COAST_TICKS } from "../domain/racing/postRace";
+import { planRunoffLength, runoffAtRest, runoffPedals } from "../domain/racing/runoff";
+import { radiusM } from "../domain/physics/tire";
+import type { PhysicsSetup } from "../domain/physics/vehicle";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
 import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
 import {
@@ -146,6 +148,11 @@ export function requireVehicleId(id: string | null): string {
 const stockPowertrain = (id: string) =>
   vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
+function runoffBrakeCapability(setup: PhysicsSetup): number {
+  const radius = (radiusM(setup.frontTire) + radiusM(setup.rearTire)) / 2;
+  return setup.suspension.maxBrakeTorqueNm / (setup.powertrain.massKg * radius);
+}
+
 export function initialGameState(
   selectedVehicleId: string | null = playableCatalog.fixtures ? playableCatalog.listVehicles()[0]?.id ?? null : null,
   raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE,
@@ -272,9 +279,11 @@ export function createGameRuntime(
       if (spraying) current = Object.freeze({ ...current, nitrousTicks: previous.nitrousTicks + 1 });
       const pedals = {
         ...inputFrame,
-        // Release the controls after the official crossing, without changing
-        // position, velocity, gear or RPM directly. Ignore held/repeated inputs.
-        ...(playerFinished ? { throttle: 0, brake: 0, clutch: 0, shifts: [] } : {}),
+        // Ignore held controls after timing completes; the shutdown controller
+        // drives the original physical brake, clutch and tire model.
+        ...(previous.race.phase === "finished" ? runoffPedals(
+          previous.tick - previous.race.finish.snapshotTick, previous.vehicle.speedMps, runoffBrakeCapability(setup),
+        ) : {}),
         automatic: assists.automatic && previous.race.phase === "racing",
         engineControls: { ecu: setup.ecu, nitrous: spraying },
       };
@@ -403,11 +412,18 @@ export function createGameRuntime(
     }
     // Official timing is already frozen. Motion and result availability now
     // have their own lifecycle; an unresolved rival must keep the clock alive.
+    const finish = current.race.phase === "finished" ? current.race.finish : null;
     const postRace = synchronizePostRace(
-      current.postRace,
-      current.race.phase === "finished" ? current.race.finish.snapshotTick : null,
-      current.tick,
+      current.postRace, finish?.snapshotTick ?? null, current.tick,
       current.aiMatch?.phase === "running",
+      {
+        atRest: runoffAtRest(current.vehicle.speedMps, current.vehicle.front.omega, current.vehicle.rear.omega),
+        travelM: finish ? current.vehicle.distanceM - finish.finishBeamM : 0,
+        remainingM: finish && setup ? planRunoffLength(
+          current.postRace.phase === "idle" ? finish.finishSpeedMps : current.vehicle.speedMps,
+          runoffBrakeCapability(setup), resolveTrack(current.trackId).road.grip,
+        ) : 100,
+      },
       action !== "tick" && current.status === "paused",
     );
     if (postRace !== current.postRace) current = Object.freeze({ ...current, postRace });

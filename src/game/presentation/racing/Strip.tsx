@@ -206,7 +206,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
         ? "WAIT FOR GREEN"
         : t.phase === "launched"
           ? s.race.phase === "finished"
-            ? m?.phase === "running" ? "RIVAL RACING" : "FINISH • COASTING"
+            ? s.postRace.phase === "deceleration" ? "FINISH • BRAKING"
+              : s.postRace.phase === "complete" && m?.phase === "running" ? "RIVAL RACING" : "FINISH • COASTING"
             : auto
               ? "AUTO"
               : "MANUAL"

@@ -169,6 +169,22 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
     rect("#12142d", finish - 3, 0.25 * h, 6, 0.22 * h);
     rect("#fff45b", finish - 8, 0.25 * h, 16, 10);
   }
+  // The road atlas already scrolls without a hard boundary. Mark the dynamically
+  // provisioned shutdown area in world metres, after (not instead of) the timing beam.
+  if (s.postRace.phase !== "idle") {
+    const finishM = raceDistances[s.raceDistanceId];
+    const first = Math.max(0, Math.floor((pos - w / scale - finishM) / 50) * 50);
+    const last = Math.min(s.postRace.runoffLengthM, pos + w / scale - finishM);
+    for (let d = first; d <= last; d += 50) {
+      const marker = start + (finishM + d) * scale;
+      if (marker < -50 || marker > w + 50) continue;
+      rect("#102337", marker - 22, h * .39, 44, 14);
+      ctx.fillStyle = "#f9d66b";
+      ctx.textAlign = "center";
+      ctx.font = "12px Jersey";
+      ctx.fillText(d === 0 ? "RUNOFF" : "+" + d + "m", Math.round(marker), Math.round(h * .39) + 10);
+    }
+  }
   const x = Math.round(start + scale * 1.35);
   if (x < -40 || x > w + 40) return;
   const lights = treeLights(s.tree);

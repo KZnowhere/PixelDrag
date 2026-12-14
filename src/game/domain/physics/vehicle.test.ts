@@ -29,3 +29,26 @@ it("keeps a neutral, unpowered vehicle stationary and both tires at ambient", ()
   for (let i=0; i<300; i++) state = stepVehicle(setup, state.vehicle, state.powertrain, { ...pedals, throttle: 0, automatic: false }, dryStrip, 1/60);
   expect(state.vehicle).toEqual(parkedVehicle(20));
 });
+
+it.each([.72, 1, 1.08])("uses actual vehicle braking to reach rest on grip %s", grip => {
+  const setup = stockPhysics(base);
+  let state = { powertrain: parkedPowertrain(base), vehicle: parkedVehicle(20) };
+  for (let i = 0; i < 600; i++) state = stepVehicle(setup, state.vehicle, state.powertrain, pedals, { ...dryStrip, grip }, 1/60);
+  const crossing = state.vehicle;
+  expect(crossing.speedMps).toBeGreaterThan(10);
+  let stopped = false;
+  for (let i = 0; i < 7200; i++) {
+    const previous = state.vehicle;
+    const ramp = Math.min(1, Math.max(0, (i - 29) / 45));
+    state = stepVehicle(setup, previous, state.powertrain,
+      { throttle:0, brake:ramp*.65, clutch:i>=30?1:0, shifts:[], automatic:false, stopAtRest:i>=30 },
+      { ...dryStrip, grip }, 1/60);
+    expect(state.vehicle.distanceM).toBeGreaterThanOrEqual(previous.distanceM);
+    expect(state.vehicle.speedMps).toBeGreaterThanOrEqual(0);
+    if (Math.abs(state.vehicle.speedMps)<=.1 && Math.abs(state.vehicle.front.omega)<=.5 && Math.abs(state.vehicle.rear.omega)<=.5) {
+      stopped=true;break;
+    }
+  }
+  expect(stopped).toBe(true);
+  expect(state.vehicle.distanceM).toBeGreaterThan(crossing.distanceM);
+});
