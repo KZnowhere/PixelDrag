@@ -7,3 +7,5 @@
 - Keep this PR Draft until all checks and real device tests pass. No merge, production deploy, catalog changes or database migration. Remove the temporary diagnostic wrapper from the PR before merge if no longer needed.
 
 First Vercel attempt: lint passed; tsc reported TS2367 at the clock callback postcondition. Vercel also inherited NODE_ENV=production during Vitest, selecting production instead of the intended fixture catalog. Correct both before rerunning; only the Vitest subprocess gets NODE_ENV=test. The deployable Next build continues in its original environment.
+
+Second Vercel attempt 489aadb: lint/typecheck passed; 735/790 Vitest tests passed (94/95 files). All 55 failures were the pre-runoff physical matrix in tree.test.ts, which read the frame-end snapshot as if physics froze on crossing. The updated matrix captures the actual finish event snapshot, verifies authoritative timing and telemetry there, then advances the physical runoff to rest while checking immutable result/telemetry, distance and zero pending clock. This retains the full three-vehicle/six-track/three-distance matrix and burnout case; no tests are skipped or relaxed to accept timeouts.

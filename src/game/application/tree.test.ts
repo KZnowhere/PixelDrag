@@ -1,6 +1,7 @@
 import {describe,expect,it,vi} from "vitest";
 import {createGameRuntime} from "./runtime";
 import {STEP_MS} from "./clock";
+import {RUNOFF_MAX_TICKS,runoffAtRest} from "../domain/racing/runoff";
 import {canReady,stagingPosition} from "../domain/burnout/staging";
 import {treeSchedules,type TreeMode} from "../domain/burnout/tree";
 import {vehicleRegistry} from "../domain/vehicles/catalog";
@@ -182,7 +183,9 @@ describe("B08 race handoff integration",()=>{
     game.configureRaceDistance(distanceId==="quarter"?"mile":"quarter");
     game.configureTrack(trackId==="professional"?"airport":"professional");
     expect(game.getSnapshot()).toBe(initial);
-    const finished=vi.fn(); game.on("raceFinished",finished);
+    const finished=vi.fn();
+    let crossing: ReturnType<typeof game.getSnapshot> | undefined;
+    game.on("raceFinished",finish=>{finished(finish);crossing=game.getSnapshot();});
     const car=vehicleRegistry.resolveConfiguration(start.configuration);
     let shifting=false;
     for(let i=0;i<10801 && game.getSnapshot().race.phase==="racing";i++){
@@ -193,12 +196,15 @@ describe("B08 race handoff integration",()=>{
         game.input.keyUp("KeyW");game.input.keyDown("Space");game.input.keyDown("KeyE");
         game.advance(STEP_MS);game.input.keyUp("KeyE");shifting=true;continue;
       }
-      // Near finish, intentionally request a multi-tick frame. The terminal crossing stops it.
+      // Near finish, intentionally request a multi-tick frame. Official timing freezes at the beam, while leftover steps may enter runoff.
       const remaining=start.startBeamM+distanceM-game.getSnapshot().vehicle.distanceM;
       game.advance(remaining<5?STEP_MS*4:STEP_MS);
     }
-    const end=game.getSnapshot();
+    const end=crossing;
+    if(!end)throw Error("Missing finish event snapshot");
     expect(end.race.phase).toBe("finished");
+    expect(game.getSnapshot().race).toBe(end.race);
+    expect(game.getSnapshot().tick-end.tick).toBeLessThanOrEqual(3);
     if(end.race.phase!=="finished")throw Error("Missing selected-distance finish");
     expect(end.race.start).toBe(start);
     expect(end.race.distanceId).toBe(distanceId);
@@ -250,15 +256,28 @@ describe("B08 race handoff integration",()=>{
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeGreaterThanOrEqual(-1e-6);
     expect(end.elapsedMs-end.race.finish.crossingElapsedMs).toBeLessThanOrEqual(STEP_MS+1e-6);
     expect(end.vehicle.distanceM-start.startBeamM).toBeGreaterThanOrEqual(distanceM-1e-9);
-    expect(end.status).toBe("paused");
+    expect(end.status).toBe("running");
     expect(end.raceHandoff).toMatchObject({phase:"stopped",reason:"raceFinished"});
-    expect(game.getClockStatus().pendingMs).toBe(0);
+    expect(end.postRace).toMatchObject({phase:"finishCrossed",finishTick:end.tick,resultsReady:true});
     expect(game.input.getSnapshot().held.throttle).toBe(false);
     expect(started).toHaveBeenCalledTimes(1);
     expect(finished).toHaveBeenCalledExactlyOnceWith(end.race.finish);
     expect(game.getProgress()).toEqual(progress);
+    for(let i=0;i<RUNOFF_MAX_TICKS&&game.getSnapshot().status==="running";i++){
+      game.advance(STEP_MS);
+      const s=game.getSnapshot();
+      expect(s.race).toBe(end.race);expect(s.raceTelemetry).toBe(telemetry);
+      expect(s.vehicle.speedMps).toBeGreaterThanOrEqual(0);
+    }
+    const stopped=game.getSnapshot();
+    expect(stopped.status).toBe("paused");
+    expect(stopped.postRace).toMatchObject({phase:"complete",completionReason:"stopped",resultsReady:true});
+    expect(runoffAtRest(stopped.vehicle.speedMps,stopped.vehicle.front.omega,stopped.vehicle.rear.omega)).toBe(true);
+    expect(stopped.vehicle.distanceM).toBeGreaterThan(end.vehicle.distanceM);
+    expect(game.getClockStatus().pendingMs).toBe(0);
+    expect(game.getProgress()).toEqual(progress);
     game.advance(1000);game.start();game.pause();game.stopRacePreview();
-    expect(game.getSnapshot()).toBe(end);
+    expect(game.getSnapshot()).toBe(stopped);
     expect(finished).toHaveBeenCalledTimes(1);
     game.reset();expect(game.getSnapshot().race.phase).toBe("idle");
     expect(game.getSnapshot().raceDistanceId).toBe(distanceId);
