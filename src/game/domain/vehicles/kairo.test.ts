@@ -17,7 +17,8 @@ import { burnoutDriverInput, burnoutBrakeAxles } from "../burnout/drivePolicy";
 import { splitAxleTorque } from "../powertrain/drivetrain";
 import { eligibleOpponentVehicles } from "../ai/opponents";
 
-const garage = acquire(emptyProgression(), "truck", kairoId, createCatalogAvailability([kairoId]));
+const availability = createCatalogAvailability([kairoId]);
+const garage = acquire(emptyProgression(), "truck", kairoId, availability);
 const car = garage.vehicles[0];
 const { engine, transmission, chassis, drive } = fitted(kairoId).powertrain;
 
@@ -87,7 +88,7 @@ it("limits an oversized turbo by the fitted rail, validates the tune and handles
   let p = parseProgression(garage);
   const install = (id: string) => {
     const part = parts.find(t => t.id === id)!;
-    p = parseProgression(toggle(stock(p, part, 1), p.vehicles[0], part));
+    p = parseProgression(toggle(stock(p, part, 1), p.vehicles[0], part, availability));
     return dyno(fitted(kairoId, p).powertrain.engine).hp;
   };
   const turbo = install("kd-compound");
@@ -95,7 +96,7 @@ it("limits an oversized turbo by the fitted rail, validates the tune and handles
   expect(install("kd-pump")).toBeGreaterThan(Math.max(turbo, rail));
   p = parseProgression({ ...p, vehicles: [{ ...p.vehicles[0], tune: { boost: 420, height: -25 } }] });
   expect(() => conversionPreview(p.vehicles[0], { engineId: "diesel-i4-turbo" })).toThrow(/Remove/);
-  const removed = parseProgression(toggle(p, p.vehicles[0], parts.find(t => t.id === "kd-compound")!));
+  const removed = parseProgression(toggle(p, p.vehicles[0], parts.find(t => t.id === "kd-compound")!, availability));
   expect(removed.vehicles[0].tune).toEqual({ height: -25 });
   expect(() => parseProgression({ ...removed, vehicles: p.vehicles.map(v => ({ ...v, installed: [] })) })).toThrow(/tune/);
 });

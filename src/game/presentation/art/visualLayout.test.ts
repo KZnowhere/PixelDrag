@@ -20,7 +20,7 @@ describe("CP06 modular visual projection",()=>{
     for(const design of [0,1,2,3]){
       const look=appearance({...car,style:{wheelOverride:design,pipeOverride:2}});
       expect(look.wheel).toBe(design);
-      expect(look.wheelHardware).toBe(1);
+      expect(look).toHaveProperty("wheelHardware",1);
       expect(wheelLook(look,"front").compound).toBe(3);
       expect(wheelLook(look,"rear").compound).toBe(1);
       expect(look.pipe).toBe(1);

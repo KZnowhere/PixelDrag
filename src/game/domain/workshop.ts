@@ -101,7 +101,7 @@ export function fitted(id: string, p?: PlayerProgression) {
       suspension: { ...setup.suspension, springRateNm: springs.id === "kd-leaf" ? 56000 : springs.id === "rally" ? 70000 : 85000 },
     });
   if (!ids.length) return setup;
-  const has = (id: string) => ids.includes(id);
+  const has = (id: string) => ids.some(partId => partId === id);
   const { engine, drive, transmission } = setup.powertrain;
   const mult = (id: string, n: number) => (has(id) ? n : 1);
   const turbo = turboSpec(engine, ids);

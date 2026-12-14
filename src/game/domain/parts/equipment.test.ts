@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { createCatalogAvailability } from "../vehicles/availability";
-import { vehicleRegistry as catalog } from "../vehicles/catalog";
 import { emptyProgression, parseProgression, type OwnedVehicle, type PlayerProgression } from "../progression";
 import { acquire, appearance, applyAppearance, equipmentSlot, installed, installedFor, parts, partCategory,
   previewAppearance, previewEquipment, projectInventory, quantity, reserved, restoreFactoryAppearance,
@@ -20,7 +19,7 @@ const item = (id: Part["id"]) => parts.find(p => p.id === id)!;
 const tip = item("titanium"), header = item("header"), gold = item("gold"), rose = item("rose");
 const selected = (p: PlayerProgression) => p.vehicles.find(v => v.id === p.activeVehicleId)!;
 function garage() {
-  let p = acquire(emptyProgression(), "truck", id, availability);
+  let p: PlayerProgression = acquire(emptyProgression(), "truck", id, availability);
   for (const part of [tip, header, gold, rose, item("radial"), item("front-sport")]) p = stock(p, part, 1);
   return parseProgression(p);
 }

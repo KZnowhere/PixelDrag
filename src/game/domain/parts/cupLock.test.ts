@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { encodeCupLock, migrateCupLock } from "./cupLock";
 import { buildLock, cupById, qualifies, advanceCup, assertCupEdit } from "../cup";
-import { emptyProgression, parseProgression } from "../progression";
+import { emptyProgression, parseProgression, type PlayerProgression } from "../progression";
 import { acquire, parts, stock, toggle, applyAppearance, restoreFactoryAppearance } from "../store";
 import { createCatalogAvailability } from "../vehicles/availability";
 import { vehicleRegistry } from "../vehicles/catalog";
@@ -9,7 +9,7 @@ import { vehicleRegistry } from "../vehicles/catalog";
 const model="kairo-d300-ec-2026", available=createCatalogAvailability([model]);
 const tip=parts.find(p=>p.id==="titanium")!, header=parts.find(p=>p.id==="header")!;
 const config=vehicleRegistry.stockConfiguration(model);
-function garage() {
+function garage(): PlayerProgression {
   const p=acquire(emptyProgression(),"car",model,available);
   return stock(stock(p,tip,1),header,1);
 }
