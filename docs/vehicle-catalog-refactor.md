@@ -1,0 +1,87 @@
+# VC01 — Vehicle catalog and dependency audit
+
+Status: static audit completed; executable baseline verification blocked in the current environment. VC02–VC08 are not started.
+
+Baseline: `main@163c35978783105befcc20f339e20ef269ea7d56`. This is an audit-only milestone: no gameplay, assets, save schema, or production catalog changes.
+
+## Scope and method
+
+Inspected the complete Git tree (not truncated) and read the catalog, chassis/platform definitions, runtime, purchase flow, rendering manifest, AI selection/difficulty, career, cup, save/progression paths and representative tests at the pinned commit through GitHub. A local Git clone failed because the execution environment could not resolve github.com. No local lint, type check, unit, build, E2E or visual tests were run. Historical results in development-status.md are not fresh verification. This is a static dependency review, not an exhaustive runtime trace or an inventory of all player saves.
+
+## Existing content inventory
+
+All eleven entries in src/game/domain/vehicles/stock.ts are fictional prototype/temporary catalog content. The three legacy visualAssetId values are not proof that no rendering work exists: the current procedural art manifest generates eleven category-specific profiles and uses 48 pixels per meter. Preserve this rendering infrastructure.
+
+| Vehicle ID | Category ID | Stock drive | Legacy visualAssetId | Disposition |
+| --- | --- | --- | --- | --- |
+| prototype-rwd | coupe | RWD | placeholder-coupe | Legacy/test only |
+| prototype-fwd | hatchback | FWD | placeholder-hatchback | Legacy/test only |
+| prototype-awd-diesel | diesel-truck | AWD | placeholder-pickup | Legacy/test only |
+| vector-saloon | sedan | FWD | placeholder-hatchback | Legacy/test only |
+| arc-sport | sports | RWD | placeholder-coupe | Legacy/test only |
+| iron-eight | muscle | RWD | placeholder-coupe | Legacy/test only |
+| flare-gt | supercar | RWD | placeholder-coupe | Legacy/test only |
+| apex-r | hypercar | AWD | placeholder-coupe | Legacy/test only |
+| mesa-pickup | pickup | RWD | placeholder-pickup | Legacy/test only |
+| foundry-68 | classic | RWD | placeholder-coupe | Legacy/test only |
+| rail-special | drag | RWD | placeholder-coupe | Legacy/test only |
+
+Existing registry includes 5 engines, 7 transmissions, 4 platforms and 11 categories. Retain category IDs (including distinct pickup and diesel-truck), common component definitions, platform fitment and validation. Do not rename these persisted IDs during cleanup. Kairo D300 (kairo-d300-ec-2026) is reserved for a separate content PR, not yet a released vehicle. Use existing diesel-truck category ID for this planned vehicle unless a separately reviewed migration changes the taxonomy.
+
+## Dependency map and risks
+
+Paths below are relative to repository root. Priority P0 means potential startup, persistence or transaction failure; P1 means unavailable feature or incorrect production exposure; P2 means maintainability/verification.
+
+| Priority | Path / symbol | Finding | Required follow-up |
+| --- | --- | --- | --- |
+| P0 | src/game/domain/vehicles/catalog.ts: createVehicleRegistry, vehicleRegistry, DEFAULT_VEHICLE_ID | Registry throws on empty input, singleton is built from prototypeCatalog and default is prototypeVehicle.id. Resolution throws on unknown IDs. | VC02–04: separate resolvable legacy/test definitions from released availability; allow zero released entries; don't destroy resolver data. |
+| P0 | src/game/application/runtime.ts: initialGameState, stockPowertrain, selectedVehicleId, selectVehicle, updateGarage | Runtime requires a string default and resolves its stock powertrain even while parked; reset and profile updates carry selection. | VC02/05: explicit no-playable-vehicle state, guard all race/selection/preview entry; avoid phantom defaults or synthetic vehicles. |
+| P0 | src/game/presentation/vehicles/VehicleCatalogPanel.tsx: useSelectedVehicle | Hook unconditionally resolves selected ID. | VC05: nullable state and guarded callers (Garage, Store, PlayPreview). |
+| P0 | src/game/presentation/vehicles/Store.tsx | Module-level cars=listVehicles(); filtered model uses index modulo models.length and dereferences model.id. Even empty filters need handling. | VC02/05: released query + empty-safe model/pager, disable invalid buy/compare, no modulo zero. |
+| P0 | src/game/presentation/vehicles/Garage.tsx; navigation/PlayPreview.tsx; racing/Strip.tsx | Garage stock fallback and catalog preview, play preview uses required hook, Strip resolves selected ID and class pools. | VC05: explicit empty and legacy states, no stock fallback into normal gameplay. |
+| P0 | src/game/domain/store.ts: acquire, price, compatible, validateInstalled; workshop.ts: active, fitted | acquire resolves any catalog ID; prices keyed by category; fitted uses stock fallback. | VC02/04: enforce availability at transaction boundary, preserve compatible parts and legacy resolution; test direct calls not only hidden UI. |
+| P0 | src/game/domain/progression.ts: configuration, parseProgression; application/save/schema.ts; application/profiles/repository.ts, migration.ts | Save v2 / progression v1 validates owned configurations with strict resolver. Builds and tunes refer to owned records. Legacy migration copies parsed docs into profile repository. | VC06: preserve historical resolver IDs and current/backup/import parsing; no silent delete/refund/replacement; versioned idempotent migration only if needed. |
+| P0 | src/game/application/bracket.ts: enterCup; domain/cup.ts: qualifies, parseBracket | Seven AI entries sample pool with modulo pool.length; persisted bracket validates cars/rules. | VC07: empty eligibility check before fee/field creation; explicit legacy active-event policy; no lost paid entry or corrupted save. |
+| P1 | src/game/domain/ai/difficulty.ts: entry, mid, high, difficultyConstraints | Static prototype ID allowlists reject unknown new IDs; all difficulty pools depend on legacy vehicles. | VC07: released pool and data-driven build eligibility; maintain seven driver profiles and rewards; no hidden speed boost. |
+| P1 | src/game/domain/ai/opponents.ts: eligibleOpponentVehicles, generateOpponent; application/ai/difficultyOpponent.ts, match.ts; domain/ai/archetypes.ts | Default pool is all registry stock definitions; fixed vehicles and supplied configurations use resolver; empty pool throws. Archetype filters may yield no match. | VC07: production eligibility separate from resolution, validate fixed/explicit entries, no-opponent UI, allow multiple builds of a single released car where valid. |
+| P1 | src/game/domain/career.ts: rivals, challenge, validateInvitation; presentation/vehicles/Events.tsx | Seven rivals reference legacy IDs directly: vector-saloon, prototype-fwd, prototype-awd-diesel, iron-eight, apex-r, flare-gt, rail-special. UI resolves names without checking availability. | VC07: gate invitations and event display until eligible released builds exist; preserve history/unlocks; no silent rebinding of saved invitations. |
+| P1 | src/game/domain/goals.ts: goals, completeGoals, redeemBlueprint; presentation/vehicles/Events.tsx | Collection target counts registry; blueprint-arc grants arc-sport after three wins. UI names Arc RS explicitly. | VC07: release-aware collection; suspend unavailable blueprint redemption while retaining earned entitlement; no fake reward or unauthorized grant. |
+| P1 | src/game/presentation/art/manifest.ts, Car.tsx, car.ts | Procedural manifests generated for all resolved vehicles by category, assetId midnight-<category>; Car fallback directly references prototype-rwd. | VC03/05: unique per-vehicle asset IDs and explicit legacy/test rendering; preserve 48 ppm, anchor calculations and reusable layers; no production prototype fallback. |
+| P1 | src/game/presentation/vehicles/Garage.tsx | Engine/transmission shop reads prototypeCatalog.engines/transmissions directly. | VC03: move shared components behind appropriate registry interface, not remove all parts with chassis. |
+| P2 | src/game/domain/vehicles/definitions.ts, platform.ts, fitment.ts | No release status in chassis definition; bodyStyle union only hatchback/coupe/pickup; utility platform supports RWD/AWD only. | VC03/04: typed package/lifecycle, explicit availability checks; do not promise FWD diesel conversion until mechanically modeled. |
+
+## Test impact
+
+Existing tests are regression evidence, not content to discard. Representative direct dependencies:
+- domain/vehicles/catalog.test.ts asserts current default mass, three drivetrains and all stock definitions; application/vehicleSelection.test.ts asserts prototype default, transitions and save isolation.
+- domain/vehicles/fitment.test.ts, domain/physics/vehicle.test.ts, domain/powertrain/* tests, application/powertrain.test.ts, domain/ai/opponents.test.ts, application/ai/* tests: retain mechanical coverage using explicit fixtures rather than production defaults where necessary.
+- domain/goals.test.ts and career.test.ts use vector-saloon/arc-sport and seven fixed invitations; application/bracket.test.ts assumes eligible vehicles exist and checks class/fuel restrictions.
+- presentation/art/manifest.test.ts asserts distinct procedural profiles/asset IDs for every vehicle. Preserve geometric validation and add per-model tests before multiple same-category vehicles release.
+- e2e/vehicle.desktop.spec.ts selects prototype IDs; e2e/competition.desktop.spec.ts explicitly expects eleven dealer cars and exercises career/cup settlement. Keep equivalent test-only fixture scenarios; add separate production-zero-content scenarios.
+- e2e wallet/profile, burnout, staging, race, HUD, visual and mobile suites must remain covered. Use fixture injection rather than silently bypassing production availability in real gameplay.
+
+Verification commands defined in package.json: npm run lint; npm run typecheck; npm test; npm run build; npm run test:e2e; npm run test:visual. Run in Node version defined by .nvmrc with npm ci. No test results are claimed for this audit. Do not trigger extra workflows solely to mask this limitation.
+
+## Recommended sequence and acceptance gates
+
+| Milestone | Status | Acceptance gate |
+| --- | --- | --- |
+| VC01 | Static audit complete; executable baseline blocked | Review inventory, dependency map, risks and verify baseline when a runnable checkout is available. |
+| VC02 | Pending | Zero prototype purchase/selection in production; maintain startup and save resolvability, isolate fixtures. Any minimal guards required for an atomic safe change must land with removal. |
+| VC03 | Pending | Data-driven category and vehicle package; independent component registry; stable IDs and per-model art. |
+| VC04 | Pending | Explicit lifecycle and centralized purchase/AI/event availability policies. |
+| VC05 | Pending | Zero released vehicles, empty filtered results and legacy-only garage do not crash; actions disabled with clear text, no scroll. |
+| VC06 | Pending | Round-trip current, backup and imported legacy saves; unchanged balances, ownership, history and tuning; migration idempotency. |
+| VC07 | Pending | Release-aware AI/career/cups/challenges, no-opponent handling, no lost event rewards or duplicate payouts. |
+| VC08 | Pending | Full baseline and post-change unit/build/E2E/visual suite; test-only and production catalog isolation; zero/one/multiple release scenarios. |
+
+## Decisions and unresolved policy
+
+- Keep shared physics, economy, fitment, audio and rendering; no new vehicle physics engine.
+- Proposed existing prototype ownership policy: preserve legacy records and definitions, exclude them from new purchases and normal AI; whether existing owners can drive them in a separate legacy mode is a product decision for VC05/06. Do not remove or refund automatically.
+- New users may create profiles but cannot race until a release is available. No fake starter vehicle.
+- Preserve saved bracket/blueprint entitlements; specific legacy event resume/cancel policy requires explicit handling before release.
+- The proposed Kairo model is a future content PR; no production vehicle has been promoted here.
+- Static audit does not establish current runtime correctness, actual save distribution, physical device behavior or asset/design rights. Baseline execution remains outstanding.
+
+VC01 changes documentation only. No implementation of VC02, no merge, no deployment.
