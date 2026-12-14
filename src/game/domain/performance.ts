@@ -7,7 +7,8 @@ import { raceDistances } from "./racing/distances";
 import { resolveTrack } from "./racing/tracks";
 import type { PlayerProgression } from "./progression";
 import { active } from "./workshop";
-import { parts } from "./store";
+import { mechanicalKey, performancePartIds } from "./parts/mechanical";
+import { vehicleRegistry } from "./vehicles/catalog";
 
 export const ranks = ["D", "C", "B", "A", "S", "R", "X"] as const;
 export const classNames = [
@@ -20,6 +21,9 @@ export const classNames = [
   "Unlimited Drag",
 ];
 const cache = new Map<string, ReturnType<typeof benchmark>>();
+// A bounded second-level cache avoids rebuilding the fitted setup just to rediscover
+// the same benchmark when only appearance, ownership or wallet data changes.
+const ratings = new Map<string, ReturnType<typeof calculateRating>>();
 function benchmark(setup: ReturnType<typeof calibrate>) {
   const { engine, drive, transmission, massKg } = setup.powertrain;
   const road = resolveTrack("professional").road;
@@ -56,11 +60,8 @@ function benchmark(setup: ReturnType<typeof calibrate>) {
   if (!Number.isFinite(points)) throw Error("Invalid benchmark");
   return Object.freeze({ points, time: Object.freeze(time), wheel: Math.round(wheel) });
 }
-export function rating(id: string, garage?: PlayerProgression) {
-  const car = active(garage, id);
-  if (car?.installed?.some((item) => !parts.some((p) => p.id === item))) throw Error("Unrecognized part");
-  const setup = fitted(id, garage),
-    tune = car?.tune ? parseTune(car.configuration, car.tune, car.installed?.includes("n2o"), car.installed) : {};
+function calculateRating(id: string, garage: PlayerProgression | undefined, tune: ReturnType<typeof parseTune>) {
+  const setup = fitted(id, garage);
   function measure(map: typeof tune) {
     const build = calibrate(setup, map);
     const key = JSON.stringify(build);
@@ -76,5 +77,20 @@ export function rating(id: string, garage?: PlayerProgression) {
   // Detuning cannot make a car eligible for a lower class.
   const points = Math.max(current.points, measure({}).points);
   const rank = [495, 535, 610, 680, 765, 875].filter((n) => points >= n).length;
-  return { ...current, points, rank, grade: ranks[rank] };
+  return Object.freeze({ ...current, points, rank, grade: ranks[rank] });
+}
+export function rating(id: string, garage?: PlayerProgression) {
+  const car = active(garage, id);
+  const config = car?.configuration ?? vehicleRegistry.stockConfiguration(id);
+  const ids = performancePartIds(car?.installed);
+  // Validate even on a cache hit; invalid persisted tuning must never be masked.
+  const tune = car?.tune ? parseTune(config, car.tune, ids.includes("n2o"), ids) : {};
+  const key = mechanicalKey(config, ids, tune);
+  let result = ratings.get(key);
+  if (!result) {
+    result = calculateRating(id, garage, tune);
+    if (ratings.size >= 96) ratings.delete(ratings.keys().next().value!);
+    ratings.set(key, result);
+  }
+  return result;
 }

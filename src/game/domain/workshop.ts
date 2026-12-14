@@ -1,6 +1,7 @@
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { dieselHardware, turboSpec } from "./vehicles/dieselParts";
 import { installed, compatible, parts } from "./store";
+import { performancePartIds } from "./parts/mechanical";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { applyConversion, conversionComponents, type ConversionComponent } from "./vehicles/fitment";
 import type { VehicleConfiguration, EngineDefinition } from "./vehicles/definitions";
@@ -76,7 +77,9 @@ export function dyno(engine: EngineDefinition, ecu = stockEcu(engine)) {
   };
 }
 export function fitted(id: string, p?: PlayerProgression) {
-  const car = active(p, id);
+  const owned = active(p, id);
+  const ids = performancePartIds(owned?.installed);
+  const car = owned ? { ...owned, installed: ids } : undefined;
   const setup = stockPhysics(
     catalog.resolveConfiguration(car?.configuration ?? catalog.stockConfiguration(id)),
   );
@@ -97,11 +100,11 @@ export function fitted(id: string, p?: PlayerProgression) {
     Object.assign(setup, {
       suspension: { ...setup.suspension, springRateNm: springs.id === "kd-leaf" ? 56000 : springs.id === "rally" ? 70000 : 85000 },
     });
-  if (!car?.installed?.length) return setup;
-  const has = (id: string) => car.installed!.includes(id);
+  if (!ids.length) return setup;
+  const has = (id: string) => ids.includes(id);
   const { engine, drive, transmission } = setup.powertrain;
   const mult = (id: string, n: number) => (has(id) ? n : 1);
-  const turbo = turboSpec(engine, car.installed);
+  const turbo = turboSpec(engine, ids);
   const displacement = mult("bore", 1.06);
   const flow = mult("port", 1.04);
   const curve = engine.torqueCurve.map(([rpm, t]) => {
@@ -133,7 +136,7 @@ export function fitted(id: string, p?: PlayerProgression) {
         (has("axles") ? 2 : 0),
       engine: {
         ...engine,
-        ...dieselHardware(engine, car.installed),
+        ...dieselHardware(engine, ids),
         torqueCurve: curve,
         displacementM3: engine.displacementM3 * displacement,
         inertiaKgM2: engine.inertiaKgM2 * mult("alloy", 0.92) * mult("rods", 0.95) * mult("crank", 0.88),

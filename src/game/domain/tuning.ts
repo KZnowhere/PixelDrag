@@ -1,4 +1,5 @@
 import { turboSpec } from "./vehicles/dieselParts";
+import { performancePartIds } from "./parts/mechanical";
 import { vehicleRegistry } from "./vehicles/catalog";
 import type { VehicleConfiguration } from "./vehicles/definitions";
 import { stockEcu, validateEcu } from "./powertrain/induction";
@@ -9,7 +10,8 @@ import type { Differential } from "./powertrain/drivetrain";
 export type Tune = Readonly<Record<string, number>>;
 export function ranges(config: VehicleConfiguration, nitrous = false, installed: readonly string[] = []) {
   const { engine, transmission, drive, chassis } = vehicleRegistry.resolveConfiguration(config);
-  const { maxBoostPa } = turboSpec(engine, installed);
+  const ids = performancePartIds(installed);
+  const { maxBoostPa } = turboSpec(engine, ids);
   const ratioStep = transmission.id === "kd6-manual" ? .001 : .01;
   const ecu = stockEcu(engine),
     launch = launchRpmRange(engine);
@@ -71,7 +73,7 @@ export function ranges(config: VehicleConfiguration, nitrous = false, installed:
           ),
         ]
       : []),
-    field("diff", "Differential", "", 0, 2, 1, installed.includes("lsd") || (drive.layout === "RWD" && drive.rearDiff === "limited-slip") ? 1 : 0),
+    field("diff", "Differential", "", 0, 2, 1, ids.includes("lsd") || (drive.layout === "RWD" && drive.rearDiff === "limited-slip") ? 1 : 0),
     ...(drive.layout === "AWD"
       ? [field("split", "AWD · Front torque", "%", 5, 95, 1, Math.round(drive.frontFraction * 100))]
       : []),
