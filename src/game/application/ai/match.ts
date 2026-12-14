@@ -14,7 +14,7 @@ import { isTerminalRace,matchOutcome,type MatchOutcome } from "../../domain/ai/m
 import { STEP_MS } from "../clock";
 
 export interface MatchSelection {
-  readonly cupId?:string; readonly round?:number; readonly fixedVehicle?:string; readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
+  readonly rival?:string; readonly cupId?:string; readonly round?:number; readonly fixedVehicle?:string; readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
 }
 export interface AiMatch {
   readonly selection:MatchSelection; readonly definition:OpponentDefinition;

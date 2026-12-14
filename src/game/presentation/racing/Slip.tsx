@@ -95,7 +95,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
             Race again
           </button>
           <button onClick={reset}>Track</button>
-          <button onClick={change}>Rival</button></>}
+          {m?.selection.rival?<Link href="/garage?tab=events&section=rivals" className="button" onClick={reset}>Career</Link>:<button onClick={change}>Rival</button>}</>}
           <Link href="/garage" onClick={reset} className="button">
             Garage
           </Link>

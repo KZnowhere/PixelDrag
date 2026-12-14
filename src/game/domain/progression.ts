@@ -1,3 +1,4 @@
+import {rivalById} from "./career";
 import {parseBracket,cupById,type Bracket,type CupResult} from "./cup";
 import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
@@ -31,6 +32,7 @@ export interface TuningPreset {
   readonly values: Readonly<Record<string, number>>;
 }
 export interface RaceRecord {
+  readonly rival?:string;
   readonly id: string;
   readonly vehicleId: string;
   readonly trackId: TrackId;
@@ -197,6 +199,7 @@ export function parseProgression(value: unknown): PlayerProgression {
         vehicleId: id(v.vehicleId),
         trackId,
         distanceId,
+        ...(v.rival===undefined?{}:{rival:rivalById(id(v.rival)).id}),
         rtMs: number(v.rtMs),
         etMs: number(v.etMs, Number.MIN_VALUE),
         trapMps: number(v.trapMps),

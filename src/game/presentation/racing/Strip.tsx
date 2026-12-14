@@ -1,4 +1,5 @@
 "use client";
+import {rivals,challenge} from "../../domain/career";
 import { rating } from "../../domain/performance";
 import { active } from "../../domain/workshop";
 import { tirePreparation } from "../../domain/burnout/tirePreparation";
@@ -54,6 +55,8 @@ function Race({quick}:{quick:boolean}) {
     track = resolveTrack(s.trackId),
     v = vehicleRegistry.getVehicle(s.selectedVehicleId);
   const cup=s.player?.progression?.bracket;
+  const bossId=useSearchParams().get("boss"),boss=cup?undefined:rivals.find(r=>r.id===bossId);
+  const event=cup||boss;
   const [level, setLevel] = useState<number>(s.aiMatch?.selection.difficulty ?? (quick?1:0)),
     [kind, setKind] = useState<ArchetypeId | "any"|"class">("any");
   const auto = s.settings.automatic,
@@ -70,6 +73,7 @@ function Race({quick}:{quick:boolean}) {
     (isTerminalRace(s.race) || st.phase === "cancelled" || b.phase === "cancelled" || m?.phase === "cancelled");
   function opponent(){
     if(cup){const o=cup.opponents[cup.round];return {difficulty:o.difficulty,fixedVehicle:o.vehicle,seed:o.seed,cupId:cup.id,round:cup.round}}
+    if(boss)return challenge(s.player?.progression,boss);
     if(!level)return null;
     const difficulty=level as DifficultyLevel;
     if(kind==="class"){
@@ -89,14 +93,14 @@ function Race({quick}:{quick:boolean}) {
   useEffect(() => {
     if (!setup || s.status !== "paused" || s.tick) return;
     try {
-      if(cup){r.configureTrack("professional");r.configureRaceDistance("quarter")}
+      if(event){r.configureTrack("professional");r.configureRaceDistance(boss?.distance??"quarter")}
       r.configureOpponent(opponent());
       fail("");
     } catch (e) {
       if(!cup)r.configureOpponent(null);
       fail((e as Error).message);
     }
-  }, [level, kind, cup, s.trackId, s.raceDistanceId, r, setup, s.status, s.tick]);
+  }, [level, kind, cup, boss, s.player?.id, s.trackId, s.raceDistanceId, r, setup, s.status, s.tick]);
   const prepare = () => {
     r.setAssists({ stage: assist, automatic: auto,autoClutch:s.settings.autoClutch||auto });
     r.prepareBurnout();
@@ -172,7 +176,7 @@ function Race({quick}:{quick:boolean}) {
         }}
         again={() => {
           reset();
-          if (level)
+          if (level||boss)
             r.configureOpponent(opponent());
           prepare();
         }}
@@ -198,12 +202,12 @@ function Race({quick}:{quick:boolean}) {
         <>
           <section className="panel fitting setup">
             <Tabs
-              items={cup?["Track","Drive"] as const:["Track", "Rival", "Drive"] as const}
+              items={event?["Track","Drive"] as const:["Track", "Rival", "Drive"] as const}
               label="Race options"
               active={section}
               select={select}
             />
-            {cup&&section!=="Drive"?<><h3>Cup · Round {cup.round+1}</h3><p>{m?.definition.vehicleName}</p><small>Pro strip · ¼ mile</small></>:section === "Track" ? (
+            {event&&section!=="Drive"?<><h3>{boss?.name??"Cup · Round "+((cup?.round??0)+1)}</h3><p>{m?.definition.vehicleName}</p><small>Pro strip · {raceDistanceLabels[s.raceDistanceId]}</small></>:section === "Track" ? (
               <>
                 <select
                   aria-label="Race track selection"
@@ -283,7 +287,7 @@ function Race({quick}:{quick:boolean}) {
             {error ? (
               <span role="alert">{error}</span>
             ) : (
-              <button disabled={s.tick > 0||!!cup&&!m} className="primary" onClick={prepare}>
+              <button disabled={s.tick > 0||!!event&&!m} className="primary" onClick={prepare}>
                 Race · {m ? difficulties[m.selection.difficulty - 1].name : "Solo"}
               </button>
             )}
@@ -292,7 +296,7 @@ function Race({quick}:{quick:boolean}) {
             <Link className="button" href="/garage">
               Garage
             </Link>
-            {!cup&&<button className="button" onClick={() => select("Rival")}>
+            {!event&&<button className="button" onClick={() => select("Rival")}>
               {level ? "Level " + level : "Choose rival"}
             </button>}
             {s.tick > 0 && <button onClick={reset}>Reset</button>}

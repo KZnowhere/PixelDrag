@@ -1,3 +1,4 @@
+import {defeatRival,rivalById,validateInvitation} from "../domain/career";
 import {advanceCup} from "../domain/cup";
 import { recordFinish } from "../domain/record";
 import { assist, type Assists } from "./assist";
@@ -359,6 +360,7 @@ export function createGameRuntime(
         current.player,
         {
           id: crypto.randomUUID(),
+          rival:current.aiMatch?.selection.rival,
           completedAt: new Date().toISOString(),
           trackId: current.trackId,
           distanceId: current.raceDistanceId,
@@ -369,7 +371,8 @@ export function createGameRuntime(
         },
         current.aiMatch?.outcome ?? null,
       );
-      current = Object.freeze({ ...current, player });
+      const rival=current.aiMatch?.selection.rival;
+      current = Object.freeze({ ...current, player:rival&&current.aiMatch?.outcome==="player"?Object.freeze({...player,progression:parseProgression(defeatRival(player.progression!,rivalById(rival)))}):player });
     }
     const cup=current.player?.progression?.bracket, match=current.aiMatch;
     if(cup&&current.player?.progression&&match?.phase==="complete"&&previous.aiMatch?.phase==="running"&&
@@ -486,6 +489,10 @@ export function createGameRuntime(
           const o=bracket.opponents[bracket.round];
           if(selection?.cupId!==bracket.id||selection.round!==bracket.round||selection.fixedVehicle!==o.vehicle||selection.seed!==o.seed||selection.difficulty!==o.difficulty||state.raceDistanceId!=="quarter"||state.trackId!=="professional")throw Error("Locked bracket");
         }else if(selection?.cupId)throw Error("Inactive bracket");
+        if(selection?.rival!==undefined){
+          if(state.trackId!=="professional")throw Error("Rivals race on the pro strip");
+          validateInvitation(state.player?.progression,{...selection,rival:selection.rival},state.raceDistanceId);
+        }
         const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId) : null;
         matchHost = host;
         publish("opponentChanged", Object.freeze({ ...state, aiMatch: host?.initial ?? null }));

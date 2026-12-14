@@ -75,7 +75,7 @@ export function GameNavigation() {
       <div className="utilities">
         {player && <Money credits={player.credits} />}
         {home && (
-          <Link href="/profile?tab=career" className="square" aria-label={t("Career")} title={t("Career")}>
+          <Link href="/garage?tab=events&section=rivals" className="square" aria-label={t("Career")} title={t("Career")}>
             <Icon name="cup" />
           </Link>
         )}

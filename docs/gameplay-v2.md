@@ -76,3 +76,7 @@ Invitations pick a valid catalog car before the first tick. Normal opponents ret
 ### M12 · Run eight-car knockout cups from the active build
 
 Eleven rules inspect resolved hardware. A paid entry persists seven seeded rivals and the original mechanical configuration. CPU heats use calibration trials. Each result advances or ends the run and a forfeit records the loss. TypeScript and 67 tests passed. Prize settlement follows in M15.
+
+### M13 · Challenge seven seeded career rivals and replay personal records
+
+Career requires sequential wins on the professional strip. Each invitation checks the stock car, driver, distance and progression. The profile keeps best times within the last 1,000 passes. TypeScript and 24 tests passed, including locked opponents, rematches and the complete ladder.
