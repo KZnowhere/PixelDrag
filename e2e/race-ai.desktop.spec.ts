@@ -6,7 +6,7 @@ test("AI07 actual browser head-to-head quarter-mile through comparative results"
   // Control browser time only. All game state, physics and input use the production UI/runtime.
   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
   const controls=page.getByRole("region",{name:"Driving controls",exact:true});
   const staging=page.getByRole("region",{name:"Staging and launch",exact:true});
@@ -48,7 +48,13 @@ test("AI07 actual browser head-to-head quarter-mile through comparative results"
   await start.click();await controls.focus();
   // If clicking moved focus, reassert held commands via actual key events.
   await hold([]);await hold(["Space","s","w"]);
-  await advance(910);
+  // A virtual frame can end up to 16 ms short of the requested wall time.
+  // Verify both sides of the 54-tick Pro cutoff, including its exact tick.
+  const ticks=tree.getByLabel("Tree ticks",{exact:true});
+  await advance(868);
+  await expect(tree.getByLabel("Tree phase",{exact:true})).toHaveText("countdown");
+  for(let frame=0;frame<5&&Number(await ticks.textContent())<54;frame++)await advance(16);
+  await expect(ticks).toHaveText("54");
   await expect(tree.getByLabel("Tree phase",{exact:true})).toHaveText("green");
   await hold(["w"]);
   for(let i=0;i<1800;i++){

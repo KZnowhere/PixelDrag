@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 import {openGame,nav} from "./helpers";
 test("B08 race preview selection, handoff guards and reset",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const tree=page.getByRole("region",{name:"Christmas tree timing"});
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
   await expect(handoff.getByLabel("Selected race length",{exact:true})).toHaveText("402.336 m");
@@ -21,7 +21,7 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
   await expect(tree.getByRole("button",{name:"Start tree"})).toBeDisabled();
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
   await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
-  await nav(page,"/garage");await nav(page,"/play");
+  await nav(page,"/garage");await nav(page,"/play?view=bench");
   await expect(handoff.getByLabel("Race handoff phase")).toHaveText("idle");
   await expect(handoff.getByLabel("Race lifecycle phase",{exact:true})).toHaveText("idle");
   await page.getByRole("button",{name:"Reset clock"}).click();
@@ -31,7 +31,7 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
 });
 
 test("R03 selects exact distances and locks selection before burnout until reset",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
   const selection=handoff.getByLabel("Race distance selection",{exact:true});
   const length=handoff.getByLabel("Selected race length",{exact:true});
@@ -47,7 +47,7 @@ test("R03 selects exact distances and locks selection before burnout until reset
   await page.getByRole("button",{name:"Skip burnout"}).click();
   await page.getByRole("button",{name:"Begin staging"}).click();
   await expect(selection).toBeDisabled();
-  await nav(page,"/garage");await nav(page,"/play");
+  await nav(page,"/garage");await nav(page,"/play?view=bench");
   await expect(selection).toBeDisabled();
   await page.getByRole("button",{name:"Reset clock"}).click();
   await expect(selection).toBeEnabled();
@@ -59,7 +59,7 @@ test("R03 selects exact distances and locks selection before burnout until reset
 });
 
 test("R04 track selector shows actual surface values and locks independently of distance",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Race handoff preview"});
   const track=panel.getByLabel("Race track selection",{exact:true});
   const distance=panel.getByLabel("Race distance selection",{exact:true});
@@ -78,7 +78,7 @@ test("R04 track selector shows actual surface values and locks independently of 
 });
 
 test("R05 applicable checkpoint rows and empty timing before a valid launch",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Race handoff preview"});
   const table=panel.getByRole("table",{name:"Race checkpoint timings",exact:true});
   const selection=panel.getByLabel("Race distance selection",{exact:true});
@@ -94,7 +94,7 @@ test("R05 applicable checkpoint rows and empty timing before a valid launch",asy
   await page.getByRole("button",{name:"Begin staging"}).click();
   await expect(panel.getByLabel("Race timing ET",{exact:true})).toHaveText("—");
   await expect(panel.getByLabel("Race finish time",{exact:true})).toHaveCount(0);
-  await nav(page,"/garage");await nav(page,"/play");
+  await nav(page,"/garage");await nav(page,"/play?view=bench");
   await page.getByRole("button",{name:"Reset clock"}).click();
   await expect(table.getByRole("row")).toHaveCount(8);
   await expect(panel.getByLabel("Race timing total",{exact:true})).toHaveText("—");

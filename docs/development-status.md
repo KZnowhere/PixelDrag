@@ -1,36 +1,39 @@
-# Development status — 2026-12-13
+# Development status — 2026-12-14
 
-Current milestone IDs follow the Master Prompt (P01–P16); earlier PR titles retain historical numbering. See [complete roadmap](development-roadmap.md). This status distinguishes merged main, verified integration branch, and incomplete features.
+The [local A01–A16 visual branch](visual-overhaul.md) extends the merged phases below. Its verification results are tracked separately.
+
+The [master roadmap](development-roadmap.md) uses P01–P16. Earlier PR titles retain their original numbering. The table separates merged work from changes under local review.
 
 | Phase | Implementation / verification | Integration / remaining work |
 | --- | --- | --- |
-| P01 Foundation | F01–F08 baseline passed | PR #1 merged; expanded menus, controls, multiple profiles, LocalStorage and settings remain |
+| P01 Foundation | F01–F08 baseline passed | PR #1 merged. P06.1 added multiple profiles and local persistence. |
 | P02 Vehicle and engine | V01–V08 passed (147 unit, 15 E2E passed, 1 skip; CI 49079065737) | PR #2 merged; stock preview only, conversion logic not ownership UI |
 | P03 Physics | PH01–PH08 passed (158 unit, 16 E2E passed, 1 skip; CI 49079578899) | PR #3 reconciled through merged PR #4 (9fd172ea) |
 | P03.1 Integration | I01–I05 implemented; final CI 49082130013 passed | PR #4 merged into main at 9fd172ea |
 | P04 Burnout and launch | B01–B08 CI passed | PR #5 merged at 764ab63d; final CI 49086219821 passed |
 | P05 Racing | R01–R08 final CI passed (360 unit, 31 E2E, one expected skip) | PR #6 merged at c158b50d; CI 49092591517 |
-| P06 AI | AI01–AI06 CI passed; AI07–AI08 implemented, verification pending | Draft PR #7; P06 final release gate pending |
-| P06.1 Profile and transactions | F09–E02 CI passed; F14 cutover and regression implemented, CI pending | Draft PR #8; final release gate; retain legacy saves |
-| P07 Garage | Read-only prototype/selection exists | G01–G08 ownership and transactions pending |
-| P08 Customization | C01–C08 pending | — |
-| P09 Tuning | Engine/ECU foundation exists | T01–T08 pending |
-| P10 Economy | Existing profile balance/stats only | E01–E02 earlier in P06.1; E03–E08 pending |
-| P11 Modes and career | M01–M08 pending | — |
-| P12 Presentation | Prototype renderer, audio preview, responsive UI and partial locale | U01–U08 incomplete; placeholder art only |
-| P13 Release verification | Q01–Q08 pending | Requires complete gameplay |
-| P14 Final pixel art | Deferred | After P13 |
+| P06 AI | AI01–AI08 integrated. Local calibration and the head-to-head browser run passed. | PR #7 merged at 2d18741 |
+| P06.1 Profile and transactions | LocalStorage, migration and wallet integrated. Local browser recovery and stale-write checks passed. | PR #8 merged at 9dc1495 |
+| P07 Garage | Local ownership, selection, purchase and conversion quotes | Partial coverage on the visual branch |
+| P08 Customization | Local style previews, compatible parts and installation | Partial coverage on the visual branch |
+| P09 Tuning | Local tuning, preset and crank dyno | Partial coverage on the visual branch |
+| P10 Economy | Merged wallet plus local purchases and spare sales | Reward settlement pending |
+| P11 Modes and career | Local time slips, PB and recorded achievements | Full career progression pending |
+| P12 Presentation | Local scene shell, controls, audio and settings | Additional localization and device checks pending |
+| P13 Release verification | Local regression results available | Release verification open |
+| P14 Final pixel art | A01–A15 implemented on the dedicated local branch | A16 Chromium checks passed. Other engines and hardware remain open. |
 | P15 Google authentication/cloud | Deferred | After P13 |
 | P16 Advanced online features | Deferred | After P13 |
 
-## Verified integration baseline
+## Historical integration baseline
 
 Main: 93145453206e1020dc7931a6c4532970549255e5. I01 two-parent integration dd3f9f67 preserved P03 source contents. I01 CI 49081456550 passed. I02 audit 53b2d726 records ten findings. I03 code commit 6c3fbc13378b387965ca0e5b36be151b1008faf0 passed CI 49081761564 (165 Vitest tests in 25 files; 16 Playwright passed, 1 expected WebKit CDP skip, zero failures). I04 verified completed logs; [regression report](integration-regression.md). I05 synchronizes this document, README and roadmap. This is documentation-only relative to tested code; latest PR head still requires CI confirmation. Historical integration checkpoint; PR #4 subsequently merged at 9fd172ea after CI 49082130013 passed.
 
 ## Current runtime and outstanding requirements
 
-Play moves the selected stock vehicle using a shared engine/clutch/axle/tire/chassis simulation. Runtime uses retained 60 Hz clock, at most eight ticks per advance, up to 240 Hz physics substeps; pause/visibility discard explicitly signals interruption. Historical input replay and race eligibility are not implemented; B07 adds prototype stage-beam crossing interpolation for practice reaction timing only. See [clock policy](simulation-clock-policy.md).
-Existing persistence remains single-profile IndexedDB v2, 10,000 starting credits. Multi-profile LocalStorage provider and 15,000 new-profile starting balance are scheduled for P06.1, not implemented now. Existing player balances must survive migration. Physical device verification and calibration remain outstanding.
+The local build drives the selected stock or owned vehicle through the shared powertrain and tire simulation. The [clock policy](simulation-clock-policy.md) retains a 60 Hz step with up to eight steps per advance. The race scene draws at 60 or 30 updates per second under the corresponding display settings.
+
+The active profile uses LocalStorage. A new profile starts with 15,000 credits. Migration retains legacy balances and preserves the original IndexedDB data. The next verification work is listed in the [visual report](visual-overhaul.md#open-verification-and-feature-boundaries).
 
 ## Historical milestone notes
 

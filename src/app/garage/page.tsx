@@ -1,6 +1,10 @@
-import { ScreenShell } from "@/game/presentation/navigation/ScreenShell";
-import { VehicleCatalogPanel } from "@/game/presentation/vehicles/VehicleCatalogPanel";
+import { Suspense } from "react";
+import { Workshop } from "@/game/presentation/vehicles/Tuning";
 export const metadata = { title: "Garage | PixelDrag" };
 export default function GaragePage() {
-  return <ScreenShell title="Garage" description="Read-only prototype vehicle data."><VehicleCatalogPanel /></ScreenShell>;
+  return (
+    <Suspense>
+      <Workshop />
+    </Suspense>
+  );
 }

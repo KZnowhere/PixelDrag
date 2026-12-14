@@ -20,7 +20,7 @@ const channels=[
 const time=(ms:number|null)=>ms===null?"—":(ms/1000).toFixed(3)+" s";
 const speed=(mps:number|null)=>mps===null?"—":(mps*3.6).toFixed(2)+" km/h";
 const gear=(g:number)=>g===0?"N":g===-1?"R":String(g);
-function TelemetryChart({samples,officialEt}:{samples:readonly RaceSample[];officialEt:number}){
+export function TelemetryChart({samples,officialEt}:{samples:readonly RaceSample[];officialEt:number}){
   const [channel,setChannel]=useState("speedMps");
   const [index,setIndex]=useState<number|null>(null);
   const metric=channels.find(c=>c.id===channel)??channels[0];
@@ -89,6 +89,6 @@ export function RaceResults(){
     {timing&&<div className="race-results-table"><table aria-label="Result checkpoint splits"><thead><tr><th>Checkpoint</th><th>ET</th><th>Crossing speed</th><th>Trap speed</th></tr></thead><tbody>{timing.splits.map(s=><tr key={s.id}><th scope="row">{checkpoints.find(c=>c.id===s.id)?.label??s.id}</th><td>{time(s.etMs)}</td><td>{speed(s.crossingSpeedMps)}</td><td>{speed(s.trapSpeedMps)}</td></tr>)}</tbody></table></div>}
     {raceTelemetry&&timing?<Performance telemetry={raceTelemetry} et={timing.elapsedMs}/>:<p>No race telemetry captured.</p>}
     <button type="button" onClick={runtime.reset}>Prepare another run</button>
-    <p className="muted">Session-only lane results. Reset, change vehicle or reload discards this report. No rewards, rankings or persistent history.</p>
+    <p className="muted">Full telemetry is session-only. Local profiles retain the time slip after a completed run.</p>
   </section>;
 }

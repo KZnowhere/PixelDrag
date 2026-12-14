@@ -56,7 +56,6 @@ export function SavePanel() {
   return (
     <section className="screen-panel save-panel" aria-labelledby="save-heading">
       <h2 id="save-heading">{t("Save data")}</h2>
-      <p>Profile, preferences and keyboard bindings are saved locally in this browser. Race preview state and held controls are not saved.</p>
       <dl className="vehicle-data">
         <dt>{t("Status")}</dt><dd>{status.phase}{status.dirty ? " / unsaved changes" : ""}</dd>
         <dt>{t("Last saved")}</dt><dd>{status.lastSavedAt ? new Date(status.lastSavedAt).toLocaleString(language === "th" ? "th-TH" : "en-US") : t("Never")}</dd>
@@ -76,7 +75,6 @@ export function SavePanel() {
       <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importFile} />
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      <p className="muted">Keep external backups. Browser storage can be cleared or evicted. If another tab saved newer data, export any unsaved changes and reload; stale writes are blocked. If storage is unavailable, export your current session before leaving.</p>
     </section>
   );
 }

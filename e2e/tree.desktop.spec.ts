@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 import {openGame,nav} from "./helpers";
 test("B07 tree modes, stage guards, accessible lamps and reset",async({page})=>{
-  await openGame(page,"/play");
+  await openGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Christmas tree timing"});
   await expect(panel.getByLabel("Tree phase")).toHaveText("idle");
   await expect(panel.getByLabel("Reaction time")).toHaveText("—");
@@ -15,7 +15,7 @@ test("B07 tree modes, stage guards, accessible lamps and reset",async({page})=>{
   await burn.getByRole("button",{name:"Skip burnout"}).click();
   await page.getByRole("button",{name:"Begin staging"}).click();
   await expect(panel.getByRole("button",{name:"Start tree"})).toBeDisabled();
-  await nav(page,"/garage");await nav(page,"/play");
+  await nav(page,"/garage");await nav(page,"/play?view=bench");
   await expect(panel.getByLabel("Reaction time")).toHaveText("—");
   await page.getByRole("button",{name:"Reset clock"}).click();
   await expect(panel.getByLabel("Tree phase")).toHaveText("idle");

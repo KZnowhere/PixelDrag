@@ -1,19 +1,20 @@
 import * as Phaser from "phaser";
 import type { GameRuntime } from "../../application/runtime";
-import { PlaceholderScene } from "./PlaceholderScene";
+import { StripScene } from "./StripScene";
 
 export function createGame(parent: HTMLElement, runtime: GameRuntime): Phaser.Game {
   return new Phaser.Game({
-    type: Phaser.AUTO,
+    type: Phaser.CANVAS,
     parent,
-    width: 960,
-    height: 540,
+    width: parent.clientWidth,
+    height: parent.clientHeight,
     backgroundColor: "#242830",
-    fps: { limit: runtime.getSnapshot().settings.fpsLimit },
+    // The scene samples the fixed-step clock. A second cap here discards the
+    // fractional remainder of each frame and skips draws even at 60 Hz.
     pixelArt: true,
     roundPixels: true,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [new PlaceholderScene(runtime)],
+    scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scene: [new StripScene(runtime)],
     audio: { noAudio: true },
   });
 }
