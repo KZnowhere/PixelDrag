@@ -1,8 +1,9 @@
 "use client";
 import type { GameState } from "../../application/runtime";
+import { isTerminalRace } from "../../domain/ai/matchResult";
 import type { TimedRaceFinish } from "../../domain/racing/timing";
 import { receiptForRun, payoutBreakdown, resultTitle } from "../../domain/racing/resultReceipt";
-import { arePostRaceResultsReady, isPostRaceMotionActive, type PostRaceState } from "../../domain/racing/postRace";
+import { isPostRaceMotionActive, type PostRaceState } from "../../domain/racing/postRace";
 import { ClaimRaceReward } from "../save/SaveProvider";
 
 export const resultTime = (ms: number | null | undefined) => ms == null ? "—" : (ms / 1000).toFixed(3) + " s";
@@ -49,20 +50,23 @@ function laneStatus(state:PostRaceState) {
   return "Coasting";
 }
 /** Non-modal summary replaces the now-irrelevant driving controls, not the running canvas. */
-export function RunSummary({state, onSkip}: {state: GameState; onSkip?: () => void}) {
+export function RunSummary({state, onSkip, onCancel}: {state: GameState; onSkip?: () => void; onCancel?: () => void}) {
   const {race, postRace, aiMatch} = state;
-  if (race.phase !== "finished" || !arePostRaceResultsReady(postRace)) return null;
+  if (!isTerminalRace(race)) return null;
+  const finish = race.phase === "finished" ? race.finish : null;
+  const awaiting = aiMatch?.phase === "running";
   const rival = aiMatch?.race.phase === "finished" ? aiMatch.race.finish : null;
   return <section className="run-summary" aria-label="Live race results">
     <div className="run-summary-heading">
-      <div><small>Official finish · results locked</small><h2>{resultTitle(aiMatch?.outcome ?? null, !!aiMatch)}</h2></div>
+      <div><small>{awaiting ? "Player timing locked · waiting for rival" : "Official result locked"}</small><h2>{awaiting ? "Awaiting rival" : finish ? resultTitle(aiMatch?.outcome ?? null, !!aiMatch) : aiMatch?.outcome === "opponent" ? "Defeat · DNF" : "Run ended"}</h2></div>
       <span className="run-summary-phase">{aiMatch && !isPostRaceMotionActive(postRace) && isPostRaceMotionActive(aiMatch.postRace)
         ? "Rival runoff" : laneStatus(postRace)}</span>
     </div>
-    <FinishMetrics finish={race.finish} />
+    {finish ? <FinishMetrics finish={finish} /> : <p>Player has no valid finish time.</p>}
     {rival && <small>Rival ET {resultTime(rival.etMs)} · Player {laneStatus(postRace)} · Rival {laneStatus(aiMatch!.postRace)}</small>}
-    <div className="run-summary-footer"><RacePayout state={state} compact />
+    <div className="run-summary-footer">{awaiting ? <small>No reward until the verdict.</small> : finish ? <RacePayout state={state} compact /> : <small>No reward for this run.</small>}
       {onSkip && <button type="button" onClick={onSkip}>Skip cinematic</button>}
+      {awaiting && onCancel && <button type="button" onClick={onCancel}>End match</button>}
     </div>
     <small>Full slip and race actions available when runoff ends in both lanes.</small>
   </section>;

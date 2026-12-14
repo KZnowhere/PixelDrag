@@ -1,8 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": {
-      "feat/post-race-cinematic": false
-    }
-  }
+  "buildCommand": "node scripts/verify-post-race.mjs"
 }

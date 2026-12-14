@@ -192,7 +192,8 @@ export function createProfileRepository(store: ProfileStore, availability = play
     if (!pending || pending.playerId !== target || pending.pass.id !== raceId) throw new Error("Pending race not found");
     if (hasSettledRace(player,raceId)) throw new Error("Race already settled");
     if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
-    const {pendingRace: _pending, ...unclaimed} = player;
+    const unclaimed = {...player};
+    delete unclaimed.pendingRace;
     const paid = settleFinish(unclaimed,pending.pass,pending.outcome,pending.rules,availability);
     const result = paid.progression?.raceHistory.find(r => r.id === raceId);
     if (!result) throw new Error("Missing settled race record");

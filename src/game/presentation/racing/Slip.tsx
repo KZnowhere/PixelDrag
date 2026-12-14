@@ -58,7 +58,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
         : null;
   return (
     <main id="main-content" className="game-screen">
-      <section className="workspace panel slip" aria-label="Race results">
+      <section className="workspace panel slip" aria-label="Race results" data-pending-reward={pending}>
         <div className="stack">
           <h2>{status}</h2>
           {finish && !pending && <Tabs label="Results" items={tabs} active={tab} select={set} />}

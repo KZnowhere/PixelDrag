@@ -135,7 +135,7 @@ export function ClaimRaceReward({raceId}: {raceId:string}) {
         catch (e) { setError(textError(e)); }
         finally { setWorking(false); }
       }}>{working ? "Claiming…" : status.phase === "saving" ? "Saving result…" : "Claim reward"}</button>
-    <small>{status.dirty ? "Result not yet saved · keep this page open" : "Pending result saved to local profile"}</small>
+    <small role="status">{status.phase === "error" ? "Save unavailable · retry or reload after exporting" : status.dirty || status.phase === "saving" ? "Result not yet saved · keep this page open" : "Pending result saved to local profile"}</small>
     {error && <p role="alert">{error}</p>}
   </div>;
 }

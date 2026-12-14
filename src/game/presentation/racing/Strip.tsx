@@ -19,7 +19,7 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
-import { canPresentPostRaceSlip, isPostRaceMotionActive, isAnyRunoffActive, arePostRaceResultsReady } from "../../domain/racing/postRace";
+import { canPresentPostRaceSlip, isPostRaceMotionActive, isAnyRunoffActive } from "../../domain/racing/postRace";
 import { RunSummary } from "./RunSummary";
 import type { RaceState } from "../../domain/racing/session";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
@@ -93,8 +93,10 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const { staging: st, burnout: b, tree: t, aiMatch: m } = s;
   const [skippedCinematic, setSkippedCinematic] = useState<RaceState | null>(null);
   const cinematicEnabled = skippedCinematic !== s.race;
-  const liveResults = s.race.phase === "finished" && arePostRaceResultsReady(s.postRace) &&
-    isAnyRunoffActive(s.postRace,m?.postRace) && !paused;
+  // No driving controls once the player is terminal, even if the rival is
+  // still racing or shutting down. A pending verdict is not a final result.
+  const liveResults = isTerminalRace(s.race) &&
+    (m?.phase === "running" || isAnyRunoffActive(s.postRace,m?.postRace)) && !paused;
   const canSkipCinematic = cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard";
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
@@ -141,7 +143,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     [r],
   );
   useEffect(() => {
-    if (!setup || s.status !== "paused" || s.tick) return;
+    if (!setup || s.status !== "paused" || s.tick || s.player?.pendingRace) return;
     try {
       if (event) {
         r.configureTrack("professional");
@@ -160,6 +162,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     boss,
     practice,
     s.player?.id,
+    s.player?.pendingRace,
     s.trackId,
     s.raceDistanceId,
     r,
@@ -286,7 +289,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
         )}
       </div>
       {liveResults ? (
-        <RunSummary state={s} onSkip={canSkipCinematic ? () => setSkippedCinematic(s.race) : undefined} />
+        <RunSummary state={s} onSkip={canSkipCinematic && isPostRaceMotionActive(s.postRace) ? () => setSkippedCinematic(s.race) : undefined}
+          onCancel={m?.phase === "running" ? () => r.pause() : undefined} />
       ) : setup ? (
         <>
           <section className="panel fitting setup">

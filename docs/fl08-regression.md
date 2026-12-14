@@ -1,0 +1,7 @@
+# FL08 — responsive layout and release verification
+
+- Keep the scene mounted when the player is terminal while awaiting an opponent or while either lane is in runoff, including DNF. Hide driving controls, show a pending-verdict status without awarding credits, and offer explicit match cancellation only before a verdict. Continue to require the FL06 claim before race actions.
+- Compact responsive results/recovery layout, reachable touch controls and bounded internal scrolling. Repair stale pending status on save errors, setup effect after recovered claim, and unused local from claim settlement.
+- Added browser regression for recovered claim at 320×568, 844×390 and 1280×720 on the separate fixture build. No production fixture activation. Existing physical runtime scenarios cover the three race distances, solo, AI, DNF, and post-verdict interruption.
+- Local git access remains blocked by DNS; no local full test execution. Vercel branch preview is re-enabled. The branch-scoped build wrapper logs independent lint/typecheck/Vitest diagnostics, then runs the normal production-mode Next build. A successful preview is not proof of all regression checks passing. No GitHub Actions. Browser/visual runs must be executed separately where Playwright browsers are installed.
+- Keep this PR Draft until all checks and real device tests pass. No merge, production deploy, catalog changes or database migration. Remove the temporary diagnostic wrapper from the PR before merge if no longer needed.
