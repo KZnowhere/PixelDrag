@@ -152,12 +152,17 @@ export const quantity = (p: PlayerProgression, item: Part) =>
 export const reserved = (p: PlayerProgression, item: Part) =>
   p.vehicles.filter((v) => v.installed?.includes(item.id)).length;
 export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
+  const canonical = parts.find(t => t.id === item.id);
+  if (!canonical || (delta !== 1 && delta !== -1)) throw Error("Invalid part transaction");
+  item = canonical;
   if (quantity(p, item) + delta < reserved(p, item)) throw new Error("No spare parts");
-  const prior = p.parts.find((t) => t.partId === item.id);
+  const prior = p.parts.find(t => t.partId === item.id);
+  // Historical saves can have several rows for one part ID. Decrement one
+  // positive row only; keep all unrelated IDs and quantities exactly as saved.
+  if (delta === 1 && (!Number.isSafeInteger(quantity(p, item) + 1) ||
+      (prior && !Number.isSafeInteger(prior.quantity + 1)))) throw Error("Inventory capacity reached");
   const updated = prior
-    ? p.parts
-        .map((t) => (t === prior ? { ...t, quantity: t.quantity + delta } : t))
-        .filter((t) => t.quantity > 0)
+    ? p.parts.flatMap(t => t !== prior ? [t] : t.quantity + delta > 0 ? [{...t, quantity:t.quantity+delta}] : [])
     : [...p.parts, { id: "shop-" + item.id, partId: item.id, quantity: 1 }];
   return { ...p, parts: updated };
 }
@@ -165,7 +170,7 @@ function editableCar(p: PlayerProgression, car: OwnedVehicle, availability = pla
   const current = p.vehicles.find(v => v.id === car.id);
   if (!current || current.configuration.vehicleId !== car.configuration.vehicleId) throw new Error("Select an owned vehicle");
   availability.require(current.configuration.vehicleId);
-  if (p.bracket) throw new Error("Cup build is locked"); // CP07 will version the lock policy.
+  if (p.bracket && p.bracket.owner !== current.id) throw new Error("Cup build is locked");
   return current;
 }
 export function previewEquipment(car: OwnedVehicle, item: Part): OwnedVehicle {
@@ -182,6 +187,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, avai
   const canonical = parts.find(t => t.id === item.id);
   if (!canonical) throw new Error("Unknown part");
   item = canonical;
+  if (p.bracket && partCategory(item) !== "cosmetic") throw new Error("Cup build is locked");
   const existing = installedFor(car, item);
   const removing = existing?.id === item.id;
   const ids = replaceEquipment(car.installed ?? [], item.id, slotForId, true);

@@ -5,6 +5,8 @@ import { playableCatalog } from "../../domain/vehicles/availability";
 import { assertLegacyOwnershipPreserved, projectVehicleOwnership, type OwnershipWriteMode } from "../../domain/vehicles/legacyOwnership";
 import { migrateVehicleSave } from "../save/vehicleMigration";
 import { parseProgression, type PlayerProgression } from "../../domain/progression";
+import { assertCupEdit, cupById } from "../../domain/cup";
+import { parts, stock, partCategory } from "../../domain/store";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 import {
   parseTransactionRequest,
@@ -164,6 +166,8 @@ export function createProfileRepository(store: ProfileStore, availability = play
       throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
     assertLegacyOwnershipPreserved(existing?.current.progress.player?.progression,
       parseProgression(save.progress.player!.progression), availability, mode);
+    if (existing && !race) assertCupEdit(existing.current.progress.player!.progression,
+      parseProgression(save.progress.player!.progression), mode === "recovery" ? "recovery" : "edit");
     if (existing && JSON.stringify(existing.current) === JSON.stringify(save)) return before;
     if (before.revision === Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
     const nextRecord = Object.freeze({ id: target, current: save, backup: existing?.current ?? null });
@@ -234,8 +238,29 @@ export function createProfileRepository(store: ProfileStore, availability = play
         projectVehicleOwnership(player.progression, availability).archived.some(car =>
           car.id === command.reference || car.configuration.vehicleId === command.reference))
       throw new Error("Archived vehicle is read-only");
-    const progression = change ? parseProgression(change(parseProgression(player.progression))) : undefined;
-    if (progression) assertLegacyOwnershipPreserved(player.progression, progression, availability);
+    const priorGarage = parseProgression(player.progression);
+    let progression: PlayerProgression | undefined;
+    if (command.kind === "partPurchase" || command.kind === "partSale") {
+      const part = parts.find(t => t.id === command.reference);
+      if (!part || command.amount !== (command.kind === "partPurchase" ? part.price : Math.floor(part.price / 2)))
+        throw Error("Invalid part price or reference");
+      if (priorGarage.bracket && partCategory(part) !== "cosmetic") throw Error("Cup build is locked");
+      const expected = parseProgression(stock(priorGarage, part, command.kind === "partPurchase" ? 1 : -1));
+      if (change && JSON.stringify(parseProgression(change(priorGarage))) !== JSON.stringify(expected))
+        throw Error("Part transaction inventory mismatch");
+      progression = expected;
+    } else {
+      progression = change ? parseProgression(change(priorGarage)) : undefined;
+    }
+    if (progression) {
+      assertLegacyOwnershipPreserved(player.progression, progression, availability);
+      const entry = !priorGarage.bracket && progression.bracket;
+      if (entry && (command.kind !== "service" || command.id !== entry.id ||
+          command.reference !== entry.cup || command.amount !== cupById(entry.cup).fee))
+        throw Error("Invalid cup entry transaction");
+      assertCupEdit(priorGarage, progression, entry ? "entry" : "edit");
+      if (priorGarage.bracket && !progression.bracket) throw Error("Cup forfeit is not a wallet transaction");
+    }
     const current = makeSave(
       {
         ...existing.current.progress,

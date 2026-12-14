@@ -69,7 +69,8 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     runtime = useGameRuntime();
   const p = player?.progression ?? emptyProgression(),
     owned = active(p, v.id);
-  const [tab, set] = useState<ShopTab>(() => shopTabFromQuery(search.get("tab")));
+  const [requestedTab, set] = useState<ShopTab>(() => shopTabFromQuery(search.get("tab")));
+  const tab = p.bracket && requestedTab !== "Inventory" ? "Cosmetics" : requestedTab;
   const [filter, choose] = useState(search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
     [index, select] = useState(
       Math.max(
@@ -90,7 +91,8 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     window.addEventListener("resize", adapt);
     return () => window.removeEventListener("resize", adapt);
   }, []);
-  if (p.bracket) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
+  const cosmeticCupRoute = ["cosmetics","cosmetic","appearance","inventory"].includes(search.get("tab") ?? "");
+  if (p.bracket && (!cosmeticCupRoute || projectVehicleOwnership(p).blockedEvent)) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
       !projectVehicleOwnership(p).blockedEvent) ? <Events /> :
       <CatalogUnavailable section="Shop" blockedEvent />;
   const dealer = tab === "Cars",
@@ -116,9 +118,11 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const pi = dealer ? rating(model.id) : null;
   const atDealer = p.vehicles.find((c) => c.configuration.vehicleId === model.id);
   const inventory = inv ? projectInventory(p) : null;
-  const catalogRows = parts.map(part => ({ id: part.id, part, slot: equipmentSlot(part), category: partCategory(part), owned: quantity(p, part) }));
+  const catalogRows = parts.filter(part => !p.bracket || partCategory(part) === "cosmetic").map(part => ({ id: part.id, part, slot: equipmentSlot(part), category: partCategory(part), owned: quantity(p, part) }));
   const rows = rowsForTab(catalogRows, tab);
-  const available = rowsForCategory(rows, filter).map(row => row.part);
+  const categories = categoryOptions(inv ? catalogRows : rows, tab);
+  const effectiveFilter = p.bracket && !categories.includes(filter) ? "All" : filter;
+  const available = rowsForCategory(rows, effectiveFilter).map(row => row.part);
   const item = available.find((t) => t === part) ?? available[0];
   const page = item ? Math.floor(available.indexOf(item) / limit) : 0;
   const charge = dealer ? price(model) : (item?.price ?? 0);
@@ -189,7 +193,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
       </Bay>
       <section className="panel fitting store" aria-label="Catalog">
         <Tabs
-          items={tabs}
+          items={p.bracket ? (["Cosmetics","Inventory"] as const) : tabs}
           label="Catalog"
           active={tab}
           select={(t) => {
@@ -204,13 +208,13 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         <div className="row">
           <select
             aria-label="Category"
-            value={filter}
+            value={effectiveFilter}
             onChange={(e) => {
               choose(e.target.value);
               select(0);
             }}
           >
-            {(dealer ? ["All", ...new Set(cars.map(c => c.category))] : categoryOptions(inv ? catalogRows : rows, tab)).map((f) => (
+            {(dealer ? ["All", ...new Set(cars.map(c => c.category))] : categories).map((f) => (
               <option key={f} value={f}>
                 {dealer && f !== "All" ? categoryRegistry.get(f).label :
                   !dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}
@@ -324,11 +328,11 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         )}
       </section>
       <nav className="work-links">
-        <Link href="/garage" className="button">
+        <Link href={p.bracket ? "/garage?tab=appearance" : "/garage"} className="button">
           Garage
         </Link>
-        <Link href="/play" className="button">
-          Race
+        <Link href={p.bracket ? "/garage?tab=events" : "/play"} className="button">
+          {p.bracket ? "Cup" : "Race"}
         </Link>
       </nav>
       {error && !action && <PixelDialog title="Inventory" close={() => fail("")}><p role="alert">{error}</p></PixelDialog>}

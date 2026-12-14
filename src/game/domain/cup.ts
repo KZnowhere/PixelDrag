@@ -2,7 +2,9 @@ import type { OwnedVehicle, PlayerProgression } from "./progression";
 import { vehicleRegistry as registry } from "./vehicles/catalog";
 import { rating, ranks } from "./performance";
 import type { DifficultyLevel } from "./ai/difficulty";
-import { fitted } from "./workshop";
+import { fitted, active } from "./workshop";
+import { performancePartIds } from "./parts/mechanical";
+import { encodeCupLock, migrateCupLock } from "./parts/cupLock";
 
 export const rounds = ["Quarter-final", "Semi-final", "Final"];
 export const cups = [
@@ -21,7 +23,7 @@ export const cups = [
 export type Cup = (typeof cups)[number];
 export type Opponent = { vehicle: string; seed: number; difficulty: DifficultyLevel };
 export type Bracket = {
-  version: 1;
+  version: 1 | 2;
   id: string;
   cup: string;
   owner: string;
@@ -38,12 +40,12 @@ export function cupById(id: string) {
 }
 export function qualifies(c: Cup, id: string, p?: PlayerProgression) {
   const { engine, drive } = fitted(id, p).powertrain;
-  const car = p?.vehicles.find((v) => v.configuration.vehicleId === id);
+  const car = active(p, id);
   if (p && !car) return false;
   if (c.id === "stock")
     return (
       !car ||
-      (!car.installed?.length &&
+      (!performancePartIds(car.installed).length &&
         !Object.keys(car.tune ?? {}).length &&
         // Paid fitting kits remain reusable. None engages with the complete stock powertrain below.
         car.configuration.engineId === registry.getVehicle(id).stockEngineId &&
@@ -62,30 +64,46 @@ export function qualifies(c: Cup, id: string, p?: PlayerProgression) {
   return c.id === drive.layout;
 }
 export function buildLock(car: OwnedVehicle) {
-  const c = car.configuration;
-  return JSON.stringify([
-    c.vehicleId,
-    c.engineId,
-    c.transmissionId,
-    c.layout,
-    [...(c.conversionParts ?? [])].sort(),
-    [...(car.installed ?? [])].sort(),
-    Object.entries(car.tune ?? {}).sort(),
-  ]);
+  return encodeCupLock(car, performancePartIds(car.installed));
+}
+/** Ordinary edits may preserve a paid cup or explicitly forfeit at its current round.
+ * Only trusted race settlement can advance a round or grant a win. */
+export function assertCupEdit(before: PlayerProgression | undefined, after: PlayerProgression,
+  mode: "edit" | "recovery" | "entry" = "edit") {
+  const prior = before?.bracket, next = after.bracket;
+  if (!prior) {
+    if (next && mode !== "entry") throw Error("Cup entry requires a transaction");
+    if (next && before?.cupHistory?.some(h => h.id === next.id)) throw Error("Cup already ended");
+    if (before && JSON.stringify(before.cupHistory ?? []) !== JSON.stringify(after.cupHistory ?? []))
+      throw Error(mode === "recovery" ? "Cannot restore historical cup state" : "Cup history is read-only");
+    return;
+  }
+  const car = after.vehicles.find(v => v.id === prior.owner);
+  if (!car || after.activeVehicleId !== prior.owner || buildLock(car) !== prior.lock)
+    throw Error("Cup build is locked");
+  if (next) {
+    if (JSON.stringify(prior) !== JSON.stringify(next) ||
+        JSON.stringify(before?.cupHistory ?? []) !== JSON.stringify(after.cupHistory ?? []))
+      throw Error("Cup bracket is locked");
+  } else {
+    if (mode !== "edit" || JSON.stringify(after.cupHistory ?? []) !== JSON.stringify([
+      {id:prior.id,cup:prior.cup,wins:prior.round},...(before?.cupHistory ?? [])
+    ].slice(0,50))) throw Error("Cup must be explicitly forfeited");
+  }
 }
 export function parseBracket(raw: unknown, p: PlayerProgression): Bracket {
   const v = raw as Bracket;
   const car = p.vehicles.find((x) => x.id === p.activeVehicleId);
   if (
     !car ||
-    v?.version !== 1 ||
+    (v?.version !== 1 && v?.version !== 2) ||
     typeof v.id !== "string" ||
     !/^[-a-zA-Z0-9]{1,70}$/.test(v.id) ||
     v.owner !== car.id ||
-    v.lock !== buildLock(car) ||
     ![0, 1, 2].includes(v.round)
   )
     throw Error("Cup build is locked");
+  const lock = migrateCupLock(v.version, v.lock, car, performancePartIds(car.installed));
   const cup = cupById(v.cup);
   if (
     !qualifies(cup, car.configuration.vehicleId, p) ||
@@ -115,11 +133,11 @@ export function parseBracket(raw: unknown, p: PlayerProgression): Bracket {
   });
   if (new Set(field.map((f) => f.seed)).size !== 7) throw Error("Duplicate competitor");
   return Object.freeze({
-    version: 1,
+    version: 2,
     id: v.id,
     cup: cup.id,
     owner: car.id,
-    lock: v.lock,
+    lock,
     round: v.round,
     field,
     opponents,

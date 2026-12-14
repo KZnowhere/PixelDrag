@@ -63,7 +63,7 @@ export function Garage() {
     ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
     : cars;
   const pickup = manifests[vehicle.id].pickup;
-  const tab = requestedTab === "Presets" && (!pickup || !owned) ? "Overview" : requestedTab;
+  const tab = p?.bracket ? "Appearance" : requestedTab === "Presets" && (!pickup || !owned) ? "Overview" : requestedTab;
   const preview = pickup && owned && p && tab === "Presets"
     ? planKairoBuild(p, owned.id, kairoBuilds[preset])
     : undefined;
@@ -262,7 +262,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={pickup && owned ? pickupTabs : tabs}
+          items={p?.bracket ? (["Appearance"] as const) : pickup && owned ? pickupTabs : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -429,9 +429,9 @@ export function Garage() {
           <Icon name="tool" />
           {tab === "Appearance" ? "Cosmetics" : "Parts"}
         </Link>
-        <Link className="button" href="/garage?tab=tune">
+        <Link className="button" href={p?.bracket ? "/garage?tab=events" : "/garage?tab=tune"}>
           <Icon name="tune" />
-          Tune
+          {p?.bracket ? "Cup" : "Tune"}
         </Link>
         <button className="button" onClick={() => openPit(true)}>
           <Icon name="menu" /> Hub

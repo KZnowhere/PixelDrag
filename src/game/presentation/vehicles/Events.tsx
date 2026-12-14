@@ -97,6 +97,7 @@ export function Events() {
             <Link href="/play?mode=cup" className="button primary" onClick={() => runtime.reset()}>
               Race · {rounds[b.round]}
             </Link>
+            <Link href="/garage?tab=appearance" className="button">Appearance · Mechanics locked</Link>
             <button onClick={() => ask(true)}>Forfeit</button>
           </>
         ) : (

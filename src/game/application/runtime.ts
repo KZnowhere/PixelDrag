@@ -1,5 +1,5 @@
 import { validateInvitation } from "../domain/career";
-import { advanceCup } from "../domain/cup";
+import { advanceCup, assertCupEdit } from "../domain/cup";
 import { settleFinish } from "../domain/economy/settlement";
 import { parsePendingRace } from "../domain/economy/pendingRace";
 import { assist, type Assists } from "./assist";
@@ -783,6 +783,7 @@ export function createGameRuntime(
         if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const progression = parseProgression(value);
         assertLegacyOwnershipPreserved(state.player.progression, progression, availability);
+        assertCupEdit(state.player.progression, progression);
         const id = chooseVehicle(progression, state.selectedVehicleId);
         input.clear();
         clock.reset();
