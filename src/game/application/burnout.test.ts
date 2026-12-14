@@ -103,7 +103,7 @@ describe("B02–B04 runtime routing", () => {
     for(let i=0;i<60;i++)game.advance(STEP_MS);
     game.input.keyUp("Space");game.input.keyDown("KeyW");game.input.keyDown("KeyS");
     const before=game.getSnapshot();
-    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(before.selectedVehicleId));
+    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(before.selectedVehicleId!));
     const expected=stepVehicle(stockPhysics(car),before.vehicle,before.powertrain,{throttle:1,brake:1,clutch:0,shifts:[],automatic:false},dryStrip,STEP_MS/1000);
     game.advance(STEP_MS);
     expect(game.getSnapshot().vehicle).toEqual(expected.vehicle);

@@ -63,10 +63,10 @@ import {
   type BurnoutState,
 } from "../domain/burnout/session";
 import { burnoutDriverInput } from "../domain/burnout/drivePolicy";
-import { parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
+import { emptyPowertrain, parkedPowertrain, type PowertrainState } from "../domain/powertrain/assembly";
 import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../domain/physics/vehicle";
 import { DEFAULT_TRACK_ID, resolveTrack, type TrackId } from "../domain/racing/tracks";
-import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
+import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { assertNewOwnership, playableCatalog } from "../domain/vehicles/availability";
 import { parseWalletLedger, type WalletLedger } from "../domain/economy/ledger";
 import { validateBalance } from "../domain/economy/wallet";
@@ -93,7 +93,7 @@ export interface GameState {
   readonly raceDistanceId: RaceDistanceId;
   readonly trackId: TrackId;
   readonly powertrain: PowertrainState;
-  readonly selectedVehicleId: string;
+  readonly selectedVehicleId: string | null;
   readonly player: PlayerProfile | null;
   readonly settings: GameSettings;
 }
@@ -133,11 +133,16 @@ export interface GameEvents {
   clockInterrupted: Readonly<{ reason: "pause" | "visibility"; discardedMs: number; tick: number }>;
 }
 
+export function requireVehicleId(id: string | null): string {
+  if (id === null) throw new Error("No available vehicle selected");
+  return id;
+}
+
 const stockPowertrain = (id: string) =>
   vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
 export function initialGameState(
-  selectedVehicleId = DEFAULT_VEHICLE_ID,
+  selectedVehicleId: string | null = playableCatalog.fixtures ? playableCatalog.listVehicles()[0]?.id ?? null : null,
   raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE,
   trackId: TrackId = DEFAULT_TRACK_ID,
 ): GameState {
@@ -159,7 +164,8 @@ export function initialGameState(
     raceDistanceId,
     trackId,
     selectedVehicleId,
-    powertrain: parkedPowertrain(stockPowertrain(selectedVehicleId), road.ambientC),
+    powertrain: selectedVehicleId === null ? emptyPowertrain(road.ambientC) :
+      parkedPowertrain(stockPowertrain(selectedVehicleId), road.ambientC),
     vehicle: parkedVehicle(road.ambientC),
   });
 }
@@ -167,7 +173,7 @@ export function initialGameState(
 export function reduceGameState(state: GameState, action: SimulationAction): GameState {
   switch (action) {
     case "start":
-      return state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
+      return state.selectedVehicleId === null || state.status === "running" ? state : Object.freeze({ ...state, status: "running" });
     case "pause":
       return state.status === "paused" ? state : Object.freeze({ ...state, status: "paused" });
     case "reset":
@@ -195,11 +201,24 @@ export function createGameRuntime(
   const clock = new FixedStepClock(catchUp);
   const input = createInputController();
   const listeners = new Set<() => void>();
-  // Parked legacy chassis is an internal resolver seed only, never a playable default.
-  // The fully nullable runtime state is deferred to VC05.
-  let state = initialGameState(availability.listVehicles()[0]?.id);
-  const canDrive = () => availability.has(state.selectedVehicleId);
-  let setup = calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
+  const chooseVehicle = (p?: PlayerProgression, preferred?: string | null): string | null => {
+    const owned = p?.vehicles.filter(car => availability.has(car.configuration.vehicleId)) ?? [];
+    const selected = owned.find(car => car.id === p?.activeVehicleId);
+    if (selected) return selected.configuration.vehicleId;
+    if (preferred && owned.some(car => car.configuration.vehicleId === preferred)) return preferred;
+    if (owned.length) return owned[0].configuration.vehicleId;
+    // Fixture-only loan cars preserve mechanical and gameplay regression scenarios.
+    return availability.fixtures ? (preferred && availability.has(preferred) ? preferred :
+      availability.listVehicles()[0]?.id ?? null) : null;
+  };
+  let state = initialGameState(chooseVehicle());
+  const canDrive = () => state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
+    (availability.fixtures || !!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId));
+  let selectedSetup = state.selectedVehicleId === null ? null : calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
+  const requireSetup = () => {
+    if (!selectedSetup) throw new Error("No available vehicle selected");
+    return selectedSetup;
+  };
   let applied = Object.freeze({ throttle: 0 as number, brake: 0 as number, clutch: 0 as number });
   let assists: Assists = { stage: false, automatic: false };
   let matchHost: ReturnType<typeof createMatchHost> | null = null;
@@ -216,17 +235,19 @@ export function createGameRuntime(
   const publish = (action: GameAction, current: GameState) => {
     const previous = state;
     if (previous === current) return;
-    const inputFrame = action === "tick" ? assist(previous, input.consumeFrame(), assists) : undefined;
+    const inputFrame = action === "tick" && previous.selectedVehicleId !== null ? assist(previous, input.consumeFrame(), assists) : undefined;
     if (
       current.selectedVehicleId !== previous.selectedVehicleId ||
       current.player?.progression !== previous.player?.progression
     )
-      setup = calibrate(
+      selectedSetup = current.selectedVehicleId === null ? null : calibrate(
         fitted(current.selectedVehicleId, current.player?.progression),
         active(current.player?.progression, current.selectedVehicleId)?.tune,
       );
+    const setup = selectedSetup;
+    if (!setup) applied = Object.freeze({ throttle: 0, brake: 0, clutch: 0 });
     if (
-      current.tick === 0 &&
+      setup && current.selectedVehicleId !== null && current.tick === 0 &&
       current.status === "paused" &&
       active(current.player?.progression, current.selectedVehicleId) &&
       ["walletCommitted", "progressRestored", "vehicleSelected", "reset", "trackChanged"].includes(action)
@@ -235,7 +256,7 @@ export function createGameRuntime(
         ...current,
         powertrain: parkedPowertrain(setup.powertrain, resolveTrack(current.trackId).road.ambientC),
       });
-    if (inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
+    if (setup && previous.selectedVehicleId !== null && inputFrame && !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race))) {
       const spraying =
         previous.race.phase === "racing" &&
         previous.nitrousTicks < 240 &&
@@ -330,7 +351,7 @@ export function createGameRuntime(
       );
     }
     let telemetry = current.raceTelemetry;
-    if (race.phase === "racing" && previous.race.phase === "awaitingLaunch" && inputFrame) {
+    if (setup && race.phase === "racing" && previous.race.phase === "awaitingLaunch" && inputFrame) {
       telemetry = beginTelemetry(race.start, inputFrame, setup.powertrain.drive.frontFraction);
     } else if (telemetry && previous.race.phase === "racing") {
       if (inputFrame && "timing" in race)
@@ -386,7 +407,7 @@ export function createGameRuntime(
           completedAt: new Date().toISOString(),
           trackId: current.trackId,
           distanceId: current.raceDistanceId,
-          vehicleId: current.selectedVehicleId,
+          vehicleId: requireVehicleId(current.selectedVehicleId),
           rtMs: finish.reactionMs,
           etMs: finish.etMs,
           trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
@@ -529,7 +550,8 @@ export function createGameRuntime(
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
         if (selection) {
-          availability.require(state.selectedVehicleId);
+          if (!canDrive()) throw new Error("Vehicle unavailable in the playable catalog");
+          availability.require(requireVehicleId(state.selectedVehicleId));
           if (selection.fixedVehicle) availability.require(selection.fixedVehicle);
         }
         const bracket = state.player?.progression?.bracket;
@@ -573,7 +595,7 @@ export function createGameRuntime(
             trackId: id,
             aiMatch: null,
             vehicle: parkedVehicle(road.ambientC),
-            powertrain: parkedPowertrain(setup.powertrain, road.ambientC),
+            powertrain: selectedSetup ? parkedPowertrain(selectedSetup.powertrain, road.ambientC) : emptyPowertrain(road.ambientC),
           }),
         );
       }),
@@ -591,6 +613,7 @@ export function createGameRuntime(
     beginStaging: () =>
       exclusive(() => {
         if (!canDrive() || state.status !== "paused") return;
+        const setup = requireSetup();
         const stage = beginStaging(
           state.burnout,
           state.staging,
@@ -604,16 +627,16 @@ export function createGameRuntime(
       }),
     configureLaunch: (enabled: boolean, rpm: number) =>
       exclusive(() => {
-        if (state.tree.phase === "idle")
-          publishStaging(configureLaunch(state.staging, setup.powertrain.engine, enabled, rpm), state.status);
+        if (canDrive() && state.tree.phase === "idle")
+          publishStaging(configureLaunch(state.staging, requireSetup().powertrain.engine, enabled, rpm), state.status);
       }),
     armStaging: () =>
-      exclusive(() =>
-        publishStaging(armStaging(state.staging, state.vehicle, state.powertrain), state.status),
-      ),
+      exclusive(() => {
+        if (canDrive()) publishStaging(armStaging(state.staging, state.vehicle, state.powertrain), state.status);
+      }),
     releasePractice: () =>
       exclusive(() => {
-        if (state.tree.phase === "idle")
+        if (canDrive() && state.tree.phase === "idle")
           publishStaging(releasePractice(state.staging, state.vehicle, state.powertrain), state.status);
       }),
     startTree: (mode: TreeMode, purpose: LaunchPurpose = "practice") =>
@@ -658,6 +681,8 @@ export function createGameRuntime(
       exclusive(() => {
         vehicleRegistry.getVehicle(id);
         availability.require(id);
+        if (!availability.fixtures && !state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === id))
+          throw new Error("Select an owned vehicle");
         if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
         if (state.selectedVehicleId === id || state.player?.progression?.bracket) return;
         clock.reset();
@@ -671,7 +696,8 @@ export function createGameRuntime(
           }),
         );
       }),
-    getSetup: () => setup,
+    getSetup: requireSetup,
+    getSetupOrNull: () => selectedSetup,
     getPedals: () => applied,
     setAssists: (value: Assists) => {
       assists = { ...value };
@@ -681,7 +707,7 @@ export function createGameRuntime(
         if (!state.player || state.status !== "paused") throw new Error("Pause and select a profile first");
         const progression = parseProgression(value);
         assertNewOwnership(state.player.progression, progression, availability);
-        const id = active(progression)?.configuration.vehicleId ?? state.selectedVehicleId;
+        const id = chooseVehicle(progression, state.selectedVehicleId);
         input.clear();
         clock.reset();
         matchHost = null;
@@ -701,7 +727,7 @@ export function createGameRuntime(
         const validated = parseWalletLedger(ledger, validateBalance(credits));
         if (!validated) throw new Error("Missing committed ledger");
         const progression = garage && parseProgression(garage);
-        const idToDrive = active(progression)?.configuration.vehicleId ?? state.selectedVehicleId;
+        const idToDrive = chooseVehicle(progression, state.selectedVehicleId);
         if (progression) {
           input.clear();
           clock.reset();
@@ -735,7 +761,7 @@ export function createGameRuntime(
         publish(
           "progressRestored",
           Object.freeze({
-            ...initialGameState(active(progress.player?.progression)?.configuration.vehicleId),
+            ...initialGameState(chooseVehicle(progress.player?.progression)),
             player: progress.player,
             settings: progress.settings,
           }),

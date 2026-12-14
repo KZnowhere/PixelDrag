@@ -17,7 +17,7 @@ describe("R04 runtime surface configuration",()=>{
     expect(state.powertrain.engine.temperatureC).toBe(road.ambientC);
     game.prepareBurnout();game.beginBurnout();game.input.keyDown("KeyW");
     const before=game.getSnapshot();
-    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(before.selectedVehicleId));
+    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(before.selectedVehicleId!));
     const expected=stepVehicle(stockPhysics(car),before.vehicle,before.powertrain,
       burnoutDriverInput(car.drive,{throttle:1,brake:0,clutch:0,shifts:[],automatic:false}),road,STEP_MS/1000);
     game.advance(STEP_MS);

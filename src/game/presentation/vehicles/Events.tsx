@@ -24,7 +24,7 @@ export function Events() {
     runtime = useGameRuntime();
   const p = player?.progression,
     b = p?.bracket,
-    car = active(p);
+    car = active(p, runtime.getSnapshot().selectedVehicleId);
   const section = useSearchParams().get("section"),
     career = section === "rivals";
   const next = p ? rivals.findIndex((r) => !beaten(p, r)) : 0;
@@ -43,6 +43,7 @@ export function Events() {
     history = p?.cupHistory ?? [],
     entry = history[index % history.length];
   const id = car?.configuration.vehicleId ?? runtime.getSnapshot().selectedVehicleId;
+  if (id === null) throw new Error("No selected vehicle");
   const pi = rating(id, p);
   const valid = !!car && qualifies(cup, id, p);
   async function enter() {

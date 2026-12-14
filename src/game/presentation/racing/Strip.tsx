@@ -71,7 +71,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const s = useRaceSummary(),
     r = useGameRuntime(),
     track = resolveTrack(s.trackId),
-    v = vehicleRegistry.getVehicle(s.selectedVehicleId);
+    v = vehicleRegistry.getVehicle(s.selectedVehicleId ?? (() => { throw new Error("No selected vehicle"); })());
   const cup = s.player?.progression?.bracket;
   const bossId = useSearchParams().get("boss"),
     boss = cup ? undefined : rivals.find((r) => r.id === bossId);

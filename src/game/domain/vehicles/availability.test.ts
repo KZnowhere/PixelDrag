@@ -34,6 +34,9 @@ describe("VC02 production availability and legacy resolution", () => {
     runtime.startTree("pro", "race");
     runtime.advance(1000);
     expect(runtime.getSnapshot().status).toBe("paused");
+    expect(runtime.getSnapshot().selectedVehicleId).toBeNull();
+    expect(runtime.getSetupOrNull()).toBeNull();
+    expect(runtime.getSnapshot().powertrain.engine.rpm).toBe(0);
     expect(runtime.getSnapshot().tick).toBe(0);
     expect(() => runtime.selectVehicle("prototype-fwd")).toThrow("unavailable");
     expect(() => runtime.configureOpponent({ seed: 42, difficulty: 1 })).toThrow("unavailable");

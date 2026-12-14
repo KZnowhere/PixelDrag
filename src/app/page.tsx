@@ -9,12 +9,12 @@ import { Wordmark } from "@/game/presentation/ui/Wordmark";
 import { Icon } from "@/game/presentation/ui/Pixel";
 import { Scenery } from "@/game/presentation/art/Scenery";
 import { useTranslation } from "@/game/presentation/settings/useSettings";
-import { useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogPanel";
-import { playableCatalog } from "@/game/domain/vehicles/availability";
+import { useOptionalSelectedVehicle, useSelectedVehicle } from "@/game/presentation/vehicles/VehicleCatalogPanel";
 import { CatalogUnavailable } from "@/game/presentation/vehicles/CatalogUnavailable";
 
 export default function Home() {
-  return playableCatalog.listVehicles().length ? <HomeWithVehicle /> : <CatalogUnavailable section="Main Menu" />;
+  const vehicle = useOptionalSelectedVehicle();
+  return vehicle ? <HomeWithVehicle /> : <CatalogUnavailable section="Main Menu" />;
 }
 
 function HomeWithVehicle() {

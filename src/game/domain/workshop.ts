@@ -31,7 +31,8 @@ export function parseStyle(value: unknown): Style {
   }
   return Object.freeze({ ...value });
 }
-export function active(p?: PlayerProgression, id?: string) {
+export function active(p?: PlayerProgression, id?: string | null) {
+  if (id === null) return undefined;
   const chosen = p?.vehicles.find((v) => v.id === p.activeVehicleId);
   return !id || chosen?.configuration.vehicleId === id
     ? chosen

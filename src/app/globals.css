@@ -1735,3 +1735,9 @@ button[aria-pressed="true"]:not(.driving-button) {
 .catalog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .catalog-actions .button { min-height: 38px; }
 @media (max-height: 400px) { .catalog-notice { gap: 4px; } .catalog-notice h1 { font-size: 20px; } }
+
+/* VC05: compact, paged archive and explicit empty catalog layout. */
+.catalog-legacy { display: grid; gap: 4px; min-width: 0; }
+.catalog-notice { min-width: 0; overflow-wrap: anywhere; }
+.catalog-actions { min-width: 0; }
+@media (max-height: 400px) { .catalog-notice p, .catalog-notice small { font-size: 11px; } .catalog-actions .button { min-height: 30px; padding-block: 3px; } }

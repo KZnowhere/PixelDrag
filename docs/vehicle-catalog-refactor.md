@@ -118,3 +118,13 @@ CI policy from VC03: user requested no GitHub Actions because the included minut
 - Release metadata requires a reviewed approval, complete nine-gate report references, unique matching paths, hashes and audio profile. Local build validation verifies the package/component snapshot and actual manifest, asset and report bytes. These checks do not prove legal rights or independently execute human QA; actual renderer, audio, benchmarks and gameplay evidence must be supplied by individual vehicle work.
 - No released vehicles. No save changes, no new production vehicle, no changes to shared physics. VC05/06/07 still own full empty/legacy UX, migrations and event/AI policies.
 - CI paused as requested: [skip ci], no workflow dispatch. Executable repository checks remain pending unless explicitly recorded as run.
+
+
+## VC05 — Garage, dealership & empty catalog (implementation; verification pending)
+
+- Runtime selection is nullable; no legacy chassis is resolved to initialize an empty production game. Empty telemetry uses an inert zero-RPM/neutral record, not a powertrain definition, and no calibrated setup exists. Driving commands require an eligible owned vehicle in production; isolated test builds keep their historical loan-car behavior.
+- Profile restoration, reset, garage updates and wallet projections select an eligible owned model or remain empty. Legacy records are retained without silently activating or substituting a vehicle in saved ownership. The transient selection can fall back to another eligible owned vehicle without rewriting the saved active ID.
+- Main menu, garage, shop and racing routes no longer depend solely on a nonempty catalog. Dealership browsing can preview a released model without selecting it for driving. Empty filtered results have a recovery action and no purchase controls; garage selection excludes unavailable owned models.
+- Empty garage displays saved legacy models as a paged read-only archive, while the empty shop reports the retained inventory count. Profile/settings navigation remains available. Detailed mixed garage legacy management and event recovery remain follow-up work; no automatic refunds or cancellation.
+- Audio and drawing avoid resolving an absent chassis; old mechanical telemetry remains structurally compatible for existing fixtures. Added runtime and browser tests for empty/legacy state, unowned released model, ownership change, profile restoration and navigation. Existing fixture assertions remain; nullable type references updated.
+- No new vehicle released, no data migration, no shared simulation changes. GitHub Actions paused per user request; no workflow dispatch. Local git DNS remains unavailable; executable verification remains pending.

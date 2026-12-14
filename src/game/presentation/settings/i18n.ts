@@ -1,6 +1,14 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  "No playable vehicle selected": "ยังไม่ได้เลือกรถที่เปิดให้ใช้งาน",
+  "Purchase a released vehicle to enter the garage and race.": "ซื้อรถที่เปิดให้ใช้งานก่อนเข้าโรงรถและแข่งขัน",
+  "Saved vehicle archive": "คลังรถเดิมในเซฟ",
+  "Archived vehicle — read only": "รถเดิม — ดูข้อมูลเท่านั้น",
+  "Saved inventory": "จำนวนอะไหล่ในเซฟ",
+  "Saved event unavailable": "กิจกรรมในเซฟยังไม่พร้อมใช้งาน",
+  "Your saved event is retained. It cannot be resumed with unavailable vehicles.": "เก็บข้อมูลกิจกรรมเดิมไว้แล้ว แต่ยังเล่นต่อด้วยรถที่ไม่เปิดให้ใช้งานไม่ได้",
+  "Archived vehicles cannot enter normal races or be purchased.": "รถในคลังเดิมไม่สามารถซื้อหรือเข้าแข่งขันตามปกติได้",
   "Vehicle catalog status": "สถานะรายการรถ",
   "No released vehicles yet": "ยังไม่มีรถที่เปิดให้ใช้งาน",
   "The first vehicle is in development. Racing and vehicle purchases are temporarily unavailable.": "รถคันแรกอยู่ระหว่างพัฒนา การแข่งขันและการซื้อรถยังไม่เปิดให้ใช้งาน",

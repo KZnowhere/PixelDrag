@@ -24,3 +24,18 @@ test("profile creation and reload remain available with zero cars", async ({ pag
   await expect(page.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
   await expect(page.getByText("15,000", { exact: false }).first()).toBeVisible();
 });
+
+
+test("empty catalog keeps navigation available without race controls", async ({ page }) => {
+  await openGame(page);
+  const notice = page.getByRole("region", { name: "Vehicle catalog status" });
+  await notice.getByRole("link", { name: "Garage", exact: true }).click();
+  await expect(page).toHaveURL(/\/garage$/);
+  await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+  await notice.getByRole("link", { name: "Dealership", exact: true }).click();
+  await expect(page).toHaveURL(/\/shop\?tab=cars$/);
+  await expect(notice.getByRole("heading", { name: "No released vehicles yet" })).toBeVisible();
+  await notice.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.locator(".sprite-car,canvas")).toHaveCount(0);
+});

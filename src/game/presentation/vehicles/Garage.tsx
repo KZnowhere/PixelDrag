@@ -42,10 +42,10 @@ export function Garage() {
     [part, choose] = useState<keyof Style>("paint");
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
-  const options =
-    onlyOwned && p?.vehicles.length
-      ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId))
-      : cars;
+  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId)) ?? [];
+  const options = !playableCatalog.fixtures || (onlyOwned && playableOwned.length)
+    ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
+    : cars;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
     stripe: vehicle.category === "coupe" ? 1 : 0,
@@ -56,7 +56,8 @@ export function Garage() {
     !!installed(owned, part === "wheel" ? "Wheels" : "Exhaust") && (part === "wheel" || part === "pipe");
   const look = { ...defaults, ...appearance(owned), ...draft };
   const select = (i: number) => {
-    const car = onlyOwned ? p?.vehicles[i] : active(p, options[i].id);
+    if (!options[i]) return;
+    const car = !playableCatalog.fixtures || onlyOwned ? playableOwned[i] : active(p, options[i].id);
     if (car && p) runtime.updateGarage({ ...p, activeVehicleId: car.id });
     else runtime.selectVehicle(options[i].id);
     edit({});
@@ -276,8 +277,8 @@ export function Garage() {
                 disabled={!p?.vehicles.length}
                 aria-pressed={onlyOwned}
                 onClick={() => {
-                  if (!onlyOwned && p?.vehicles.length)
-                    runtime.updateGarage({ ...p, activeVehicleId: owned?.id ?? p.vehicles[0].id });
+                  if (!onlyOwned && p && playableOwned.length)
+                    runtime.updateGarage({ ...p, activeVehicleId: owned?.id ?? playableOwned[0].id });
                   filter(!onlyOwned);
                 }}
               >
@@ -369,6 +370,9 @@ export function Garage() {
           </button>
         )}
         {!owned && (
+          {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
+            <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
+          )}
           <Link className="button" href={"/shop?tab=cars&id=" + vehicle.id}>
             Dealership
           </Link>
