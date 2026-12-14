@@ -80,3 +80,7 @@ Eleven rules inspect resolved hardware. A paid entry persists seven seeded rival
 ### M13 · Challenge seven seeded career rivals and replay personal records
 
 Career requires sequential wins on the professional strip. Each invitation checks the stock car, driver, distance and progression. The profile keeps best times within the last 1,000 passes. TypeScript and 24 tests passed, including locked opponents, rematches and the complete ladder.
+
+### M14 · Rotate local challenges and unlock the existing Arc RS blueprint
+
+Date and owned vehicles drive Goals. The daily distance rotates and three monthly wins qualify for a bonus. A one-time blueprint can grant the existing Arc RS while preserving the selected car. TypeScript and 12 tests passed including date rollover, double claims and monthly deduplication. M15 connects these rules to competitive finishes.

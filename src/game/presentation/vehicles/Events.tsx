@@ -1,5 +1,6 @@
 "use client";
 import {useSearchParams} from "next/navigation";
+import {dailyPrize,monthlyPrize,goals,redeemBlueprint} from "../../domain/goals";
 import {available,beaten,rivals,rivalBest} from "../../domain/career";
 import {raceDistanceLabels} from "../../domain/racing/distances";
 import {resolveDifficulty} from "../../domain/ai/difficulty";
@@ -23,7 +24,8 @@ export function Events(){
  const career=useSearchParams().get("section")==="rivals";
  const next=p?rivals.findIndex(r=>!beaten(p,r)):0;
  const [index,choose]=useState(career&&next>0?next:0),[busy,lock]=useState(false),[error,fail]=useState(""),[confirm,ask]=useState(false);
- const [tab,setTab]=useState<"Cups"|"Rivals"|"History">(career?"Rivals":"Cups");
+ const [tab,setTab]=useState<"Cups"|"Rivals"|"Goals"|"History">(career?"Rivals":"Cups");
+ const g=p&&goals(p,new Date());
  const rival=rivals[index%rivals.length],done=p&&beaten(p,rival),best=p&&rivalBest(p,rival);
  const cup=b?cupById(b.cup):cups[index%cups.length],history=p?.cupHistory??[],entry=history[index%history.length];
  const id=car?.configuration.vehicleId??runtime.getSnapshot().selectedVehicleId;
@@ -46,8 +48,14 @@ export function Events(){
     <div className="bracket">{b.opponents.map((o,i)=><div key={o.seed} aria-current={i===b.round}><span>{i<b.round?"✓ ":i===b.round?"▶ ":""}{rounds[i]}</span> <strong>{registry.getVehicle(o.vehicle).name}</strong></div>)}</div>
     <Link href="/play?mode=cup" className="button primary" onClick={()=>runtime.reset()}>Race · {rounds[b.round]}</Link>
     <button onClick={()=>ask(true)}>Forfeit</button></>:<>
-    <Tabs label="Events" items={["Cups","Rivals","History"] as const} active={tab} select={v=>{setTab(v);choose(0)}}/>
-    {tab==="Rivals"?<>
+    <Tabs label="Events" items={["Cups","Rivals","Goals","History"] as const} active={tab} select={v=>{setTab(v);choose(0)}}/>
+    {tab==="Goals"?p&&g?<>
+    <small>Today +{dailyPrize} cr · {g.dailyDone?"Done":g.dailyLabel}</small>
+    <small>Month +{monthlyPrize} cr · {g.monthlyDone?"Done":g.wins+"/3 wins"}</small>
+    <strong>Collection · {g.collection}/{g.target}</strong>
+    {g.owned?<span>Arc RS · Owned</span>:g.blueprint&&!p.unlocks.includes("claimed-arc")?<button className="primary" onClick={()=>runtime.updateGarage(redeemBlueprint(p))}>Claim Arc RS</button>:<small>Arc RS blueprint · {Math.min(3,player!.stats.wins)}/3 wins</small>}
+    <Link className="button" href="/play?mode=quick" onClick={()=>runtime.reset()}>Quick race</Link>
+    </>:<Link className="button" href="/profile">Create profile</Link>:tab==="Rivals"?<>
     <Pager index={index} count={rivals.length} label="rival" change={choose}><h3>{rival.name}</h3></Pager>
     <small>{rival.role} · {resolveDifficulty(rival.difficulty).name}</small>
     <strong>{registry.getVehicle(rival.vehicle).name} · {raceDistanceLabels[rival.distance]}</strong>

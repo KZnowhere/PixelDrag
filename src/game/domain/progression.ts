@@ -33,6 +33,7 @@ export interface TuningPreset {
 }
 export interface RaceRecord {
   readonly rival?:string;
+  readonly won?:boolean;
   readonly id: string;
   readonly vehicleId: string;
   readonly trackId: TrackId;
@@ -193,12 +194,14 @@ export function parseProgression(value: unknown): PlayerProgression {
       resolveTrack(trackId);
       resolveRaceDistance(distanceId);
       const completedAt = date(v.completedAt);
+      if(v.won!==undefined&&typeof v.won!=="boolean") throw Error("Invalid race outcome");
       if (!completedAt) throw new Error("Missing race date");
       return Object.freeze({
         id: id(v.id),
         vehicleId: id(v.vehicleId),
         trackId,
         distanceId,
+        ...(v.won===undefined?{}:{won:v.won}),
         ...(v.rival===undefined?{}:{rival:rivalById(id(v.rival)).id}),
         rtMs: number(v.rtMs),
         etMs: number(v.etMs, Number.MIN_VALUE),
