@@ -52,3 +52,7 @@ Catalog expansion was deferred on request. D through X use an interpolated stand
 ### M06 · Preview conversions and catch conflicting equipment before purchase
 
 Compare shows new fittings, costs, weight distribution and efficiency from the installation resolver. A stock layout reselected in the UI carries zero labor. All nine quote and fitment tests passed.
+
+### M07 · Tune individual gears and inspect crank and wheel output
+
+Four independent slots store validated presets. Per-gear boost, shift point, ride height, traction and ratio edits reach the physical step. The interactive steady-state dyno samples the curve and calculates wheel and loss estimates from the fitted transmission and drive. Record pull retains a comparison until leaving the screen. TypeScript and 23 focused tests passed.

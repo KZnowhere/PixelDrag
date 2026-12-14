@@ -71,6 +71,7 @@ export function idleEngine(engine: EngineDefinition, ambientC = 20): EngineState
 }
 
 export interface EngineInput {
+  readonly shiftTarget?:number;
   readonly throttle: number;
   /** Positive load resists crankshaft rotation. Negative load represents backdrive. */
   readonly ecu?: EcuMap;

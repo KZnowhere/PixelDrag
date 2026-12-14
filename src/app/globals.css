@@ -895,6 +895,11 @@ button[aria-pressed="true"] .money {
     font-size: 16px;
   }
 }
+.dyno-read {display:grid;gap:8px;font-size:clamp(12px,2.2vmin,17px)}
+.dyno-read input{width:100%}
+.tune .row select{width:auto;max-width:45%;min-width:0}
+.tune .row h3{flex:1}
+@media (max-height:510px){.dyno-read {gap:3px}.dyno-read button,.dyno-read a{min-height:34px}.tune-note{font-size:12px}}
 .dyno {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

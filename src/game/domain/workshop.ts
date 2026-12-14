@@ -75,7 +75,7 @@ export function dyno(engine: EngineDefinition, ecu = stockEcu(engine)) {
       ecu.torqueLimitNm,
       torqueAtRpm(engine.torqueCurve, rpm) * chargeFactor(engine, ecu, rpm, boost),
     );
-    return { rpm, torque, hp: crankPowerW(torque, rpm) / wattsPerHorsepower };
+    return { rpm, torque, boost, hp: crankPowerW(torque, rpm) / wattsPerHorsepower };
   });
   return {
     curve,

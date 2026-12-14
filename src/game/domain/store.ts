@@ -116,7 +116,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part) {
   return {
     ...p,
     activeVehicleId: car.id,
-    vehicles: p.vehicles.map((v) => (v.id === car.id ? { ...v, installed: ids } : v)),
+    vehicles: p.vehicles.map((v) => (v.id === car.id ? { ...v, installed: ids, tune: item.id==="n2o"&&existing===item&&v.tune?Object.fromEntries(Object.entries(v.tune).filter(([k])=>k!=="spray")):v.tune } : v)),
   };
 }
 export function validateInstalled(garage: PlayerProgression) {

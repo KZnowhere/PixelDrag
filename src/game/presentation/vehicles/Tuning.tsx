@@ -9,8 +9,14 @@ import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { active, dyno, fitted, replace } from "../../domain/workshop";
 import { ranges, parseTune, calibrate, type Tune } from "../../domain/tuning";
-import { Pager, Tabs } from "../ui/Pixel";
+import { Pager, Tabs, PixelDialog } from "../ui/Pixel";
 
+function advice(key:string){
+ if(key.startsWith("gear")||key==="final")return "Higher trades speed for pull";
+ if(key.startsWith("gate")||key==="boost")return "Lower to reduce slip";
+ const notes:Record<string,string>={height:"Lower reduces transfer",tc:"Cuts gas on slip",shift:"Aim near peak HP",cap:"Limit torque to grip",rpm:"Stay above shift RPM",fuel:"Match fuel target",retard:"More cuts torque",diff:"Bias vs drag",split:"Send more to front",damping:"More slows pitch",front:"205 kPa for grip",rear:"205 kPa for grip",launch:"Lower on wheelspin",spray:"Delay for traction"};
+ return notes[key]??"";
+}
 export function Workshop() {
   const params = useSearchParams();
   const vehicle = useSelectedVehicle(),
@@ -28,7 +34,10 @@ function Tuning() {
     [index, select] = useState(0),
     [metric, metricSet] = useState<"HP" | "Torque">("HP");
   const [notice, set] = useState("");
-  const rules = ranges(config),
+  const [scope,scopeSet]=useState("Custom"),[sample,setSample]=useState(52),[testing,test]=useState(false);
+  const [last,storeRun]=useState<typeof before>();
+  const nitrous=car?.installed?.includes("n2o");
+  const rules = ranges(config,nitrous),
     rule = rules[index],
     value = draft[rule.key] ?? rule.base;
   const edit = (n: number) => {
@@ -50,17 +59,21 @@ function Tuning() {
         ].join(","),
       )
       .join(" ");
-  const preset = p?.tuningPresets.find((t) => t.id === "preset-" + car?.id.slice(-80));
+  const presetId="preset-" + (scope==="Custom"?"":scope+"-")+car?.id.slice(-76);
+  const preset=p?.tuningPresets.find(t=>t.vehicleId===car?.id && t.id===presetId);
+  const point=after.curve[sample];
+  const wheel=point.hp*original.powertrain.drive.efficiency*original.powertrain.transmission.efficiency;
+  const peak=after.curve.reduce((a,b)=>a.hp>b.hp?a:b).rpm;
   function save(asPreset: boolean) {
     if (!p || !car) return;
     try {
-      const tune = parseTune(config, draft);
+      const tune = parseTune(config, draft,nitrous);
       if (asPreset)
         runtime.updateGarage({
           ...p,
           tuningPresets: [
             ...p.tuningPresets.filter((t) => t !== preset),
-            { id: "preset-" + car.id.slice(-80), vehicleId: car.id, name: "Drag", values: tune },
+            { id: presetId, vehicleId: car.id, name: scope, values: tune },
           ],
         });
       else runtime.updateGarage(replace(p, { ...car, tune }));
@@ -74,7 +87,7 @@ function Tuning() {
     <main id="main-content" className="game-screen shop-floor">
       <section className="panel dyno">
         <div className="row">
-          <h2>Dyno</h2>
+          <button onClick={()=>test(true)}>Dyno</button>
           <Tabs label="Dyno chart" items={["HP", "Torque"] as const} active={metric} select={metricSet} />
         </div>
         <svg viewBox="0 0 480 215" role="img" aria-label={metric + " versus RPM"}>
@@ -100,7 +113,10 @@ function Tuning() {
         </div>
       </section>
       <section className="panel fitting tune">
-        <h3>{vehicle.name}</h3>
+        <div className="row"><h3>{vehicle.name}</h3>
+         <select aria-label="Preset slot" value={scope} onChange={e=>scopeSet(e.target.value)}>
+         {["Custom","Quarter","Half","Mile"].map(k=><option key={k}>{k}</option>)}
+         </select></div>
         <select
           aria-label="Tuning category"
           value={index}
@@ -135,8 +151,8 @@ function Tuning() {
             +
           </button>
         </div>
-        <small role="status">
-          {notice || "Factory " + describe(rule.base) + " • " + rule.min + "–" + rule.max}
+        <small role="status" className="tune-note">
+          {notice || "Stock "+describe(rule.base)+" · "+advice(rule.key)}
         </small>
         <div className="row">
           <button
@@ -158,6 +174,16 @@ function Tuning() {
           )}
         </div>
       </section>
+      {testing&&<PixelDialog title="Dyno sweep" close={()=>test(false)}>
+       <div className="dyno-read">
+        <strong>{Math.round(point.rpm)} rpm · {Math.round(point.boost/1000)} kPa · {Math.round(point.torque)} Nm</strong>
+        <input aria-label="Dyno RPM" type="range" min="0" max="80" value={sample} onChange={e=>setSample(+e.target.value)}/>
+        <span>Crank {point.hp.toFixed(1)} · Wheels {wheel.toFixed(1)} · Loss {(point.hp-wheel).toFixed(1)} HP</span>
+        <span>Peak {after.hp} HP / {after.torque} Nm · Shift {Math.round(peak)}–{Math.round(Math.max(peak,Math.min(engine.redlineRpm,draft.rpm??Infinity)))} rpm</span>
+        {last&&<small>Previous peak {last.hp} HP · {last.torque} Nm</small>}
+        <div className="row"><button onClick={()=>{storeRun(after);test(false)}}>Record pull</button><Link className="button" href="/play?mode=practice">Test saved</Link></div>
+       </div>
+      </PixelDialog>}
       <nav className="work-links">
         <Link className="button" href="/garage">
           Garage
@@ -170,7 +196,7 @@ function Tuning() {
           disabled={!preset}
           onClick={() => {
             try {
-              change(parseTune(config, preset!.values));
+              change(parseTune(config, preset!.values,nitrous));
               set("Preset loaded");
             } catch {
               set("Preset incompatible");
