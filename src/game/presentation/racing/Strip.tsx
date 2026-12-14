@@ -1,4 +1,5 @@
 "use client";
+import { rating } from "../../domain/performance";
 import { active } from "../../domain/workshop";
 import { tirePreparation } from "../../domain/burnout/tirePreparation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -52,7 +53,7 @@ function Race({quick}:{quick:boolean}) {
     track = resolveTrack(s.trackId),
     v = vehicleRegistry.getVehicle(s.selectedVehicleId);
   const [level, setLevel] = useState<number>(s.aiMatch?.selection.difficulty ?? (quick?1:0)),
-    [kind, setKind] = useState<ArchetypeId | "any">("any");
+    [kind, setKind] = useState<ArchetypeId | "any"|"class">("any");
   const auto = s.settings.automatic,
     assist = s.settings.stageAssist;
   const [mode, tree] = useState<TreeMode>("sportsman"),
@@ -65,6 +66,16 @@ function Race({quick}:{quick:boolean}) {
   const ended =
     m?.phase !== "running" &&
     (isTerminalRace(s.race) || st.phase === "cancelled" || b.phase === "cancelled" || m?.phase === "cancelled");
+  function opponent(){
+    if(!level)return null;
+    const difficulty=level as DifficultyLevel;
+    if(kind==="class"){
+     const rank=rating(v.id,s.player?.progression).rank;
+     const pool=vehicleRegistry.listVehicles().filter(c=>rating(c.id).rank===rank);
+     return {difficulty,seed:42,fixedVehicle:pool.find(c=>c.id!==v.id)?.id??pool[0].id};
+    }
+    return {difficulty, seed:42,archetype:kind==="any"?undefined:kind};
+  }
   useEffect(
     () => () => {
       r.pause();
@@ -75,11 +86,7 @@ function Race({quick}:{quick:boolean}) {
   useEffect(() => {
     if (!setup || s.status !== "paused" || s.tick) return;
     try {
-      r.configureOpponent(
-        level
-          ? { difficulty: level as DifficultyLevel, seed: 42, archetype: kind === "any" ? undefined : kind }
-          : null,
-      );
+      r.configureOpponent(opponent());
       fail("");
     } catch (e) {
       r.configureOpponent(null);
@@ -162,11 +169,7 @@ function Race({quick}:{quick:boolean}) {
         again={() => {
           reset();
           if (level)
-            r.configureOpponent({
-              difficulty: level as DifficultyLevel,
-              seed: 42,
-              archetype: kind === "any" ? undefined : kind,
-            });
+            r.configureOpponent(opponent());
           prepare();
         }}
       />
@@ -242,7 +245,7 @@ function Race({quick}:{quick:boolean}) {
                   value={kind}
                   onChange={(e) => setKind(e.target.value as typeof kind)}
                 >
-                  <option value="any">Any available rival</option>
+                  <option value="any">Any available rival</option><option value="class">Match performance class</option>
                   {archetypes.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}

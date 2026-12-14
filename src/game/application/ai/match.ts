@@ -14,7 +14,7 @@ import { isTerminalRace,matchOutcome,type MatchOutcome } from "../../domain/ai/m
 import { STEP_MS } from "../clock";
 
 export interface MatchSelection {
-  readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
+  readonly fixedVehicle?:string; readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
 }
 export interface AiMatch {
   readonly selection:MatchSelection; readonly definition:OpponentDefinition;
@@ -24,7 +24,7 @@ export interface AiMatch {
   readonly treeStartTick:number|null; readonly lastHostTick:number;
 }
 export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanceId:RaceDistanceId){
-  const ai=createDifficultyOpponent({raceId:"local-"+selection.seed,slot:0,seed:selection.seed},selection.difficulty,trackId,distanceId,"pro",selection.archetype);
+  const ai=createDifficultyOpponent({raceId:"local-"+selection.seed,slot:0,seed:selection.seed},selection.difficulty,trackId,distanceId,"pro",selection.archetype,selection.fixedVehicle);
   const car=vehicleRegistry.resolveConfiguration(ai.definition.configuration);
   const initial:AiMatch=Object.freeze({selection:Object.freeze({...selection}),definition:ai.definition,phase:"preparing",
     launch:ai.launch.initial,ready:false,race:idleRace,telemetry:null,outcome:null,reason:null,treeStartTick:null,lastHostTick:0});

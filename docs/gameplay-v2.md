@@ -68,3 +68,7 @@ Heat labels read each driven axle using the contact model. RWD line lock holds t
 ### M10 · Drive finite nitrous and explain the finished pass
 
 Charge is gated by throttle, clutch, shift, RPM and installed gasoline hardware. The wet kit models 18 percent extra charge for 240 eligible ticks and adds 9 kg. Review uses measured shift events, wheelspin duration and limiter samples. All 116 targeted tests and TypeScript passed.
+
+### M11 · Start deterministic fixed and class matched opponents
+
+Invitations pick a valid catalog car before the first tick. Normal opponents retain difficulty budgets, archetypes and seed controls. The class option resolves the current build against the stock field. All 29 field, match and difficulty tests passed.

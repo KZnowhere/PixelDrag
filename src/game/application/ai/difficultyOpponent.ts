@@ -10,8 +10,12 @@ import type { TreeMode } from "../../domain/burnout/tree";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 
 /** Standalone composed policies; AI07 owns common race scheduling and result evaluation. */
-export function createDifficultyOpponent(request:OpponentRequest,level:DifficultyLevel,trackId:TrackId,distanceId:RaceDistanceId,mode:TreeMode,archetypeId?:ArchetypeId){
-  const constraints=difficultyConstraints(level,request.constraints);
+export function createDifficultyOpponent(request:OpponentRequest,level:DifficultyLevel,trackId:TrackId,distanceId:RaceDistanceId,mode:TreeMode,archetypeId?:ArchetypeId,fixedVehicle?:string){
+  // Invitational fields specify the chassis. Skill still controls the driver.
+  if(fixedVehicle&&archetypeId)throw Error("Choose either a fixed car or an archetype");
+  const rules=difficultyConstraints(level,request.constraints);
+  const constraints=fixedVehicle?{...rules,vehicleIds:[fixedVehicle]}:rules;
+  if(fixedVehicle)request={...request,configurations:[vehicleRegistry.stockConfiguration(fixedVehicle)]};
   const archetype=archetypeId===undefined?null:resolveArchetype(archetypeId);
   const configurations=archetype?archetypePool(archetype.id,constraints,request.configurations).map(v=>v.configuration):request.configurations;
   const opponent=createOpponent({...request,constraints,configurations},trackId,distanceId);
