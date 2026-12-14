@@ -5,7 +5,7 @@ import { idleStaging,beginStaging,stepStaging,configureLaunch,armStaging,canRead
 import { idleTree,startTree,stepTree,treeSchedules,type TreeMode,type TreeState } from "../../domain/burnout/tree";
 import { idleRaceHandoff,beginRaceHandoff,resolveRaceHandoff,type RaceHandoff } from "../../domain/burnout/raceHandoff";
 import { tirePreparation } from "../../domain/burnout/tirePreparation";
-import { stockPhysics } from "../../domain/physics/vehicle";
+import { stockPhysics,type PhysicsSetup } from "../../domain/physics/vehicle";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { resolveTrack,type TrackId } from "../../domain/racing/tracks";
@@ -25,9 +25,10 @@ export interface AiLaunchState {
 }
 /** Standalone preparation session. Exactly one shared physics step per host tick.
  * The local tree is for testing/preview; AI07 must coordinate a common race tree. */
-export function createAiLaunchSession(configuration:VehicleConfiguration,trackId:TrackId,distanceId:RaceDistanceId,seed:number,mode:TreeMode,settings:LaunchSettings={}){
-  const car=vehicleRegistry.resolveConfiguration(configuration),road=resolveTrack(trackId).road,setup=stockPhysics(car);
-  const plan=launchPlan(car.engine,seed,settings),participant=createAiParticipant(configuration,trackId,distanceId,seed);
+export function createAiLaunchSession(configuration:VehicleConfiguration,trackId:TrackId,distanceId:RaceDistanceId,seed:number,mode:TreeMode,settings:LaunchSettings={},prepared?:PhysicsSetup){
+  const resolved=vehicleRegistry.resolveConfiguration(configuration),road=resolveTrack(trackId).road;
+  const setup=prepared??stockPhysics(resolved),car=setup.powertrain;
+  const plan=launchPlan(car.engine,seed,settings),participant=createAiParticipant(configuration,trackId,distanceId,seed,setup);
   // Validate mode eagerly, even before preparation.
   startTree(mode);
   const cold=participant.initial.vehicle;

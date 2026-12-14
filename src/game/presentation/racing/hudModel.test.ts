@@ -6,7 +6,7 @@ import {raceDistances} from "../../domain/racing/distances";
 import {racingHud} from "./hudModel";
 const held=createGameRuntime().input.getSnapshot().held;
 const state=initialGameState("prototype-rwd");
-const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId));
+const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId!));
 const fixture=(rpm:number,gear:number,remaining=0,missed=false):GameState=>({...state,status:"running",
   powertrain:{...state.powertrain,engine:{...state.powertrain.engine,rpm},gearbox:{gear,shiftRemainingS:remaining,missed}}});
 describe("R06 racing HUD projection",()=>{

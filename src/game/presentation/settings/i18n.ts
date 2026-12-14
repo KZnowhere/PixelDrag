@@ -1,6 +1,20 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  "Archive unavailable cup": "เก็บการแข่งขันที่ไม่พร้อมใช้งานเข้าคลัง",
+  "Archive this unavailable cup? Completed rounds are retained. No refund or prize will be issued.": "เก็บการแข่งขันนี้เข้าคลังหรือไม่? รอบที่ชนะจะถูกบันทึกไว้ โดยไม่มีการคืนเงินหรือจ่ายรางวัล",
+  "No playable vehicle selected": "ยังไม่ได้เลือกรถที่เปิดให้ใช้งาน",
+  "Purchase a released vehicle to enter the garage and race.": "ซื้อรถที่เปิดให้ใช้งานก่อนเข้าโรงรถและแข่งขัน",
+  "Saved vehicle archive": "คลังรถเดิมในเซฟ",
+  "Archived vehicle — read only": "รถเดิม — ดูข้อมูลเท่านั้น",
+  "Saved inventory": "จำนวนอะไหล่ในเซฟ",
+  "Saved event unavailable": "กิจกรรมในเซฟยังไม่พร้อมใช้งาน",
+  "Your saved event is retained. It cannot be resumed with unavailable vehicles.": "เก็บข้อมูลกิจกรรมเดิมไว้แล้ว แต่ยังเล่นต่อด้วยรถที่ไม่เปิดให้ใช้งานไม่ได้",
+  "Archived vehicles cannot enter normal races or be purchased.": "รถในคลังเดิมไม่สามารถซื้อหรือเข้าแข่งขันตามปกติได้",
+  "Vehicle catalog status": "สถานะรายการรถ",
+  "No released vehicles yet": "ยังไม่มีรถที่เปิดให้ใช้งาน",
+  "The first vehicle is in development. Racing and vehicle purchases are temporarily unavailable.": "รถคันแรกอยู่ระหว่างพัฒนา การแข่งขันและการซื้อรถยังไม่เปิดให้ใช้งาน",
+  "Saved vehicles retained": "รถเดิมในเซฟที่เก็บรักษาไว้",
  General:"ทั่วไป",Keyboard:"แป้นพิมพ์",Drive:"การขับขี่",Touch:"สัมผัส",Gamepad:"เกมแพด",Access:"การเข้าถึง",Saves:"ไฟล์เซฟ",
   "Guest driver":"นักขับรับเชิญ", "Create profile":"สร้างโปรไฟล์", Race:"แข่ง", Career:"อาชีพ", Tuning:"ปรับแต่ง", Dealership:"โชว์รูม", Store:"ร้านค้า", "New Game":"เกมใหม่", Continue:"เล่นต่อ",
   "Main Menu": "เมนูหลัก", Play: "เล่น", Garage: "โรงรถ", Shop: "ร้านค้า", Profile: "โปรไฟล์", Settings: "ตั้งค่า",

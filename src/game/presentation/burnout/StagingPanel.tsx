@@ -6,7 +6,7 @@ import { canReady, isStagingOpen, launchRpmRange, stagingPosition, PRE_STAGE_M, 
 export function StagingPanel(){
   const runtime=useGameRuntime(), state=useGameState();
   const {staging,burnout,vehicle,powertrain,tree}=state;
-  const engine=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)).engine;
+  const engine=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId ?? (() => { throw new Error("No selected vehicle"); })())).engine;
   const range=launchRpmRange(engine);
   const canBegin=state.status==="paused" && staging.phase==="idle" && (burnout.phase==="completed" || burnout.phase==="skipped");
   const configurable=isStagingOpen(staging)&&staging.phase!=="launched"&&tree.phase==="idle";

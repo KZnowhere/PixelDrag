@@ -1,11 +1,15 @@
 import { type Cup, type Opponent, qualifies, buildLock, parseBracket } from "../domain/cup";
 import { active } from "../domain/workshop";
-import { vehicleRegistry } from "../domain/vehicles/catalog";
+import { playableCatalog } from "../domain/vehicles/availability";
 import type { PlayerProgression } from "../domain/progression";
 import { runCalibrationTrial } from "./ai/calibration";
 import type { DifficultyLevel } from "../domain/ai/difficulty";
 
-export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number) {
+export function cupOpponentPool(c: Cup, availability = playableCatalog) {
+  return availability.listVehicles().filter(v => qualifies(c, v.id));
+}
+export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number, availability = playableCatalog) {
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 4294967295) throw Error("Invalid cup seed");
   const car = active(p);
   if (
     p.bracket ||
@@ -14,7 +18,9 @@ export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number)
     !qualifies(c, car.configuration.vehicleId, p)
   )
     throw Error("Ineligible entry");
-  const pool = vehicleRegistry.listVehicles().filter((v) => qualifies(c, v.id));
+  availability.require(car.configuration.vehicleId);
+  const pool = cupOpponentPool(c, availability);
+  if (!pool.length) throw Error("No eligible released opponent");
   const field = Array.from({ length: 7 }, (_, i) => ({
     seed: 1 + (((seed + i * 311) >>> 0) % 4294967294),
     vehicle: pool[(seed + i) % pool.length].id,

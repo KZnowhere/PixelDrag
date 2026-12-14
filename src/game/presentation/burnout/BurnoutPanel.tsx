@@ -11,7 +11,7 @@ export function BurnoutPanel() {
   const runtime = useGameRuntime();
   const state = useGameState();
   const { burnout, vehicle, powertrain } = state;
-  const setup = stockPhysics(vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId)));
+  const setup = stockPhysics(vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId ?? (() => { throw new Error("No selected vehicle"); })())));
   const drive = setup.powertrain.drive;
   const axles = burnoutBrakeAxles(drive);
   return (

@@ -1,4 +1,5 @@
-import {parseSave,type SaveDocument} from "../save/schema";
+import type {SaveDocument} from "../save/schema";
+import {migrateVehicleSave} from "../save/vehicleMigration";
 import {SaveConflictError,type SaveStorage} from "../save/storage";
 import {parseProfileSnapshot,type ProfileStore,type ProfileRecord,type ProfileSnapshot} from "./repository";
 
@@ -13,8 +14,8 @@ export async function migrateLegacySave(source:Pick<SaveStorage,"read">,destinat
   const records:ProfileRecord[]=[...before.profiles];
   if(slot){
     if(backupOnly&&slot.backup==null)throw new Error("No valid legacy backup");
-    const current=parseSave(backupOnly?slot.backup:slot.current);
-    const backup=backupOnly||slot.backup==null?null:parseSave(slot.backup);
+    const current=migrateVehicleSave(backupOnly?slot.backup:slot.current).document;
+    const backup=backupOnly||slot.backup==null?null:migrateVehicleSave(slot.backup).document;
     const add=(doc:SaveDocument,previous:SaveDocument|null)=>{
       const id=doc.progress.player?.id;
       if(!id)return;

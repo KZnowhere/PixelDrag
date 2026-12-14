@@ -58,7 +58,7 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
   game.input.keyUp("Space");game.input.keyUp("KeyS");
   let frozenPlayer:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
   let frozenAi:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
-  const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(game.getSnapshot().selectedVehicleId));
+  const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(game.getSnapshot().selectedVehicleId!));
   let shifting=false;
   for(let i=0;i<11200&&game.getSnapshot().aiMatch?.phase==="running";i++){
     const s=game.getSnapshot(),m=s.aiMatch!;

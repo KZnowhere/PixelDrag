@@ -2,6 +2,9 @@ import { resolveInstallation, validateEnginePackage, validateTransmissionFitment
 import { gearboxKinds } from "../powertrain/transmission";
 import { validateCalibration } from "../powertrain/engine";
 import { prototypeCatalog } from "./stock";
+import { assembleVehicleContent, type ContentLibrary } from "./contentPackage";
+import { vehiclePackages } from "../../content/vehicles";
+import { contentEngines, contentTransmissions } from "../../content/components";
 export { prototypeCatalog } from "./stock";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
 import { prototypeVehicle, validateVehicle } from "../vehicle";
@@ -82,8 +85,31 @@ export function createVehicleRegistry(data: VehicleCatalog) {
     const installed = resolveInstallation(chassis, getEngine(chassis.stockEngineId), engine, transmission, config);
     return Object.freeze({ chassis, engine, transmission, ...installed });
   };
-  return Object.freeze({ listVehicles: () => Object.freeze([...vehicles.values()]), getVehicle, getEngine, getTransmission, stockConfiguration, resolveConfiguration });
+  return Object.freeze({
+    listVehicles: () => Object.freeze([...vehicles.values()]),
+    listEngines: () => Object.freeze([...engines.values()]),
+    listTransmissions: () => Object.freeze([...transmissions.values()]),
+    getVehicle, getEngine, getTransmission, stockConfiguration, resolveConfiguration,
+  });
 }
 
-export const vehicleRegistry = createVehicleRegistry(prototypeCatalog);
+/** Validate new content with the same resolver as existing cars and races. */
+export function createContentVehicleRegistry(legacy: VehicleCatalog, library: ContentLibrary) {
+  const content = assembleVehicleContent(legacy, library);
+  const registry = createVehicleRegistry(content.catalog);
+  for (const pkg of content.listPackages()) {
+    registry.resolveConfiguration(registry.stockConfiguration(pkg.chassis.id));
+    for (const build of pkg.compatibleBuilds) registry.resolveConfiguration(build.configuration);
+  }
+  return Object.freeze({
+    registry,
+    getPackage: content.getPackage,
+    listPackages: content.listPackages,
+    listByCategory: content.listByCategory,
+  });
+}
+export const vehicleContent = createContentVehicleRegistry(prototypeCatalog, {
+  vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions,
+});
+export const vehicleRegistry = vehicleContent.registry;
 export const DEFAULT_VEHICLE_ID = prototypeVehicle.id;

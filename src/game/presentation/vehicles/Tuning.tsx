@@ -3,6 +3,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
+import { playableCatalog } from "../../domain/vehicles/availability";
+import { CatalogUnavailable } from "./CatalogUnavailable";
+import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { Events } from "./Events";
 import { Garage } from "./Garage";
 import { useGameRuntime } from "../GameProvider";
@@ -37,6 +40,11 @@ export function Workshop() {
   const params = useSearchParams();
   const vehicle = useSelectedVehicle(),
     player = usePlayerProfile();
+  if (!playableCatalog.fixtures && player?.progression?.bracket &&
+      projectVehicleOwnership(player.progression).blockedEvent)
+    return <CatalogUnavailable section="Garage" blockedEvent />;
+  if (!player?.progression?.bracket && params.get("tab") === "archive")
+    return <CatalogUnavailable section="Garage" archive />;
   if (player?.progression?.bracket || params.get("tab") === "events")
     return <Events key={player?.id + ":" + params.get("section")} />;
   return params.get("tab") === "tune" ? <Tuning key={vehicle.id + player?.id} /> : <Garage />;

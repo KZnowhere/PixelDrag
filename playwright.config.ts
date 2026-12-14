@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.E2E_URL ?? "http://127.0.0.1:3000";
+const baseURL = process.env.E2E_URL ?? "http://127.0.0.1:3101";
 const chromium = { launchOptions: { executablePath: process.env.CHROMIUM_PATH } };
 
 export default defineConfig({
@@ -32,9 +32,10 @@ export default defineConfig({
   webServer: process.env.E2E_URL
     ? undefined
     : {
-        command: "npm run start -- --hostname 127.0.0.1",
+        command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3101",
+        env: { PIXELDRAG_FIXTURE_BUILD: "1" },
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        reuseExistingServer: false,
+        timeout: 240_000,
       },
 });
