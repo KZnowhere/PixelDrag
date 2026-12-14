@@ -2,23 +2,23 @@
 
 A side-view pixel-art racer with a 60 Hz simulation, time trials, seeded AI, a seven-rival career and eleven knockout cups.
 
-![PixelDrag waterfront menu](e2e/art-baselines/desktop-menu.png)
+![Kairo D300 in the PixelDrag dealership](docs/kairo-d300-showroom.png)
 
 ## Quick start
 
-Choose **Race** for a stock time trial. Use **Rival** to select an opponent and **Drive** to choose the tree and assists. The default assists stage the car and shift automatically. Skip burnout or warm the tires with the throttle, release it, then choose **Finish** and **Stage**. Once both lanes are ready, select **Start tree**. Hold the throttle when the light turns green. Pausing an active timed attempt ends it.
+Create a profile, open **Dealership → Diesel Pickup**, and buy the [Kairo D300 Extended Cab 3.0T](docs/kairo-d300.md) for 12,500 credits. Choose **Owned · Drive** and **Race** for a stock time trial. Use **Rival** to select an opponent and **Drive** to choose the tree and assists. The default assists stage the car and shift automatically. Skip burnout or warm the tires with the throttle, release it, then choose **Finish** and **Stage**. Once both lanes are ready, select **Start tree**. Hold the throttle when the light turns green. Pausing an active timed attempt ends it.
 
 - **Keyboard** uses W for throttle, S for brake, Space for clutch, E/Q for upshift and downshift, and L for launch control while staging if L is free. Escape stops a timed attempt. Hold Left Shift for equipped launch hardware or nitrous. The arrow keys move between menu tiles.
 - **Touch** supports simultaneous pedals and shifts. Adjust sides, spacing, visibility, vibration and scale under Settings.
 - **Standard gamepad** uses RT/LT for throttle and brake, X for clutch, RB/LB for gear changes, Y for launch control and Start for pause. Press the left stick for equipped launch hardware or nitrous. Use the D-pad, A and B in menus. A mirrored mapping is available.
 
-Create a local profile to buy and modify cars. **Garage** previews every stock car. **Build** quotes installed conversions and **Style** previews cosmetics. Install purchased parts in **Inventory**. Use **Tune** to compare the current and proposed power curves. Local data stays in this browser. Export a backup in Settings before clearing storage.
+**Garage → Presets** compares the factory, street and two drag builds. Review the parts and fitting charge before confirming. You can edit any build afterward. **Build** quotes installed conversions and **Style** previews cosmetics. Install purchased parts in **Inventory**. Use **Tune** to compare the current and proposed power curves. Local data stays in this browser. Export a backup in Settings before clearing storage.
 
-Open **Garage → Hub** for the dealer, parts, dyno, practice, quick races and events. **Dealership → Category** filters the original eleven cars by body category, drive or stock performance class. **Garage → Specs → Class** shows the current build and its three estimated times. A high class does not guarantee a win.
+Open **Garage → Hub** for the dealer, parts, dyno, practice, quick races and events. **Dealership → Category** filters available vehicles by body category, drive or stock performance class. The eleven prototype vehicles stay in the archive for existing owners. **Garage → Specs → Class** shows the current build and its three estimated times. A high class does not guarantee a win.
 
 - **Career** opens the next rival. Win in order to unlock a new opponent. Rematches keep the same opponent and seed.
 - **Events → Cups** checks the selected car before charging the fee. Win three rounds for the prize. The build stays locked until elimination, victory or forfeit. Return to the garage to resume.
-- **Events → Goals** shows the daily distance and monthly win target. After three wins, claim a blueprint for the existing Arc RS if you do not already own it.
+- **Events → Goals** shows the daily distance and monthly win target. Archived blueprint entitlements remain in your save until the corresponding vehicle becomes available.
 - **Review** uses the recorded run to identify possible shifts, grip and launch improvements. **Test run** and solo passes are free and pay no credits.
 
 ## Development
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000 for the waterfront. The menu also provides an optional Test bench for free driving, engineering diagnostics and manual staging.
+Open http://localhost:3000 to open the game. The menu also provides an optional Test bench for free driving, engineering diagnostics and manual staging.
 
 Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` with the development server stopped.
 

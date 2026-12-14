@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "calibration",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Ran kairoBenchmark.test.ts on the professional strip with cold tires, full throttle and assisted shifts. All five configurations passed every timing beam. The repeated stock trace matched and AWD reduced driven wheelspin. docs/kairo-d300.md records ET, traps, temperatures, shifts and peak speed within the mile."
+}

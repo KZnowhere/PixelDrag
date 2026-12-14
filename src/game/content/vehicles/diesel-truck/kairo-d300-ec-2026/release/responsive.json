@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "responsive",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Chromium desktop and mobile emulation passed the garage dialog and nameplate tests at 320×568, 568×320, 390×844 and 844×390. Inspected the 667×320 review and 320×568 garage views. Catalog navigation also passed through 1920×1080. WebKit downloads returned HTTP 403. Physical devices and Safari remain unverified."
+}

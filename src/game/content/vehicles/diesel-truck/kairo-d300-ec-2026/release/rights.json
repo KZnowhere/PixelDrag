@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "rights",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Reviewed project asset provenance for local game use. The submitted graphics are original integer-grid drawings with fictional lamp and bumper details. The audio is synthesized. No photo, third-party sprite, brand mark or extracted sound is distributed. Names remain provisional. Trademark and design clearance for external publication require separate review as documented in docs/kairo-d300.md."
+}

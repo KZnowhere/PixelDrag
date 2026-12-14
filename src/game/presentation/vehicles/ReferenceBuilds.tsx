@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
-import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { parts } from "../../domain/store";
 import { useGameRuntime } from "../GameProvider";
 import { useProfileSession } from "../save/SaveProvider";
@@ -12,7 +10,7 @@ interface Props {
   plan: ReturnType<typeof planKairoBuild>;
   index: number;
   select: (i: number) => void;
-  credits?: number;
+  credits: number;
   done: () => void;
 }
 
@@ -24,7 +22,7 @@ export function ReferenceBuilds({ plan, index, select, credits, done }: Props) {
   const { cost, setup, dynoRun, missing, service } = plan;
   const item = parts.find(t => t.id === recipe.items[page]);
   const confirm = async () => {
-    if (busy || credits === undefined || cost > credits) return;
+    if (busy || cost > credits) return;
     lock(true);
     try {
       if (cost === 0) runtime.updateGarage(plan.next);
@@ -57,11 +55,10 @@ export function ReferenceBuilds({ plan, index, select, credits, done }: Props) {
         <strong>{setup.powertrain.massKg} kg</strong>
       </div>
     </div>
-    {credits === undefined ? <Link className="button" href={"/shop?tab=cars&id=" + kairoId}>Dealership</Link> :
-      <button className="primary" onClick={() => { flip(0); fail(""); show(true); }}>
-        Review build <Money credits={cost} />
-      </button>}
-    {review && credits !== undefined && (
+    <button className="primary" onClick={() => { flip(0); fail(""); show(true); }}>
+      Review build <Money credits={cost} />
+    </button>
+    {review && (
       <PixelDialog title={recipe.name} close={() => { if (!busy) show(false); }}>
         <small className="build-note">Replace powertrain, parts, tune and style. Removed parts stay in inventory.</small>
         {item && <Pager label="part" count={recipe.items.length} index={page} change={flip}>

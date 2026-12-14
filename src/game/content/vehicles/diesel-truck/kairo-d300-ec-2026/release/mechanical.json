@@ -1,0 +1,9 @@
+{
+  "vehicleId": "kairo-d300-ec-2026",
+  "gate": "mechanical",
+  "result": "passed",
+  "reviewedBy": "OpenAI Codex (local technical review)",
+  "reviewedOn": "2026-12-14",
+  "contentSha256": "29a3b9b714945b8233469e4d726b9193bb42c1f05833993327b98e89b2170e3b",
+  "summary": "Verified common-rail dose and pump limits, variable geometry boost, 450 Nm plateau, 140 kW at 3,600 rpm, limiter, independent tires, manual and drag couplings, and lower-efficiency AWD with changed mass and brake routing in kairo.test.ts and kairoBuilds.test.ts. Unavailable FWD is rejected."
+}

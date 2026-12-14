@@ -32,6 +32,9 @@ it("prices only missing parts and labor, returns spares and preserves another ca
   expect(converted.retainedTune).toEqual(pro.car.tune);
   const restored = planKairoBuild(pro.next, "truck", kairoBuilds[0]);
   expect(restored.setup.powertrain.transmission.id).toBe(kd6.id);
+  expect(qualifies(cupById("stock"), kairoId, pro.next)).toBe(false);
+  expect(qualifies(cupById("stock"), kairoId, restored.next)).toBe(true);
+  expect(planKairoBuild(restored.next, "truck", kairoBuilds[3]).cost).toBe(250);
   expect(restored.setup.powertrain.engine).toEqual(fitted(kairoId).powertrain.engine);
   expect(restored.next.parts).toEqual(pro.next.parts);
   expect(restored.next.vehicles[1]).toEqual(withReservation.vehicles[1]);

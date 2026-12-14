@@ -126,7 +126,7 @@ function shell({ poly, rect, line }: Brush, c: Paint) {
   rect(white, 187,31);
 }
 
-function glass({ poly, line, rect }: Brush, cage: boolean) {
+export function pickupGlass({ poly, line, rect }: Brush, cage: boolean) {
   poly(ink, 103,17, 105,8, 108,5, 124,5, 124,23, 106,20);
   poly("#2c425d", 105,17, 107,8, 110,6, 123,6, 123,21, 108,19);
   poly("#14223a", 106,17, 108,8, 113,7, 122,7, 122,20, 112,19);
@@ -399,7 +399,7 @@ export function pickupBody(m: Manifest, look: Look, colors: string[]) {
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
   shell(pen, paint);
-  glass(pen, !!look.cage);
+  pickupGlass(pen, !!look.cage);
   hood(pen, paint, !!look.hood);
   livery(pen, look, paint);
   bumpers(pen, paint, look.kit ?? 0);

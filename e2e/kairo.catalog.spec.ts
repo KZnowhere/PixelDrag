@@ -26,6 +26,27 @@ async function buy(page: Page, funded = false) {
   await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
 }
 
+test("keeps the build price and controls visible on narrow and short displays", async ({ page }) => {
+  test.setTimeout(75000);
+  await buy(page);
+  for (const [width, height] of [[320, 568], [568, 320], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.locator(".nameplate").evaluate(el =>
+      el.getBoundingClientRect().right <= document.querySelector(".bay .inspect")!.getBoundingClientRect().left
+    )).toBe(true);
+    await button(page, "Presets").click();
+    await page.getByLabel("Reference build").selectOption({ label: "Pro Diesel Drag" });
+    await button(page, /^Review build/).click();
+    const dialog = page.getByRole("dialog", { name: "Pro Diesel Drag" });
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(button(page, /^Confirm/)).toBeInViewport({ ratio: 1 });
+    await button(page, "Close").click();
+    await button(page, "Cars").click();
+  }
+});
+
 test("quotes all four D300 builds without charging a new driver and retains independent garage edits", async ({ page }) => {
   await buy(page);
   await button(page, "Presets").click();
@@ -56,6 +77,40 @@ test("quotes all four D300 builds without charging a new driver and retains inde
     credits: 2500,
     progression: { vehicles: [{ configuration: { vehicleId: id }, style: { paint: 5, finish: 1, hood: 1, cover: 1, pipe: 2 }, tune: { gear0: 4.509 } }] },
   });
+});
+
+test("fits a turbo and front tires separately and removes the out-of-range boost tune", async ({ page }) => {
+  await buy(page);
+  await openGame(page, "/shop?tab=parts");
+  for (const [slot, name] of [["Induction", "KD quick vane"], ["Front tires", "Front sport"]]) {
+    await button(page, "Parts").click();
+    await page.getByLabel("Category", { exact: true }).selectOption(slot);
+    await button(page, name).click();
+    await button(page, /^Buy/).click();
+    await button(page, /^Confirm/).click();
+    await button(page, "Inventory").click();
+    await button(page, name).click();
+    await button(page, "Install").click();
+    await expect(button(page, "Remove")).toBeVisible();
+    await waitSaved(page);
+  }
+  expect((await profile(page)).credits).toBe(740);
+  await openGame(page, "/garage?tab=tune");
+  await page.getByLabel("Tuning category").selectOption({ label: "Boost" });
+  await expect(page.getByRole("slider", { name: "Boost" })).toHaveValue("205");
+  await button(page, "Decrease").click();
+  await button(page, "Apply").click();
+  await waitSaved(page);
+  expect((await profile(page)).progression?.vehicles[0].tune?.boost).toBe(204);
+  await openGame(page, "/shop?tab=inventory");
+  await button(page, "KD quick vane").click();
+  await button(page, "Remove").click();
+  await waitSaved(page);
+  await page.reload();
+  await expect(button(page, "Install")).toBeVisible();
+  const vehicle = (await profile(page)).progression!.vehicles[0];
+  expect(vehicle.installed).toEqual(["front-sport"]);
+  expect(vehicle.tune?.boost).toBeUndefined();
 });
 
 test("installs and saves a Pro diesel, converts both axles and reaches the finish", async ({ page }) => {

@@ -4,7 +4,7 @@ const baseURL = process.env.CATALOG_URL ?? "http://127.0.0.1:3100";
 const chromium = { launchOptions: { executablePath: process.env.CHROMIUM_PATH } };
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "**/catalog-release.spec.ts",
+  testMatch: ["**/catalog-release.spec.ts", "**/*.catalog.spec.ts"],
   timeout: 45000,
   projects: [
     { name: "catalog-desktop", use: { ...devices["Desktop Chrome"], ...chromium } },

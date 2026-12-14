@@ -3,13 +3,13 @@ import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { ReferenceBuilds } from "./ReferenceBuilds";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
-import { d300Spec, kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { emptyProgression } from "../../domain/progression";
-import { acquire, appearance, installed } from "../../domain/store";
+import { d300Spec } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
+import { appearance, installed } from "../../domain/store";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import { categoryRegistry } from "../../domain/vehicles/categories";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { active, replace, conversionPreview, styleOptions, truckOptions, type Style } from "../../domain/workshop";
@@ -58,8 +58,8 @@ export function Garage() {
     ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
     : cars;
   const pickup = manifests[vehicle.id].pickup;
-  const preview = pickup && tab === "Presets"
-    ? planKairoBuild(owned && p ? p : acquire(emptyProgression(), "preview", kairoId), owned?.id ?? "preview", kairoBuilds[preset])
+  const preview = pickup && owned && p && tab === "Presets"
+    ? planKairoBuild(p, owned.id, kairoBuilds[preset])
     : undefined;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
@@ -132,7 +132,7 @@ export function Garage() {
         <div className="nameplate">
           <small>
             {preview ? "PREVIEW · " + kairoBuilds[preset].name : <>
-              {owned ? "OWNED" : "TEST CAR"} • {vehicle.category} · {pi.grade} {pi.points}
+              {owned ? "OWNED" : "TEST CAR"} • {categoryRegistry.get(vehicle.category).label} · {pi.grade} {pi.points}
             </>}
           </small>
           <h2>{vehicle.name}</h2>
@@ -260,7 +260,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={pickup ? pickupTabs : tabs}
+          items={pickup && owned ? pickupTabs : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -270,9 +270,9 @@ export function Garage() {
             edit({});
           }}
         />
-        {preview ? (
+        {preview && player ? (
           <ReferenceBuilds plan={preview} index={preset} select={selectPreset}
-            credits={owned ? player?.credits : undefined} done={() => set("Cars")} />
+            credits={player.credits} done={() => set("Cars")} />
         ) : tab === "Cars" ? (
           <>
             <Pager
@@ -310,7 +310,7 @@ export function Garage() {
                   filter(!onlyOwned);
                 }}
               >
-                Owned · {p?.vehicles.length ?? 0}
+                Owned · {playableOwned.length}
               </button>
               <Link className="button primary" href="/play">
                 <Icon name="race" />
@@ -405,7 +405,7 @@ export function Garage() {
         {p?.vehicles.some(car => !playableCatalog.has(car.configuration.vehicleId)) && (
           <Link className="button" href="/garage?tab=archive">Saved vehicle archive</Link>
         )}
-        {!preview && !owned && (
+        {!owned && (
           <Link className="button" href={"/shop?tab=cars&id=" + vehicle.id}>
             Dealership
           </Link>

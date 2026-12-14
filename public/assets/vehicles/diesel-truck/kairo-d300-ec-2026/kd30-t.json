@@ -1,0 +1,9 @@
+{
+  "id": "kd30-t",
+  "source": "PixelDrag synthesized four-stroke diesel",
+  "cylinders": 4,
+  "starterHz": [48, 65, 82],
+  "ratedTorqueNm": 450,
+  "knock": { "order": 5, "idle": 0.24, "load": 0.36 },
+  "exhaust": { "order": 2, "idle": 0.32, "load": 0.34, "throttle": 0.23 }
+}

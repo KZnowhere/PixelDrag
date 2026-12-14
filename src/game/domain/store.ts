@@ -75,6 +75,7 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
     case "kd-clutch":
       return transmission.id === "kd6-manual";
     case "kd-leaf":
+      return v.bodyStyle === "pickup" && v.suspension !== undefined;
     case "front-sport":
     case "front-radial":
       return !!v.splitTires;
@@ -92,7 +93,6 @@ export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle)
     case "shaft":
       return drive.layout !== "FWD";
     case "turbo":
-      return engine.maxBoostPa > 0;
     case "cooler":
       return engine.maxBoostPa > 0;
     case "blower":
@@ -115,7 +115,7 @@ export const appearance = (car?: OwnedVehicle) => {
     frontCompound: front?.id === "front-radial" ? 1 : front ? 3 : 0,
     ...(wheel ? { wheel: wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 } : {}),
     ...(installed(car, "Exhaust") ? { pipe: 1 } : {}),
-    compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : tire && catalog.getVehicle(car!.configuration.vehicleId).splitTires ? 3 : 0,
+    compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : car && tire && catalog.getVehicle(car.configuration.vehicleId).splitTires ? 3 : 0,
   };
 };
 export function acquire(p: PlayerProgression, id: string, vehicleId: string, availability = playableCatalog) {

@@ -10,7 +10,10 @@ import { radiusM } from "../physics/tire";
 import { crankPowerW, fullLoadTorque, idleEngine, stepEngine } from "../powertrain/engine";
 import { manifoldTargetPa, stockEcu } from "../powertrain/induction";
 import { ratioInGear } from "../powertrain/transmission";
-import { burnoutBrakeAxles } from "../burnout/drivePolicy";
+import { parkedVehicle, stepVehicle, stockPhysics } from "../physics/vehicle";
+import { dryStrip } from "../physics/resistance";
+import { parkedPowertrain } from "../powertrain/assembly";
+import { burnoutDriverInput, burnoutBrakeAxles } from "../burnout/drivePolicy";
 import { splitAxleTorque } from "../powertrain/drivetrain";
 import { eligibleOpponentVehicles } from "../ai/opponents";
 
@@ -58,6 +61,26 @@ it("routes real torque and burnout braking through the kit, rejecting unsupporte
   expect(catalog.getEngine("kd30-t").id).toBe(conversionPreview({
     id: "other", configuration: catalog.stockConfiguration("mesa-pickup"),
   }, { engineId: "kd30-t" }).after.engine.id);
+});
+
+it("warms the driven rear tires in a brake-held burnout and changes slip with the AWD kit", () => {
+  function prepare(layout: "RWD" | "AWD") {
+    const setup = stockPhysics(conversionPreview(car, { layout }).after);
+    let vehicle = parkedVehicle(dryStrip.ambientC), powertrain = parkedPowertrain(setup.powertrain, dryStrip.ambientC);
+    for (let tick = 0; tick < 180; tick++) {
+      const input = burnoutDriverInput(setup.powertrain.drive, {
+        shifts: tick === 0 ? ["shiftUp"] : [], automatic: false,
+        brake: 1, throttle: 1, clutch: tick < 60 ? 1 : 0,
+      });
+      ({ vehicle, powertrain } = stepVehicle(setup, vehicle, powertrain, input, dryStrip, 1 / 60));
+    }
+    return vehicle;
+  }
+  const rear = prepare("RWD"), both = prepare("AWD");
+  expect(rear.rear.slip).toBeGreaterThan(.15);
+  expect(rear.rear.temperatureC).toBeGreaterThan(rear.front.temperatureC);
+  expect(both.rear.slip).not.toBeCloseTo(rear.rear.slip);
+  expect(both.rear.temperatureC).toBeLessThan(rear.rear.temperatureC);
 });
 
 it("limits an oversized turbo by the fitted rail, validates the tune and handles removal", () => {

@@ -34,15 +34,14 @@ export const truckOptions = {
 };
 export type Style = Partial<Record<keyof typeof truckOptions, number>>;
 export function parseStyle(value: unknown, pickup = false): Style {
-  const options = pickup ? truckOptions : styleOptions;
+  const options: Record<string, readonly string[]> = pickup ? truckOptions : styleOptions;
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid paint");
   for (const [k, v] of Object.entries(value)) {
     if (
       !Object.hasOwn(options, k) ||
       !Number.isInteger(v) ||
       v < 0 ||
-      v >= (k === "custom" ? 0x1000001 : truckOptions[k as keyof Style].length) ||
-      (!pickup && k === "pipe" && v >= styleOptions.pipe.length)
+      v >= (k === "custom" ? 0x1000001 : options[k].length)
     )
       throw new Error("Unknown trim");
   }

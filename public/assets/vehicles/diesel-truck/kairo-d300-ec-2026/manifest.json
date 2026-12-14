@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "vehicleId": "kairo-d300-ec-2026",
+  "assetId": "kairo-d300-ec",
+  "files": [
+    {
+      "role": "body",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/body.png",
+      "sha256": "eb04db7d61884026137a3414e9780fcd234ac0f34d7ef52c1239e185f366adde"
+    },
+    {
+      "role": "paint-mask",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/paint-mask.png",
+      "sha256": "14fe7f29bc4c3ca0b4d6d8f0e2870b72f266fe6855b0f43543ac01368425d715"
+    },
+    {
+      "role": "windows",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/windows.png",
+      "sha256": "5ba25d34f93da6cbef2d1a5c1529d46b79ebbe7025a14922c3b5552b5a831c15"
+    },
+    {
+      "role": "front-wheel",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/front-wheel.png",
+      "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b"
+    },
+    {
+      "role": "rear-wheel",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/rear-wheel.png",
+      "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b"
+    },
+    {
+      "role": "thumbnail",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/thumbnail.png",
+      "sha256": "ecb2833dffe0575aa5213dcb8e8148e54fe45f7622689ee0945fd004c993c60c"
+    },
+    {
+      "role": "audio",
+      "path": "assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json",
+      "sha256": "75494fa6adc873b203d7589ad681b7f1344e8f28cc82c2e88c8ef894fb7cc8ee"
+    }
+  ],
+  "grid": {
+    "width": 384,
+    "height": 160,
+    "pixelsPerMetre": 48,
+    "origin": {
+      "x": 66,
+      "y": 39
+    },
+    "baseline": 81
+  },
+  "front": {
+    "center": {
+      "x": 208,
+      "y": 65
+    },
+    "radius": 16,
+    "ground": {
+      "x": 208,
+      "y": 81
+    },
+    "suspension": {
+      "x": 208,
+      "y": 49
+    }
+  },
+  "rear": {
+    "center": {
+      "x": 58,
+      "y": 65
+    },
+    "radius": 16,
+    "ground": {
+      "x": 58,
+      "y": 81
+    },
+    "suspension": {
+      "x": 58,
+      "y": 49
+    }
+  },
+  "pivot": {
+    "x": 126,
+    "y": 52
+  },
+  "attachments": {
+    "chassis": {
+      "x": 126,
+      "y": 52
+    },
+    "paint": {
+      "x": 126,
+      "y": 52
+    },
+    "window": {
+      "x": 105,
+      "y": 6
+    },
+    "cage": {
+      "x": 108,
+      "y": 8
+    },
+    "hood": {
+      "x": 193,
+      "y": 24
+    },
+    "livery": {
+      "x": 126,
+      "y": 52
+    },
+    "decal": {
+      "x": 126,
+      "y": 52
+    },
+    "rearBumper": {
+      "x": 2,
+      "y": 57
+    },
+    "frontBumper": {
+      "x": 248,
+      "y": 59
+    },
+    "spoiler": {
+      "x": 12,
+      "y": 21
+    },
+    "skirt": {
+      "x": 126,
+      "y": 65
+    },
+    "exhaust": {
+      "x": 17,
+      "y": 65
+    },
+    "wheelieBar": {
+      "x": 7,
+      "y": 61
+    },
+    "headlight": {
+      "x": 241,
+      "y": 38
+    },
+    "taillight": {
+      "x": 5,
+      "y": 31
+    },
+    "rearFender": {
+      "x": 58,
+      "y": 49
+    },
+    "frontFender": {
+      "x": 208,
+      "y": 49
+    },
+    "damage": {
+      "x": 126,
+      "y": 52
+    },
+    "bed": {
+      "x": 94,
+      "y": 21
+    },
+    "sideExit": {
+      "x": 87,
+      "y": 67
+    },
+    "parachute": {
+      "x": 3,
+      "y": 48
+    },
+    "frontTire": {
+      "x": 208,
+      "y": 65
+    },
+    "rearTire": {
+      "x": 58,
+      "y": 65
+    },
+    "shadow": {
+      "x": 126,
+      "y": 80
+    },
+    "frontBrake": {
+      "x": 208,
+      "y": 65
+    },
+    "rearBrake": {
+      "x": 58,
+      "y": 65
+    },
+    "frontWheel": {
+      "x": 208,
+      "y": 65
+    },
+    "rearWheel": {
+      "x": 58,
+      "y": 65
+    }
+  }
+}
