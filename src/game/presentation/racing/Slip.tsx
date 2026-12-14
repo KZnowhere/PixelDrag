@@ -90,12 +90,13 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
           </div>
         )}
         <nav className="slip-actions">
+          {m?.selection.cupId?<Link href="/garage?tab=events" className="button primary" onClick={reset}>{player?.progression?.bracket?"Bracket":"Cup results"}</Link>:<>
           <button className="primary" onClick={again}>
             Race again
           </button>
           <button onClick={reset}>Track</button>
-          <button onClick={change}>Rival</button>
-          <Link href="/garage" className="button">
+          <button onClick={change}>Rival</button></>}
+          <Link href="/garage" onClick={reset} className="button">
             Garage
           </Link>
         </nav>

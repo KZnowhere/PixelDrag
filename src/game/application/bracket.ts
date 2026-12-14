@@ -1,0 +1,27 @@
+import {type Cup,type Opponent,qualifies,buildLock,parseBracket} from "../domain/cup";
+import {active} from "../domain/workshop";
+import {vehicleRegistry} from "../domain/vehicles/catalog";
+import type {PlayerProgression} from "../domain/progression";
+import {runCalibrationTrial} from "./ai/calibration";
+import type {DifficultyLevel} from "../domain/ai/difficulty";
+
+export function enterCup(p:PlayerProgression,c:Cup,id:string,seed:number){
+ const car=active(p);
+ if(p.bracket||p.cupHistory?.some(r=>r.id===id)||!car||!qualifies(c,car.configuration.vehicleId,p))throw Error("Ineligible entry");
+ const pool=vehicleRegistry.listVehicles().filter(v=>qualifies(c,v.id));
+ const field=Array.from({length:7},(_,i)=>({
+   seed:1+((seed+i*311)>>>0)%4294967294,
+   vehicle:pool[(seed+i)%pool.length].id,
+   difficulty:Math.min(7,(c.id==="open"?4:c.id==="pro"?3:1)+Math.floor(Math.log2(i+1))) as DifficultyLevel,
+ }));
+ // Seed the non-player heats before accepting the fee. Each winner advances.
+ function heat(a:Opponent,b:Opponent,round=0){
+  const time=(o:Opponent)=>runCalibrationTrial({vehicleId:o.vehicle,trackId:"professional",distanceId:"quarter"},o.difficulty,(o.seed+round)>>>0).totalMs??Infinity;
+  const left=time(a),right=time(b);
+  if(!Number.isFinite(Math.min(left,right)))throw Error("Both entrants failed qualifying");
+  return left<=right?a:b;
+ }
+ const opponents=[field[0],heat(field[1],field[2]),heat(heat(field[3],field[4]),heat(field[5],field[6]),1)];
+ const bracket=parseBracket({version:1,id,cup:c.id,owner:car.id,lock:buildLock(car),round:0,field,opponents},p);
+ return {...p,bracket};
+}

@@ -1,0 +1,26 @@
+import {expect,it} from "vitest";
+import {enterCup} from "./bracket";
+import {emptyProgression,parseProgression} from "../domain/progression";
+import {advanceCup,qualifies,cups} from "../domain/cup";
+import {acquire} from "../domain/store";
+import {vehicleRegistry} from "../domain/vehicles/catalog";
+it.each(cups)("has a legal field in $name",c=>{
+ const id=vehicleRegistry.listVehicles().find(v=>qualifies(c,v.id))!.id;
+ const p=acquire(emptyProgression(),"car",id);
+ const b=parseProgression(enterCup(p,c,"race1",42));
+ expect(b.bracket?.field.length).toBe(7);
+ expect(()=>parseProgression({...b,vehicles:[{...b.vehicles[0],tune:{rear:180}}]})).toThrow();
+ expect(()=>enterCup(b,c,"again",22)).toThrow();
+ const semi=advanceCup(b,true),final=advanceCup(semi,true);
+ expect(semi.bracket?.round).toBe(1);
+ expect(advanceCup(semi,false).cupHistory?.[0].wins).toBe(1);
+ const win=advanceCup(final,true);
+ expect(win.cupHistory?.[0].wins).toBe(3);
+ expect(()=>advanceCup(win,true)).toThrow();
+ expect(()=>enterCup(win,c,"race1",42)).toThrow();
+});
+it("excludes wrong classes, drives and fuels",()=>{
+ expect(qualifies(cups[0],"rail-special")).toBe(false);
+ expect(qualifies(cups[2],"prototype-rwd")).toBe(false);
+ expect(qualifies(cups[5],"prototype-fwd")).toBe(false);
+});

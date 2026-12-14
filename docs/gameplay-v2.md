@@ -72,3 +72,7 @@ Charge is gated by throttle, clutch, shift, RPM and installed gasoline hardware.
 ### M11 · Start deterministic fixed and class matched opponents
 
 Invitations pick a valid catalog car before the first tick. Normal opponents retain difficulty budgets, archetypes and seed controls. The class option resolves the current build against the stock field. All 29 field, match and difficulty tests passed.
+
+### M12 · Run eight-car knockout cups from the active build
+
+Eleven rules inspect resolved hardware. A paid entry persists seven seeded rivals and the original mechanical configuration. CPU heats use calibration trials. Each result advances or ends the run and a forfeit records the loss. TypeScript and 67 tests passed. Prize settlement follows in M15.

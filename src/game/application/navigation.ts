@@ -11,7 +11,7 @@ export const garageLinks = [
   ["Dealership","/shop?tab=cars"], ["Parts shop","/shop?tab=parts"],
   ["Inventory","/shop?tab=inventory"], ["Dyno","/garage?tab=tune"],
   ["Test run","/play?mode=practice"], ["Quick race","/play?mode=quick"],
-  ["Career","/profile?tab=career"], ["Profile","/profile"]
+  ["Career","/profile?tab=career"], ["Events","/garage?tab=events"]
 ] as const;
 export type Destination = typeof destinations[number];
 export type ScreenId = Destination["id"];

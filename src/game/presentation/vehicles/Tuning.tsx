@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
+import {Events} from "./Events";
 import { Garage } from "./Garage";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
@@ -21,6 +22,7 @@ export function Workshop() {
   const params = useSearchParams();
   const vehicle = useSelectedVehicle(),
     player = usePlayerProfile();
+  if(player?.progression?.bracket||params.get("tab")==="events")return <Events/>;
   return params.get("tab") === "tune" ? <Tuning key={vehicle.id + player?.id} /> : <Garage />;
 }
 function Tuning() {

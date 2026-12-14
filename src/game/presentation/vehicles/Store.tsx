@@ -24,6 +24,7 @@ import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, PixelDialog } from "../ui/Pixel";
+import {Events} from "./Events";
 import { Bay, Specs } from "./Bay";
 
 const tabs = ["Cars", "Parts", "Inventory"] as const;
@@ -64,6 +65,7 @@ export function Store() {
     window.addEventListener("resize", adapt);
     return () => window.removeEventListener("resize", adapt);
   }, []);
+  if(p.bracket)return <Events/>;
   const dealer = tab === "Cars",
     inv = tab === "Inventory";
   const models = cars.filter((c) => filter === "All" || c.category === filter || c.drivetrain===filter || (ranks.some(r=>r===filter)&&rating(c.id).grade===filter));

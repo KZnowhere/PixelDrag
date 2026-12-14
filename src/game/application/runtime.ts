@@ -1,3 +1,4 @@
+import {advanceCup} from "../domain/cup";
 import { recordFinish } from "../domain/record";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
@@ -370,6 +371,12 @@ export function createGameRuntime(
       );
       current = Object.freeze({ ...current, player });
     }
+    const cup=current.player?.progression?.bracket, match=current.aiMatch;
+    if(cup&&current.player?.progression&&match?.phase==="complete"&&previous.aiMatch?.phase==="running"&&
+       match.selection.cupId===cup.id&&match.selection.round===cup.round&&
+       (match.outcome==="player"||match.outcome==="opponent")){
+       current=Object.freeze({...current,player:Object.freeze({...current.player,progression:parseProgression(advanceCup(current.player.progression,match.outcome==="player"))})});
+    }
     state = current;
     for (const listener of [...listeners]) {
       try {
@@ -474,6 +481,11 @@ export function createGameRuntime(
     configureOpponent: (selection: MatchSelection | null) =>
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
+        const bracket=state.player?.progression?.bracket;
+        if(bracket){
+          const o=bracket.opponents[bracket.round];
+          if(selection?.cupId!==bracket.id||selection.round!==bracket.round||selection.fixedVehicle!==o.vehicle||selection.seed!==o.seed||selection.difficulty!==o.difficulty||state.raceDistanceId!=="quarter"||state.trackId!=="professional")throw Error("Locked bracket");
+        }else if(selection?.cupId)throw Error("Inactive bracket");
         const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId) : null;
         matchHost = host;
         publish("opponentChanged", Object.freeze({ ...state, aiMatch: host?.initial ?? null }));
@@ -568,7 +580,7 @@ export function createGameRuntime(
       exclusive(() => {
         vehicleRegistry.getVehicle(id);
         if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
-        if (state.selectedVehicleId === id) return;
+        if (state.selectedVehicleId === id||state.player?.progression?.bracket) return;
         clock.reset();
         input.clear();
         publish(

@@ -708,6 +708,12 @@ dd {
     gap: 4px;
   }
 }
+.bracket{display:grid;gap:4px}
+.bracket>div{display:flex;justify-content:space-between;padding:4px 7px;font:clamp(15px,2.7vmin,23px)/1 var(--pixel);background:#172948;border-left:3px solid #455579}
+.bracket [aria-current=true]{color:var(--aqua);border-color:currentColor}
+.events h3{text-align:center;line-height:1.1}
+.events h2{color:var(--aqua)}
+@media(max-height:510px){.events h2{font-size:20px}.events small{font-size:12px}}
 .shop-floor {
   grid-template-columns: minmax(0, 1.85fr) minmax(306px, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;

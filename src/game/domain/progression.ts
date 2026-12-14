@@ -1,3 +1,4 @@
+import {parseBracket,cupById,type Bracket,type CupResult} from "./cup";
 import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
 import { parseStyle, type Style } from "./workshop";
@@ -45,6 +46,8 @@ export interface PlayerProgression {
   readonly createdAt: string | null;
   readonly lastPlayedAt: string | null;
   readonly reputation: number;
+  readonly bracket?:Bracket;
+  readonly cupHistory?:readonly CupResult[];
   readonly vehicles: readonly OwnedVehicle[];
   readonly parts: readonly OwnedPart[];
   readonly activeVehicleId: string | null;
@@ -212,6 +215,11 @@ export function parseProgression(value: unknown): PlayerProgression {
     createdAt,
     lastPlayedAt,
     reputation: integer(p.reputation),
+    ...(p.cupHistory===undefined?{}:{cupHistory:list(p.cupHistory,x=>{
+      const entry=obj(x),wins=integer(entry.wins);
+      if(wins>3)throw Error("Invalid wins");
+      return {id:id(entry.id),cup:cupById(id(entry.cup)).id,wins};
+    },x=>x.id,50)}),
     vehicles,
     parts,
     activeVehicleId: p.activeVehicleId === null ? null : owns(p.activeVehicleId),
@@ -222,5 +230,10 @@ export function parseProgression(value: unknown): PlayerProgression {
     unlocks: list(p.unlocks, id, (s) => s),
   });
   validateInstalled(parsed);
+  if(p.bracket!==undefined){
+    const bracket=parseBracket(p.bracket,parsed);
+    if(parsed.cupHistory?.some(h=>h.id===bracket.id))throw Error("Cup already ended");
+    return Object.freeze({...parsed,bracket});
+  }
   return parsed;
 }
