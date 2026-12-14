@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { active } from "../../domain/workshop";
+import { tirePreparation } from "../../domain/burnout/tirePreparation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRaceSummary, useGameRuntime } from "../GameProvider";
@@ -18,6 +20,17 @@ import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
 import { Slip } from "./Slip";
 import { Dashboard, Ribbon } from "./Dashboard";
 
+function Hardware({label}:{label:string}){
+ const {input}=useGameRuntime();
+ const state=useSyncExternalStore(input.subscribe,input.getSnapshot,input.getSnapshot);
+ useEffect(()=>()=>input.release("hardware"),[input,label]);
+ return <button className="hardware" aria-pressed={!!state.auxiliary} title="Hold · Shift / L3"
+ onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);input.auxiliary("hardware")}}
+ onPointerUp={()=>input.release("hardware")} onPointerCancel={()=>input.release("hardware")}
+ onLostPointerCapture={()=>input.release("hardware")} onContextMenu={e=>e.preventDefault()}
+ onKeyDown={e=>{if(e.code==="Space"||e.code==="Enter")input.auxiliary("hardware")}}
+ onKeyUp={()=>input.release("hardware")} onBlur={()=>input.release("hardware")}>{label}</button>;
+}
 export function Strip() {
   const q = useSearchParams();
   if (q.get("view") === "bench")
@@ -94,6 +107,12 @@ function Race({quick}:{quick:boolean}) {
   const heat = b.phase === "active",
     temp =
       "F " + Math.round(s.vehicle.front.temperatureC) + "° · R " + Math.round(s.vehicle.rear.temperatureC) + "°";
+  const hardware=active(s.player?.progression,s.selectedVehicleId)?.installed;
+  const build=r.getSetup();
+  const heatInfo=(["front","rear"] as const).filter(axle=>axle==="front"?build.powertrain.drive.frontFraction>0:build.powertrain.drive.frontFraction<1).map(axle=>{
+    const info=tirePreparation(axle==="front"?build.frontTire:build.rearTire,s.vehicle[axle]);
+    return (axle==="front"?"F ":"R ")+info.status+" · "+info.optimumC+"°";
+  });
   const rolling =
     Math.abs(s.vehicle.speedMps) > 0.1 ||
     Math.abs(s.vehicle.front.omega) > 0.5 ||
@@ -156,6 +175,7 @@ function Race({quick}:{quick:boolean}) {
     <main id="main-content" className={"game-screen " + (setup ? "shop-floor" : "race-screen")}>
       <div className="strip">
         <GameHost />
+        {heat&&<div className="heat-card">{heatInfo.map(label=><span key={label}>{label}</span>)}</div>}
         {setup ? (
           <div className="nameplate">
             <small>
@@ -293,6 +313,7 @@ function Race({quick}:{quick:boolean}) {
               </>
             ) : heat ? (
               <>
+                {hardware?.includes("lock")&&<Hardware label="Lock"/>}
                 <span>{temp}</span>
                 <button disabled={rolling} className="primary" onClick={r.finishBurnout}>
                   {rolling ? "Release" : "Finish"}
@@ -327,6 +348,7 @@ function Race({quick}:{quick:boolean}) {
                 {auxiliary}
               </button>
             )}
+            {st.phase==="ready"&&hardware?.includes("trans")&&<Hardware label="Hold"/>}
             <span className={"signal " + t.phase}>
               {b.phase === "ready"
                 ? "Warm tires"

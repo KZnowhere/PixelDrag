@@ -18,6 +18,23 @@ it("shares the auxiliary control between a captured touch and keyboard without r
  expect(input.getSnapshot().auxiliary).toBe(true);input.keyUp("ShiftLeft");expect(input.getSnapshot().auxiliary).toBeFalsy();
  expect(input.consumeFrame().throttle).toBe(1);input.auxiliary("finger");input.clear();expect(input.getSnapshot().auxiliary).toBeFalsy();
 });
+it("runs the installed line lock only while its own input is held",async()=>{
+ const {acquire,stock,toggle,parts}=await import("../domain/store");
+ const {emptyProgression}=await import("../domain/progression");
+ const item=parts.find(v=>v.id==="lock")!;
+ const g=stock(acquire(emptyProgression(),"one","prototype-rwd"),item,1);
+ const r=createGameRuntime();
+ r.createPlayer("123e4567-e89b-42d3-a456-426614174000","Rin");r.updateGarage(toggle(g,g.vehicles[0],item));
+ r.prepareBurnout();r.beginBurnout();r.input.auxiliary("finger");r.input.press("c","clutch");r.input.press("up","shiftUp");
+ r.advance(1000/60);r.input.release("c");r.input.press("gas","throttle");
+ for(let i=0;i<150;i++)r.advance(1000/60);
+ const before=r.getSnapshot().vehicle;
+ expect(before.rear.temperatureC).toBeGreaterThan(before.front.temperatureC);
+ expect(before.front.omega).toBe(0);
+ r.input.release("finger");
+ for(let i=0;i<50;i++)r.advance(1000/60);
+ expect(r.getSnapshot().vehicle.front.omega).toBeGreaterThan(0);
+});
 for (const v of vehicleRegistry.listVehicles())
   it("stages through the real pedals and runs " + v.name, () => {
     const r = createGameRuntime();

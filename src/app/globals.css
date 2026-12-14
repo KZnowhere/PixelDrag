@@ -1039,6 +1039,9 @@ button[aria-pressed="true"] .money {
   background: #101d34;
   border-block: 2px solid #3b4b67;
 }
+.heat-card{display:flex;gap:12px;position:absolute;top:12%;left:4%;background:#081831ed;color:var(--gold);padding:4px 8px;font:clamp(14px,2.5vmin,22px)/1 var(--pixel);text-transform:uppercase}
+.hardware{touch-action:none;user-select:none;color:var(--gold)}
+.hardware[aria-pressed="true"]{background:var(--gold);color:#11172c}
 .race-actions button {
   padding-inline: 1vw;
   min-width: 44px;

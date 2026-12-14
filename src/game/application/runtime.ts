@@ -224,7 +224,7 @@ export function createGameRuntime(
         automatic: assists.automatic && previous.race.phase === "racing",
         engineControls: { ecu: setup.ecu },
       };
-      const driver =
+      let driver =
         previous.burnout.phase === "active"
           ? burnoutDriverInput(setup.powertrain.drive, pedals)
           : stagingDriverInput(
@@ -232,6 +232,11 @@ export function createGameRuntime(
               setup.powertrain.engine,
               pedals,
             );
+      if(input.getSnapshot().auxiliary){
+        const hardware=active(previous.player?.progression,previous.selectedVehicleId)?.installed;
+        if(previous.burnout.phase==="active"&&hardware?.includes("lock"))driver={...driver,holdAxle:"front"};
+        if(previous.staging.phase==="ready"&&hardware?.includes("trans"))driver={...driver,brake:1,holdAxle:"rear",clutch:0};
+      }
       const road = resolveTrack(previous.trackId).road;
       applied = Object.freeze({ throttle: driver.throttle, brake: driver.brake, clutch: driver.clutch });
       const next = stepVehicle(setup, previous.vehicle, previous.powertrain, driver, road, STEP_MS / 1000);
