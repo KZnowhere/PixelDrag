@@ -44,3 +44,7 @@ Specs has installed and factory views. Switching to owned cars retains the curre
 ### M04 · Classify the eleven existing cars by body, drivetrain and performance
 
 Catalog expansion was deferred on request. D through X use an interpolated standing start at 60 Hz under fixed conditions, wheel power per tonne and compound grip. The faster of the applied and default tune sets the class floor. The garage shows three distance estimates and the dealer filters stock classes. Cached calculations are keyed by resolved mechanics. All 50 performance, catalog, fitment, assist and manifest tests passed.
+
+### M05 · Resolve fitted parts and validate slot compatibility
+
+35 items share purchase, fit, reserve, remove and resale rules. Components change geometry, load, torque curves, cooling, throttle response or drivetrain parameters through fitted(). Existing cosmetic tips remain visual. Launch hardware and nitrous inputs are integrated in M08–10. TypeScript and 54 targeted tests passed.

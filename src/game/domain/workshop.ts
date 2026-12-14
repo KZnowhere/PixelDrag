@@ -87,5 +87,28 @@ export function fitted(id: string, p?: PlayerProgression) {
     Object.assign(setup, {
       suspension: { ...setup.suspension, springRateNm: springs.id === "rally" ? 70000 : 85000 },
     });
-  return setup;
+  if(!car?.installed?.length) return setup;
+  const has=(id:string)=>car.installed!.includes(id);
+  const {engine,drive,transmission}=setup.powertrain;
+  const mult=(id:string,n:number)=>has(id)?n:1;
+  const displacement=mult("bore",1.06);
+  const flow=mult("port",1.04);
+  const curve=engine.torqueCurve.map(([rpm,t])=>{
+    const speed=rpm/engine.redlineRpm;
+    return [rpm,t*displacement*flow*mult("cam",.92+.17*speed)*mult("pump",1+.045*speed**3)*mult("header",1+.04*Math.sin(Math.PI*speed))] as const;
+  });
+  const diff=drive.layout==="AWD"?"centerDiff":drive.layout==="FWD"?"frontDiff":"rearDiff";
+  return {...setup,
+   suspension:{...setup.suspension,maxBrakeTorqueNm:has("discs")?8200:setup.suspension.maxBrakeTorqueNm},
+   powertrain:{...setup.powertrain,massKg:setup.powertrain.massKg-(has("strip")?45:0)-(has("shaft")?3:0)+(has("n2o")?9:0)+(has("axles")?2:0),
+    engine:{...engine,torqueCurve:curve,displacementM3:engine.displacementM3*displacement,
+      inertiaKgM2:engine.inertiaKgM2*mult("alloy",.92)*mult("rods",.95)*mult("crank",.88),
+      throttleTimeS:engine.throttleTimeS*mult("jets",.8)*mult("ecu",.82),frictionNm:engine.frictionNm*mult("valve",.85),
+      volumetricEfficiency:engine.volumetricEfficiency*mult("cooler",1.07),coolingFactor:mult("rad",1.6),
+      induction:has("blower")?"supercharged" as const:has("turbo")?"sequential-turbo" as const:engine.induction,maxBoostPa:has("blower")?45000:engine.maxBoostPa},
+    drive:{...drive,[diff]:has("lsd")?"limited-slip":drive[diff],efficiency:drive.efficiency*mult("case",1.03)*mult("lsd",.996),
+     inertiaKgM2:drive.inertiaKgM2*mult("shaft",.82)*mult("gold",.95)*mult("rose",.93)*mult("snow",.90),axleLimitNm:drive.axleLimitNm*mult("axles",1.2)},
+    transmission:{...transmission,shiftTimeS:transmission.shiftTimeS*mult("clutch",.82),stallMultiplier:transmission.stallMultiplier+(has("stall")?.25:0)}
+   }};
+
 }

@@ -127,7 +127,7 @@ export function parseProgression(value: unknown): PlayerProgression {
         id: id(v.id),
         configuration: configuration(v.configuration),
         ...(v.tune === undefined ? {} : { tune: parseTune(configuration(v.configuration), v.tune) }),
-        ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 12) }),
+        ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 48) }),
         ...(v.style === undefined ? {} : { style: parseStyle(v.style) }),
       });
     },

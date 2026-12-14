@@ -28,8 +28,8 @@ import { Bay, Specs } from "./Bay";
 
 const tabs = ["Cars", "Parts", "Inventory"] as const;
 const cars = catalog.listVehicles();
-const stockLabel = { Tires: "0.88 μ", Springs: "62 kN/m", Wheels: "OEM", Exhaust: "Steel" };
-const glyphs = {
+const stockLabel:Record<string,string> = { Tires: "0.88 μ", Springs: "62 kN/m", Wheels: "OEM", Exhaust: "Steel" };
+const glyphs:Record<string,string> = {
   Tires: "M4 0h8v2h2v2h2v8h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2zM5 5v6h6V5z",
   Wheels: "M4 1h8v2h2v2h2v6h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2zM3 5v6l4-3zm10 0-4 3 4 3zM5 3l3 4 3-4zm0 10h6l-3-4z",
   Springs: "M2 0h12v2H2zm1 3h10v2H3zM2 6h12v2H2zm1 3h10v2H3zm-1 3h12v2H2zM7 0h2v16H7z",
@@ -75,7 +75,7 @@ export function Store() {
   const page = item ? Math.floor(available.indexOf(item) / limit) : 0;
   const charge = dealer ? price(model) : (item?.price ?? 0);
   const current = item && installed(owned, item.slot),
-    fit = item && compatible(v, item);
+    fit = item && compatible(v, item,owned);
   const transact = async () => {
     if (busy) return;
     if (action === "buy" && charge > (player?.credits ?? 0)) {
@@ -165,7 +165,7 @@ export function Store() {
               {available.slice(page * limit, page * limit + limit).map((t) => (
                 <button key={t.id} aria-label={t.name} aria-pressed={item === t} onClick={() => pick(t)}>
                   <svg aria-hidden="true" className="icon" viewBox="0 0 16 16" shapeRendering="crispEdges">
-                    <path d={glyphs[t.slot]} fillRule="evenodd" fill="currentColor" />
+                    <path d={glyphs[t.slot]??"M5 0h6v3h4v4h-2v8H3V7H1V3h4zM6 6v5h4V6z"} fillRule="evenodd" fill="currentColor" />
                   </svg>
                   <span>
                     {t.id}
@@ -187,7 +187,7 @@ export function Store() {
                   ? "Incompatible"
                   : current === item
                     ? "Installed"
-                    : "Fits • " + (current?.stat ?? stockLabel[item.slot]) + " → " + item.stat}
+                    : "Fits • " + (current?.stat ?? stockLabel[item.slot]??"OEM") + " → " + item.stat}
               </small>
             </div>
           </>

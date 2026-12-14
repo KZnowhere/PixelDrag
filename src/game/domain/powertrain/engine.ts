@@ -3,6 +3,7 @@ import type { EngineDefinition } from "../vehicles/definitions";
 
 export type TorquePoint = readonly [rpm: number, torqueNm: number];
 export interface EngineCalibration {
+  readonly coolingFactor?:number;
   /** Net full-load torque at atmospheric manifold pressure. */
   readonly maxBoostPa: number;
   readonly torqueCurve: readonly TorquePoint[];
@@ -97,7 +98,7 @@ export function stepEngine(engine: EngineDefinition, state: EngineState, input: 
   const acceleration = (torqueNm - input.loadNm) / engine.inertiaKgM2;
   const rpm = clamp(state.rpm + acceleration * dt / radiansPerSecondPerRpm, engine.idleRpm, engine.limiterRpm);
   const heatW = Math.max(0, crankPowerW(combustion, state.rpm));
-  const temperatureC = state.temperatureC + dt * (heatW / 100000 - (state.temperatureC - ambient) / 105);
+  const temperatureC = state.temperatureC + dt * (heatW / 100000 - (state.temperatureC - ambient) * (engine.coolingFactor??1) / 105);
   const condition = input.damageEnabled ? Math.max(0, state.condition - Math.max(0, temperatureC - 130) * dt / (8000 * engine.reliability)) : state.condition;
   return { rpm, throttle, boostPa, torqueNm, powerW: crankPowerW(torqueNm, rpm), temperatureC, condition };
 }
