@@ -1,4 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/verify-post-race.mjs"
+  "buildCommand": "node scripts/verify-post-race.mjs",
+  "git": {
+    "deploymentEnabled": {
+      "feat/cosmetic-mechanical-parts-separation": false
+    }
+  }
 }
