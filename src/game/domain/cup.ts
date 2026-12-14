@@ -69,13 +69,15 @@ export function buildLock(car: OwnedVehicle) {
 /** Ordinary edits may preserve a paid cup or explicitly forfeit at its current round.
  * Only trusted race settlement can advance a round or grant a win. */
 export function assertCupEdit(before: PlayerProgression | undefined, after: PlayerProgression,
-  mode: "edit" | "recovery" | "entry" = "edit") {
+  mode: "edit" | "recovery" | "archiveRecovery" | "entry" = "edit") {
   const prior = before?.bracket, next = after.bracket;
   if (!prior) {
     if (next && mode !== "entry") throw Error("Cup entry requires a transaction");
     if (next && before?.cupHistory?.some(h => h.id === next.id)) throw Error("Cup already ended");
-    if (before && JSON.stringify(before.cupHistory ?? []) !== JSON.stringify(after.cupHistory ?? []))
-      throw Error(mode === "recovery" ? "Cannot restore historical cup state" : "Cup history is read-only");
+    if (before && (mode === "archiveRecovery"
+        ? (before.cupHistory ?? []).some(row => !after.cupHistory?.some(n=>JSON.stringify(row) === JSON.stringify(n)))
+        : JSON.stringify(before.cupHistory ?? []) !== JSON.stringify(after.cupHistory ?? [])))
+      throw Error(mode === "recovery" || mode === "archiveRecovery" ? "Cannot restore historical cup state" : "Cup history is read-only");
     return;
   }
   const car = after.vehicles.find(v => v.id === prior.owner);
@@ -105,6 +107,8 @@ export function parseBracket(raw: unknown, p: PlayerProgression): Bracket {
     throw Error("Cup build is locked");
   const lock = migrateCupLock(v.version, v.lock, car, performancePartIds(car.installed));
   const cup = cupById(v.cup);
+  if (v.version === 1 && ((cup.id === "stock" && car.installed?.length) ||
+      (car.installed?.includes("header") && car.installed.includes("titanium")))) throw Error("Invalid legacy bracket installation");
   if (
     !qualifies(cup, car.configuration.vehicleId, p) ||
     !Array.isArray(v.field) ||

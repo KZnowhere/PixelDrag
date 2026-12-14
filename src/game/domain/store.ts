@@ -161,16 +161,19 @@ export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
   // positive row only; keep all unrelated IDs and quantities exactly as saved.
   if (delta === 1 && (!Number.isSafeInteger(quantity(p, item) + 1) ||
       (prior && !Number.isSafeInteger(prior.quantity + 1)))) throw Error("Inventory capacity reached");
+  let rowId = "shop-" + item.id;
+  for (let i = 1; p.parts.some(t=>t.id===rowId); i++) rowId = "shop-" + item.id + "-" + i;
   const updated = prior
     ? p.parts.flatMap(t => t !== prior ? [t] : t.quantity + delta > 0 ? [{...t, quantity:t.quantity+delta}] : [])
-    : [...p.parts, { id: "shop-" + item.id, partId: item.id, quantity: 1 }];
+    : [...p.parts, { id: rowId, partId: item.id, quantity: 1 }];
   return { ...p, parts: updated };
 }
 function editableCar(p: PlayerProgression, car: OwnedVehicle, availability = playableCatalog) {
   const current = p.vehicles.find(v => v.id === car.id);
   if (!current || current.configuration.vehicleId !== car.configuration.vehicleId) throw new Error("Select an owned vehicle");
   availability.require(current.configuration.vehicleId);
-  if (p.bracket && p.bracket.owner !== current.id) throw new Error("Cup build is locked");
+  if (p.bracket && (p.bracket.owner !== current.id || p.activeVehicleId !== current.id ||
+      p.bracket.field.some(o=>!availability.has(o.vehicle)))) throw new Error("Cup build is locked");
   return current;
 }
 export function previewEquipment(car: OwnedVehicle, item: Part): OwnedVehicle {

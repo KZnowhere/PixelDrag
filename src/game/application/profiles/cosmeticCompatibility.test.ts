@@ -80,3 +80,18 @@ describe("CP07 repository economy and saved compatibility",()=>{
     expect(quantity((await repo.get(id))!.current.progress.player!.progression!,tip)).toBe(1);
   });
 });
+
+
+it("retains historical row IDs on purchase and rejects uncharged inventory edits", async()=>{
+  const {repo}=fixture();
+  const initial=doc(),player=initial.progress.player!,p=player.progression!;
+  const old={id:"shop-titanium",partId:"historical-unlisted",quantity:2};
+  const withHistory=makeSave({...initial.progress,player:{...player,progression:{...p,parts:[old]}}},time);
+  await repo.create(0,withHistory);
+  const before=await repo.read();
+  await expect(repo.save(1,id,makeSave({...initial.progress,player:{...player,progression:stock(p,tip,1)}},time))).rejects.toThrow("Inventory");
+  expect(await repo.read()).toEqual(before);
+  await repo.transact(1,id,request,time);
+  const next=(await repo.get(id))!.current.progress.player!.progression!;
+  expect(next.parts).toEqual([old,{id:"shop-titanium-1",partId:"titanium",quantity:1}]);
+});
