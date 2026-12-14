@@ -1,4 +1,6 @@
-import { verifyRaceWallet } from "../../domain/economy/settlement";
+import { settleFinish, verifyRaceWallet } from "../../domain/economy/settlement";
+import { hasSettledRace } from "../../domain/economy/pendingRace";
+import type { RaceRecord } from "../../domain/progression";
 import { playableCatalog } from "../../domain/vehicles/availability";
 import { assertLegacyOwnershipPreserved, projectVehicleOwnership, type OwnershipWriteMode } from "../../domain/vehicles/legacyOwnership";
 import { migrateVehicleSave } from "../save/vehicleMigration";
@@ -41,7 +43,13 @@ export interface TransactionCommit {
   readonly receipt: TransactionReceipt;
   readonly replayed: boolean;
 }
+export interface RaceClaimCommit {
+  readonly snapshot: ProfileSnapshot;
+  readonly record: RaceRecord;
+  readonly replayed: boolean;
+}
 export interface ProfileRepository {
+  claimRace(expectedRevision: number, id: string, raceId: string, now?: Date): Promise<RaceClaimCommit>;
   read(): Promise<ProfileSnapshot>;
   get(id: string): Promise<ProfileRecord | null>;
   create(expectedRevision: number, document: SaveDocument): Promise<ProfileSnapshot>;
@@ -136,6 +144,21 @@ export function createProfileRepository(store: ProfileStore, availability = play
     const existing = before.profiles.find((p) => p.id === target);
     if (id === undefined && existing) throw new Error("Profile already exists");
     if (id !== undefined && !existing) throw new Error("Profile not found");
+    if (existing) {
+      const prior = existing.current.progress.player!, incoming = save.progress.player!;
+      if (prior.pendingRace || incoming.pendingRace) {
+        if (prior.pendingRace && JSON.stringify(prior.pendingRace) !== JSON.stringify(incoming.pendingRace))
+          throw new Error("Claim pending race reward first");
+        if (!prior.pendingRace && incoming.pendingRace &&
+            (mode !== "normal" || race || hasSettledRace(prior, incoming.pendingRace.pass.id)))
+          throw new Error("Cannot restore a settled or historical pending race");
+        if (!sameWallet(prior,incoming) || (prior.pendingRace && (
+            prior.xp !== incoming.xp || prior.level !== incoming.level ||
+            JSON.stringify(prior.stats) !== JSON.stringify(incoming.stats) ||
+            JSON.stringify(prior.progression) !== JSON.stringify(incoming.progression))))
+          throw new Error("Claim pending race reward before changing progression");
+      }
+    }
     if (existing && race) verifyRaceWallet(existing.current.progress.player!, save.progress.player!, availability);
     else if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
       throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
@@ -154,6 +177,33 @@ export function createProfileRepository(store: ProfileStore, availability = play
     });
     await store.commit(before.revision, next);
     return next;
+  }
+  async function claimRace(expectedRevision: number, id: string, raceId: string, now = new Date()): Promise<RaceClaimCommit> {
+    revision(expectedRevision);
+    const target = canonicalId(id), before = await read();
+    const existing = before.profiles.find(p => p.id === target);
+    if (!existing) throw new Error("Profile not found");
+    const player = existing.current.progress.player!;
+    const pending = player.pendingRace;
+    const prior = player.progression?.raceHistory.find(r => r.id === raceId);
+    // An identical retry after a committed claim is read-only (including zero-credit results).
+    if (prior && pending?.pass.id !== raceId) return Object.freeze({snapshot:before,record:prior,replayed:true});
+    if (before.revision !== expectedRevision) throw new SaveConflictError();
+    if (!pending || pending.playerId !== target || pending.pass.id !== raceId) throw new Error("Pending race not found");
+    if (hasSettledRace(player,raceId)) throw new Error("Race already settled");
+    if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
+    const {pendingRace: _pending, ...unclaimed} = player;
+    const paid = settleFinish(unclaimed,pending.pass,pending.outcome,pending.rules,availability);
+    const result = paid.progression?.raceHistory.find(r => r.id === raceId);
+    if (!result) throw new Error("Missing settled race record");
+    assertLegacyOwnershipPreserved(player.progression,parseProgression(paid.progression),availability);
+    const current = makeSave({...existing.current.progress,player:paid},now);
+    const row = Object.freeze({id:target,current,backup:existing.current});
+    const next = Object.freeze({...before,revision:before.revision+1,
+      profiles:Object.freeze(before.profiles.map(p=>p.id===target?row:p))});
+    // One compare-and-replace: history, wallet, XP, event state and pending removal.
+    await store.commit(before.revision,next);
+    return Object.freeze({snapshot:next,record:result,replayed:false});
   }
   async function transact(
     expectedRevision: number,
@@ -175,6 +225,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
     // A confirmed identical retry is read-only, even if its expected revision is now stale.
     if (plan.replayed) return Object.freeze({ snapshot: before, receipt: plan.receipt, replayed: true });
     if (before.revision !== expectedRevision) throw new SaveConflictError();
+    if (player.pendingRace) throw new Error("Claim pending race reward first");
     if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
     // Existing ledger retries above remain readable. No new purchase may target hidden content.
     if (!availability.fixtures && command.kind === "vehiclePurchase") availability.require(command.reference);
@@ -223,6 +274,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
   }
   return Object.freeze({
     read,
+    claimRace,
     transact,
     saveGuest,
     get: async (id: string) => {

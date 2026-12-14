@@ -19,6 +19,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
   const [shift, chooseShift] = useState(0);
   const finish = race.phase === "finished" ? race.finish : null;
   const [tip, cycle] = useState(0);
+  const pending = player?.pendingRace?.pass.id === raceReceipt?.recordId && !!player?.pendingRace;
   const tips =
     finish && raceTelemetry
       ? review(raceTelemetry, finish.etMs, finish.reactionMs, {
@@ -60,10 +61,10 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
       <section className="workspace panel slip" aria-label="Race results">
         <div className="stack">
           <h2>{status}</h2>
-          {finish && <Tabs label="Results" items={tabs} active={tab} select={set} />}
+          {finish && !pending && <Tabs label="Results" items={tabs} active={tab} select={set} />}
         </div>
         {finish ? (
-          tab === "Result" ? (
+          tab === "Result" || pending ? (
             <div className="stack">
               <FinishMetrics finish={finish} />
               <p>Finish speed {resultSpeed(finish.finishSpeedMps)} · Total {time(finish.totalMs)}</p>
@@ -129,7 +130,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
             <p>{tree.reactionMs !== null ? time(tree.reactionMs) : "No valid time"}</p>
           </div>
         )}
-        <nav className="slip-actions">
+        {pending ? <p className="muted">Claim the reward before starting another race or changing your build.</p> : <nav className="slip-actions">
           {m?.selection.cupId ? (
             <Link
               href={
@@ -158,7 +159,7 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
           <Link href="/garage" onClick={reset} className="button">
             Garage
           </Link>
-        </nav>
+        </nav>}
       </section>
     </main>
   );

@@ -1819,3 +1819,11 @@ button[aria-pressed="true"]:not(.driving-button) {
   .result-awards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .run-summary { gap: 3px; padding-block: 5px; }
 }
+
+/* FL06: persisted reward recovery and claim control. */
+.claim-race-reward { display:grid; gap:4px; min-width:0; }
+.claim-race-reward small { font-size:12px; }
+.pending-race-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; padding:8px; }
+.game-root:has(.pending-race-recovery) { grid-template-rows:auto var(--header) minmax(0,1fr); }
+.game-root:has(.pending-race-recovery):has(.race-screen) { grid-template-rows:auto minmax(0,1fr); }
+.game-root:has(.pending-race-recovery) .race-screen { height:100%; min-height:0; }

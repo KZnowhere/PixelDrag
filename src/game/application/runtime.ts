@@ -1,6 +1,7 @@
 import { validateInvitation } from "../domain/career";
 import { advanceCup } from "../domain/cup";
 import { settleFinish } from "../domain/economy/settlement";
+import { parsePendingRace } from "../domain/economy/pendingRace";
 import { assist, type Assists } from "./assist";
 import { calibrate } from "../domain/tuning";
 import { parseProgression, type PlayerProgression } from "../domain/progression";
@@ -221,7 +222,7 @@ export function createGameRuntime(
   const chooseVehicle = (p?: PlayerProgression, preferred?: string | null) =>
     choosePlayableModel(p, preferred, availability);
   let state = initialGameState(chooseVehicle());
-  const canDrive = () => state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
+  const canDrive = () => !state.player?.pendingRace && state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
     (availability.fixtures || (!!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
       !projectVehicleOwnership(state.player.progression, availability).blockedEvent));
   let selectedSetup = state.selectedVehicleId === null ? null : calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
@@ -445,25 +446,32 @@ export function createGameRuntime(
     ) {
       const finish = current.race.finish;
       const recordId = crypto.randomUUID();
-      const player = settleFinish(
-        current.player,
-        {
-          id: recordId,
-          completedAt: new Date().toISOString(),
-          trackId: current.trackId,
-          distanceId: current.raceDistanceId,
-          vehicleId: requireVehicleId(current.selectedVehicleId),
-          rtMs: finish.reactionMs,
-          etMs: finish.etMs,
-          trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
-        },
-        current.aiMatch?.outcome ?? null,
-        current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined,
-        availability,
-      );
-      const raceReceipt = player.progression?.raceHistory.some(record => record.id === recordId)
-        ? Object.freeze({ playerId: player.id, recordId }) : null;
-      current = Object.freeze({ ...current, player, raceReceipt });
+      const pass = {
+        id: recordId,
+        completedAt: new Date().toISOString(),
+        trackId: current.trackId,
+        distanceId: current.raceDistanceId,
+        vehicleId: requireVehicleId(current.selectedVehicleId),
+        rtMs: finish.reactionMs,
+        etMs: finish.etMs,
+        trapMps: finish.trapSpeedMps ?? finish.finishSpeedMps,
+      };
+      const outcome = current.aiMatch?.outcome ?? null;
+      const rules = current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined;
+      if (rules && outcome && outcome !== "noContest") {
+        if (current.player.pendingRace) throw new Error("Claim previous race reward first");
+        const pendingRace = parsePendingRace({playerId:current.player.id, pass, outcome, rules}, current.player.id)!;
+        // Validate event eligibility with the existing pure settlement engine, but discard
+        // the projected profile. Only the profile repository can commit the award.
+        settleFinish(current.player, pass, outcome, rules, availability);
+        current = Object.freeze({ ...current, player: Object.freeze({...current.player,pendingRace}),
+          raceReceipt: Object.freeze({playerId:current.player.id,recordId}) });
+      } else {
+        const player = settleFinish(current.player, pass, outcome, rules, availability);
+        const raceReceipt = player.progression?.raceHistory.some(record => record.id === recordId)
+          ? Object.freeze({ playerId: player.id, recordId }) : null;
+        current = Object.freeze({ ...current, player, raceReceipt });
+      }
     }
     const cup = current.player?.progression?.bracket,
       match = current.aiMatch;
@@ -600,6 +608,7 @@ export function createGameRuntime(
       exclusive(() => {
         if (!canConfigureRaceDistance(state)) return;
         if (selection) {
+          if (state.player?.pendingRace) throw new Error("Claim pending race reward first");
           if (!canDrive()) throw new Error("Vehicle unavailable in the playable catalog");
           availability.require(requireVehicleId(state.selectedVehicleId));
           if (selection.fixedVehicle) availability.require(selection.fixedVehicle);
@@ -761,6 +770,7 @@ export function createGameRuntime(
     updateGarage: (value: PlayerProgression) =>
       exclusive(() => {
         if (!state.player || state.status !== "paused") throw new Error("Pause and select a profile first");
+        if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const progression = parseProgression(value);
         assertLegacyOwnershipPreserved(state.player.progression, progression, availability);
         const id = chooseVehicle(progression, state.selectedVehicleId);
@@ -776,10 +786,20 @@ export function createGameRuntime(
           }),
         );
       }),
+    /** Project an atomically committed race settlement without resetting live runoff. */
+    applyClaimedRace: (id: string, raceId: string, player: PlayerProfile) =>
+      exclusive(() => {
+        if (!state.player || state.player.id !== id || player.id !== id ||
+          state.player.pendingRace?.pass.id !== raceId || player.pendingRace ||
+          !player.progression?.raceHistory.some(record => record.id === raceId))
+          throw new Error("Race claim projection mismatch");
+        publish("walletCommitted", Object.freeze({...state, player: Object.freeze({...player,name:state.player.name})}));
+      }),
     // Internal projection of an already committed repository wallet, not a payment API.
     applyCommittedWallet: (id: string, credits: number, ledger: WalletLedger, garage?: PlayerProgression) =>
       exclusive(() => {
         if (!state.player || state.player.id !== id) throw new Error("Active profile identity mismatch");
+        if (state.player.pendingRace) throw new Error("Claim pending race reward first");
         const validated = parseWalletLedger(ledger, validateBalance(credits));
         if (!validated) throw new Error("Missing committed ledger");
         const progression = garage && parseProgression(garage);

@@ -1,4 +1,5 @@
 import {parseWalletLedger} from "../../domain/economy/ledger";
+import {parsePendingRace,hasSettledRace} from "../../domain/economy/pendingRace";
 import {validateBalance} from "../../domain/economy/wallet";
 import {parseProgression} from "../../domain/progression";
 import { createPlayerProfile, type PlayerProfile } from "../../domain/player";
@@ -47,8 +48,12 @@ function parsePlayer(value: unknown): PlayerProfile | null {
   const bestQuarterMileMs = s.bestQuarterMileMs === null ? null : nonnegative(s.bestQuarterMileMs);
   if (bestQuarterMileMs !== null && (bestQuarterMileMs === 0 || racesCompleted === 0)) throw new Error("Invalid race record");
   const credits=validateBalance(p.credits),ledger=parseWalletLedger(p.ledger,credits);
-  return Object.freeze({ ...identity, ...(ledger?{ledger}:{}), level: integer(p.level, 1), xp: integer(p.xp), credits,
-    progression: parseProgression(p.progression),
+  const progression = parseProgression(p.progression);
+  const pendingRace = parsePendingRace(p.pendingRace, identity.id);
+  if (pendingRace && hasSettledRace({progression,ledger}, pendingRace.pass.id))
+    throw new Error("Pending race already settled");
+  return Object.freeze({ ...identity, ...(ledger?{ledger}:{}), ...(pendingRace?{pendingRace}:{}), level: integer(p.level, 1), xp: integer(p.xp), credits,
+    progression,
     stats: Object.freeze({ racesCompleted, wins, losses, bestQuarterMileMs, totalDistanceM: nonnegative(s.totalDistanceM) }) });
 }
 export function parseProgress(value: unknown): SavedProgress {

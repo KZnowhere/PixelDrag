@@ -1,4 +1,5 @@
 import type {WalletLedger} from "./economy/ledger";
+import type {PendingRace} from "./economy/pendingRace";
 import {emptyProgression,type PlayerProgression} from "./progression";
 
 /** Local player identity and progression data; no browser or rendering dependencies. */
@@ -24,6 +25,7 @@ export interface PlayerProfile {
   readonly stats: PlayerStats;
   readonly progression?: PlayerProgression;
   readonly ledger?: WalletLedger;
+  readonly pendingRace?: PendingRace;
 }
 
 export function normalizePlayerName(value: string): string {

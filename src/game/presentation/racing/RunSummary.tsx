@@ -3,11 +3,18 @@ import type { GameState } from "../../application/runtime";
 import type { TimedRaceFinish } from "../../domain/racing/timing";
 import { receiptForRun, payoutBreakdown, resultTitle } from "../../domain/racing/resultReceipt";
 import { arePostRaceResultsReady } from "../../domain/racing/postRace";
+import { ClaimRaceReward } from "../save/SaveProvider";
 
 export const resultTime = (ms: number | null | undefined) => ms == null ? "—" : (ms / 1000).toFixed(3) + " s";
 export const resultSpeed = (mps: number | null) => mps === null ? "—" : (mps * 3.6).toFixed(1) + " km/h";
 export function RacePayout({state, compact = false}: {state: GameState; compact?: boolean}) {
   const {player, raceReceipt, aiMatch} = state;
+  const pending = player?.pendingRace;
+  if (pending && pending.pass.id === raceReceipt?.recordId && pending.playerId === raceReceipt.playerId)
+    return <div className="result-payout" aria-label="Race reward">
+      <strong>Reward ready to claim</strong>
+      <ClaimRaceReward raceId={pending.pass.id}/>
+    </div>;
   const receipt = receiptForRun(raceReceipt, player?.id ?? null, player?.progression?.raceHistory);
   const payout = payoutBreakdown(receipt);
   if (!payout) return <p className="result-payout-note">{!player && aiMatch?.selection.competitive
@@ -23,7 +30,7 @@ export function RacePayout({state, compact = false}: {state: GameState; compact?
       <div><dt>Goal bonus</dt><dd>{payout.bonus} cr</dd></div>
     </dl>}
     {payout.unpaid && !compact && <small>Prize and bonus show the calculated awards, not credits added to the wallet.</small>}
-    {!compact && <small>Applied by the existing automatic reward system.</small>}
+    {!compact && <small>Reward recorded in your local profile.</small>}
   </div>;
 }
 export function FinishMetrics({finish}: {finish: TimedRaceFinish}) {
