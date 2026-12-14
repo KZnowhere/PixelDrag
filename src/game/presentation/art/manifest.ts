@@ -85,6 +85,7 @@ export function makeManifest(v: ChassisDefinition) {
   });
   return {
     vehicleId: v.id,
+    category: v.category,
     pickup,
     // Legacy snapshots keep their historical IDs; new packages have unique per-model keys.
     assetId: vehicleContent.getPackage(v.id)?.visual.assetId ?? "midnight-" + v.category,

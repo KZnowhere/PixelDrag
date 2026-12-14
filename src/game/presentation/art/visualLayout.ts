@@ -1,0 +1,57 @@
+/** Shared pure rendering geometry, never used as mechanical hardware. */
+export interface Look {
+  custom?: number; finish?: number; hood?: number; flares?: number; cover?: number;
+  bar?: number; chute?: number; heightMm?: number; frontCompound?: number;
+  paint?: number; wheel?: number; wing?: number; stripe?: number; kit?: number;
+  pipe?: number; compound?: number; cage?: number; damage?: number; offset?: number;
+  wheelHardware?: number;
+}
+type Axle = "front" | "rear";
+type Anchor = { center: { x: number; y: number }; radius: number };
+type VisualModel = {
+  vehicleId: string; assetId: string; category: string; width: number; height: number;
+  pickup: boolean; profile: readonly number[]; front: Anchor; rear: Anchor;
+};
+export function resolveLook(m: VisualModel, look: Look = {}): Look {
+  return { paint:m.profile[6], stripe:m.category==="coupe"?1:0,
+    wing:/pickup|truck|classic|muscle/.test(m.category)?0:1, kit:m.pickup?0:1, ...look };
+}
+const fields = ["custom","finish","hood","flares","cover","bar","chute","paint","wing","stripe","kit","pipe","cage","damage"] as const;
+export function bodyTextureKey(m: VisualModel, look: Look) {
+  return JSON.stringify([m.vehicleId,m.assetId,...fields.map(k=>look[k]??null)]);
+}
+export function wheelLook(look: Look, axle: Axle): Look {
+  return {wheel:look.wheel??0,wheelHardware:look.wheelHardware,
+    compound:axle==="front"?look.frontCompound??look.compound??0:look.compound??0,offset:look.offset??0};
+}
+export function wheelTextureKey(m: VisualModel, axle: Axle, look: Look) {
+  const l=wheelLook(look,axle);
+  return JSON.stringify([m.vehicleId,m.assetId,axle,m[axle].radius,l.wheel,l.wheelHardware??null,l.compound,l.offset]);
+}
+export function showcaseKey(m: VisualModel, look: Look, driver: boolean) {
+  return JSON.stringify([bodyTextureKey(m,look),wheelTextureKey(m,"front",look),wheelTextureKey(m,"rear",look),look.heightMm??0,driver]);
+}
+export function pickupRimRadius(look: Look, axle: Axle) {
+  const l=wheelLook(look,axle), hardware=l.wheelHardware??l.wheel;
+  return hardware?Math.max(5,Math.min(13,(l.compound===2?9:l.compound===1?10:11)+(l.offset??0))):9;
+}
+export function wheelPlacement(m: VisualModel, axle: Axle, compression=0) {
+  const a=m[axle],r=a.radius,size=2*r+1;
+  const squash=Math.max(0,Math.min(r-1,Math.round(compression)));
+  return {x:a.center.x-r,y:a.center.y-m.height-r+squash,width:size,height:size-squash};
+}
+export function wheelFrame(angle: number) {
+  return ((Math.round(angle*24/Math.PI)%48)+48)%48;
+}
+/** Independent cosmetic seed: never consume the driver RNG. */
+export function opponentTrim(seed: number) {
+  const n=(Math.imul((seed>>>0)^0x9e3779b9,1664525)+1013904223)>>>0;
+  return {paint:n%6,stripe:(n>>>8)%3,wheel:1};
+}
+/** Respect both raster caps without stretching the aspect ratio. */
+export function rasterSize(width:number,height:number,density:number) {
+  if(![width,height,density].every(n=>Number.isFinite(n)&&n>0)) throw Error("Invalid viewport");
+  const ratio=width/height, desired=density*Math.max(288,Math.min(1200,240*ratio));
+  const w=Math.min(desired,1200,800*ratio);
+  return {width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(w/ratio))};
+}

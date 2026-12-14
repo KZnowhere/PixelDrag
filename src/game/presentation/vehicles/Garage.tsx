@@ -22,6 +22,7 @@ import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, Icon, PixelDialog } from "../ui/Pixel";
 import { Bay, Specs } from "./Bay";
 import { manifests } from "../art/manifest";
+import { resolveLook } from "../art/visualLayout";
 
 const trimLabels: Record<StyleField, string> = {
   paint: "Paint", stripe: "Livery", wing: "Spoiler", kit: "Body kit", wheel: "Wheels",
@@ -66,17 +67,12 @@ export function Garage() {
   const preview = pickup && owned && p && tab === "Presets"
     ? planKairoBuild(p, owned.id, kairoBuilds[preset])
     : undefined;
-  const defaults = {
-    paint: manifests[vehicle.id].profile[6],
-    stripe: vehicle.category === "coupe" ? 1 : 0,
-    wing: /pickup|truck|classic|muscle/.test(vehicle.category) ? 0 : 1,
-    kit: pickup ? 0 : 1,
-  };
+  const manifest = manifests[vehicle.id];
   const locked = part === "pipe" && !!installed(owned, "Exhaust tip");
   const draftCar = owned ?? { id: "display", configuration: config };
   const [showDraft, showPreview] = useState(true);
-  const draftLook = { ...defaults, ...appearance(tab === "Appearance" ? previewAppearance(draftCar, draft) : draftCar) };
-  const look = showDraft ? draftLook : { ...defaults, ...appearance(draftCar) };
+  const draftLook = resolveLook(manifest,appearance(tab === "Appearance" ? previewAppearance(draftCar, draft) : draftCar));
+  const look = showDraft ? draftLook : resolveLook(manifest,appearance(draftCar));
   const trimField = part === "wheel" ? "wheelOverride" : part === "pipe" ? "pipeOverride" : part;
   const select = (i: number) => {
     if (!options[i]) return;

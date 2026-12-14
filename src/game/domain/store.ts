@@ -126,13 +126,16 @@ export const appearance = (car?: OwnedVehicle) => {
     front = installed(car, "Front tires");
   const { wheelOverride, pipeOverride, ...style } = car?.style ?? {};
   const header = installed(car, "Exhaust"), tip = installed(car, "Exhaust tip");
+  const split = car ? !!catalog.getVehicle(car.configuration.vehicleId).splitTires : false;
+  const compound = tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : tire ? 3 : 0;
+  const hardwareWheel = wheel ? wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 : 0;
   return {
     ...style,
     heightMm: car?.tune?.height ?? 0,
-    frontCompound: front?.id === "front-radial" ? 1 : front ? 3 : 0,
-    ...(wheelOverride !== undefined ? { wheel: wheelOverride } : wheel ? { wheel: wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 } : {}),
+    frontCompound: split ? front?.id === "front-radial" ? 1 : front ? 3 : 0 : compound,
+    ...(wheelOverride !== undefined ? { wheel: wheelOverride, wheelHardware: hardwareWheel } : wheel ? { wheel: hardwareWheel } : {}),
     ...(tip ? { pipe: 1 } : pipeOverride !== undefined ? { pipe: pipeOverride } : header ? { pipe: 1 } : {}),
-    compound: tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : car && tire && catalog.getVehicle(car.configuration.vehicleId).splitTires ? 3 : 0,
+    compound,
   };
 };
 export function acquire(p: PlayerProgression, id: string, vehicleId: string, availability = playableCatalog) {

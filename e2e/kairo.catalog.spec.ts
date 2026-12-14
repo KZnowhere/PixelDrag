@@ -237,3 +237,43 @@ test("CP05 separates storefronts and keeps appearance previews out of saves", as
     await expect(button(page,"Apply")).toBeInViewport({ratio:1});
   }
 });
+
+
+test("CP06 shares modular trim across garage, cosmetic shop and race orientation changes", async ({ page }) => {
+  test.setTimeout(90000);
+  await buy(page);
+  await button(page,"Appearance").click();
+  await button(page,"Ocean").click();
+  for (const [field,choice] of [["kit","Drag"],["wheel","White"],["hood","Carbon"],["flares","Wide arch"],["bar","Wheelie bar"],["chute","Parachute"],["pipe","Side exit"]]) {
+    await page.getByLabel("Appearance").selectOption(field);
+    await button(page,choice).click();
+  }
+  await button(page,"Apply").click();
+  await waitSaved(page);
+  const car = page.locator(".bay .sprite-car");
+  const key = await car.getAttribute("data-visual-key");
+  expect(key).toBeTruthy();
+  const before = await profile(page);
+  const image = await car.evaluate(el=>getComputedStyle(el).backgroundImage);
+  expect(image).toContain("data:image/png");
+  for (const [width,height] of [[390,844],[844,390],[320,568],[568,320]]) {
+    await page.setViewportSize({width,height});
+    await expect(car).toHaveAttribute("data-visual-key",key!);
+    expect(await car.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe(image);
+  }
+  await openGame(page,"/shop?tab=cosmetics");
+  // Toggle off the temporary tip preview to see the same saved build.
+  await button(page,"Preview").click();
+  await expect(page.locator(".bay .sprite-car")).toHaveAttribute("data-visual-key",key!);
+  await openGame(page,"/play");
+  await button(page,"Race · Solo").click();
+  const canvas=page.locator(".game-host canvas");
+  await expect(canvas).toHaveAttribute("data-player-visual-key",key!);
+  for(const [width,height] of [[390,844],[844,390]]) {
+    await page.setViewportSize({width,height});
+    await expect(canvas).toHaveAttribute("data-player-visual-key",key!);
+  }
+  const after=await profile(page);
+  expect(after.progression?.vehicles).toEqual(before.progression?.vehicles);
+  expect(after.credits).toBe(before.credits);
+});

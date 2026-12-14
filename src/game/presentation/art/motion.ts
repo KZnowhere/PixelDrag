@@ -5,6 +5,7 @@ import { WHEELSPIN_THRESHOLD } from "../../domain/racing/telemetry";
 import { type Look, body, axleWheel, bodyOffset } from "./car";
 import { manifests, ppm } from "./manifest";
 import { brush } from "./pixels";
+import { resolveLook, bodyTextureKey, wheelTextureKey, wheelPlacement, wheelFrame } from "./visualLayout";
 
 export const wheelStep = (angle: number, omega: number, seconds: number) =>
   (angle + omega * seconds) % (2 * Math.PI);
@@ -14,6 +15,7 @@ export class CarAnimation {
   private lastKey = "";
   private shell?: HTMLCanvasElement;
   private wheels = new Map<string, HTMLCanvasElement>();
+  private wheelKeys = {front:"",rear:""};
   private angles = { front: 0, rear: 0 };
   private crank = 0;
   step(v: PhysicsState, dt: number, rpm = 0) {
@@ -36,12 +38,13 @@ export class CarAnimation {
     braking = false,
     diesel = false,
   ) {
-    const m = manifests[id] ?? manifests["prototype-rwd"],
-      ratio = scale / ppm;
-    const key = id + JSON.stringify(look);
+    const m = manifests[id];
+    if (!m) return;
+    look = resolveLook(m,look);
+    const ratio = scale / ppm;
+    const key = bodyTextureKey(m,look);
     if (this.lastKey !== key) {
       this.shell = body(m, look);
-      this.wheels.clear();
       this.lastKey = key;
     }
     const left = Math.round(x - m.width * ratio),
@@ -101,11 +104,17 @@ export class CarAnimation {
       const a = m[name],
         r = a.radius,
         axle = v[name],
-        phase = Math.round((this.angles[name] * 24) / Math.PI);
-      const k = (m.pickup ? name : r) + "-" + phase;
+        phase = wheelFrame(this.angles[name]);
+      const key = wheelTextureKey(m,name,look);
+      if (this.wheelKeys[name] !== key) {
+        for (const k of this.wheels.keys()) if (k.startsWith(name+":")) this.wheels.delete(k);
+        this.wheelKeys[name] = key;
+      }
+      const k = name + ":" + phase;
       if (!this.wheels.has(k)) this.wheels.set(k, axleWheel(m, name, phase, look));
-      const compression = Math.round(Math.max(0, v.pitch.transferTravelM * (name === "rear" ? 1 : -1) * 14));
-      ctx.drawImage(this.wheels.get(k)!, a.center.x - r, -2 * r + compression, r * 2 + 1, 2 * r + 1 - compression);
+      const compression = Math.max(0, v.pitch.transferTravelM * (name === "rear" ? 1 : -1) * 14);
+      const placement = wheelPlacement(m,name,compression);
+      ctx.drawImage(this.wheels.get(k)!, placement.x, placement.y, placement.width, placement.height);
       if (smokeAt(axle)) {
         for (let i = 0; i < Math.round(((details ? 17 : 4) * particles) / 100); i++) {
           const t = (tick + i * 9) % 37;
