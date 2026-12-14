@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehicleRegistry as catalog } from "../../domain/vehicles/catalog";
+import {rating,ranks,classNames} from "../../domain/performance";
 import { emptyProgression } from "../../domain/progression";
 import { active } from "../../domain/workshop";
 import {
@@ -65,8 +66,9 @@ export function Store() {
   }, []);
   const dealer = tab === "Cars",
     inv = tab === "Inventory";
-  const models = cars.filter((c) => filter === "All" || c.category === filter);
+  const models = cars.filter((c) => filter === "All" || c.category === filter || c.drivetrain===filter || (ranks.some(r=>r===filter)&&rating(c.id).grade===filter));
   const model = dealer ? models[index % models.length] : v;
+  const pi=dealer?rating(model.id):null;
   const atDealer = p.vehicles.find((c) => c.configuration.vehicleId === model.id);
   const available = parts.filter((t) => (filter === "All" || t.slot === filter) && (!inv || quantity(p, t)));
   const item = available.find((t) => t === part) ?? available[0];
@@ -115,7 +117,7 @@ export function Store() {
     <main id="main-content" className="game-screen shop-floor">
       <Bay id={model.id} look={dealer ? {} : preview} showroom>
         <div className="nameplate">
-          <small>{dealer ? model.category : owned ? "OWNED" : "TEST CAR"}</small>
+          <small>{pi ? model.category+" · "+pi.grade+" "+pi.points : owned ? "OWNED" : "TEST CAR"}</small>
           <h2>{model.name}</h2>
         </div>
       </Bay>
@@ -142,6 +144,8 @@ export function Store() {
             {["All", ...new Set(dealer ? cars.map((c) => c.category) : parts.map((t) => t.slot))].map((f) => (
               <option key={f}>{f}</option>
             ))}
+            {dealer && <><optgroup label="Drive">{["FWD","RWD","AWD"].map(d=><option key={d}>{d}</option>)}</optgroup>
+            <optgroup label="Stock class">{ranks.map((r,i)=><option key={r} value={r}>{r} · {classNames[i]}</option>)}</optgroup></>}
           </select>
           <Pager
             label={dealer ? "car" : "page"}

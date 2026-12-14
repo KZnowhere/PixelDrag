@@ -40,3 +40,7 @@ The garage Hub opens the dealer, parts, inventory, dyno, free test, Rookie race 
 ### M03 · Inspect the selected build and retain styling in part previews
 
 Specs has installed and factory views. Switching to owned cars retains the current purchase. Eight workshop and selection cases passed.
+
+### M04 · Classify the eleven existing cars by body, drivetrain and performance
+
+Catalog expansion was deferred on request. D through X use an interpolated standing start at 60 Hz under fixed conditions, wheel power per tonne and compound grip. The faster of the applied and default tune sets the class floor. The garage shows three distance estimates and the dealer filters stock classes. Cached calculations are keyed by resolved mechanics. All 50 performance, catalog, fitment, assist and manifest tests passed.

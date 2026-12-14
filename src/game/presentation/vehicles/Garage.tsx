@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { appearance, installed } from "../../domain/store";
+import {rating,classNames} from "../../domain/performance";
 import {garageLinks} from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
@@ -25,9 +26,10 @@ export function Garage() {
   const vehicle = useSelectedVehicle(),
     p = player?.progression,
     owned = active(p, vehicle.id);
+  const pi=rating(vehicle.id,p);
   const config = owned?.configuration ?? catalog.stockConfiguration(vehicle.id);
   const [pit,openPit]=useState(false);
-  const [page, flip] = useState<"Specs"|"Installed"|"Factory">("Specs");
+  const [page, flip] = useState<"Specs"|"Installed"|"Factory"|"Class">("Specs");
   const [inspect, show] = useState(false);
   const [tab, set] = useState<(typeof tabs)[number]>("Cars");
   const [onlyOwned, filter] = useState(false),
@@ -103,7 +105,7 @@ export function Garage() {
       <Bay id={vehicle.id} look={look}>
         <div className="nameplate">
           <small>
-            {owned ? "OWNED" : "TEST CAR"} • {vehicle.category}
+            {owned ? "OWNED" : "TEST CAR"} • {vehicle.category} · {pi.grade} {pi.points}
           </small>
           <h2>{vehicle.name}</h2>
         </div>
@@ -116,8 +118,9 @@ export function Garage() {
       </PixelDialog>}
       {inspect && (
         <PixelDialog title={vehicle.name} close={() => show(false)}>
-          <Tabs label="Inspect build" items={["Specs","Installed","Factory"] as const} active={page} select={flip}/>
-        {page==="Installed"? <div className="stack">
+          <Tabs label="Inspect build" items={["Specs","Installed","Factory","Class"] as const} active={page} select={flip}/>
+        {page==="Class"?<div className="stack"><h3>{pi.grade} {pi.points} · {classNames[pi.rank]}</h3><small>Standing start · Prepared strip · {pi.wheel} wheel HP</small>
+          <div className="row">{Object.values(pi.time).map((n,i)=><span key={i}>{["¼","½","1"][i]} mi<br/>{n?n.toFixed(2)+" s":"DNF"}</span>)}</div></div>:page==="Installed"? <div className="stack">
           <p>{engine.name} · {drive.layout}</p>
           <p>{transmission.name}</p>
           <p>{owned?.installed?.length ? owned.installed.join(" · ") : "Factory equipment"}</p>
