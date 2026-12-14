@@ -9,44 +9,7 @@ import { crankPowerW, fullLoadTorque, wattsPerHorsepower } from "./powertrain/en
 import { stockEcu, manifoldTargetPa } from "./powertrain/induction";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 
-export const styleOptions = {
-  paint: ["Mint", "Ice", "Ember", "Cherry", "Ocean", "Violet"],
-  stripe: ["Clean", "Flash", "Club"],
-  wing: ["None", "GT", "Lip"],
-  kit: ["Stock", "Aero", "Sprint"],
-  wheel: ["Silver", "Gold", "White", "Rose"],
-  pipe: ["Steel", "Titanium"],
-  cage: ["None", "Cross"],
-  offset: ["Standard", "Wide"],
-};
-export const truckOptions = {
-  ...styleOptions,
-  kit: ["Stock", "Street", "Drag"],
-  wheel: ["Steel", "Gold", "White", "Rose"],
-  pipe: ["Steel", "Titanium", "Side exit"],
-  custom: ["Use palette"],
-  finish: ["Factory", "Matte", "Metallic"],
-  hood: ["Painted", "Carbon"],
-  flares: ["Factory", "Wide arch"],
-  cover: ["Open", "Tonneau"],
-  bar: ["None", "Wheelie bar"],
-  chute: ["None", "Parachute"],
-};
-export type Style = Partial<Record<keyof typeof truckOptions, number>>;
-export function parseStyle(value: unknown, pickup = false): Style {
-  const options: Record<string, readonly string[]> = pickup ? truckOptions : styleOptions;
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid paint");
-  for (const [k, v] of Object.entries(value)) {
-    if (
-      !Object.hasOwn(options, k) ||
-      !Number.isInteger(v) ||
-      v < 0 ||
-      v >= (k === "custom" ? 0x1000001 : options[k].length)
-    )
-      throw new Error("Unknown trim");
-  }
-  return Object.freeze({ ...value });
-}
+export { styleOptions, truckOptions, parseStyle, listStyleOptions, type Style, type StyleScope } from "./parts/style";
 export function active(p?: PlayerProgression, id?: string | null) {
   if (id === null) return undefined;
   const chosen = p?.vehicles.find((v) => v.id === p.activeVehicleId);

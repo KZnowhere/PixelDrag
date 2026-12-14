@@ -1,4 +1,5 @@
 import { dieselParts } from "./vehicles/dieselParts";
+import { classifications, createPartRegistry, type Classification } from "./parts/registry";
 import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
@@ -57,6 +58,8 @@ export const parts = [
   ...dieselParts,
 ] as const;
 export type Part = (typeof parts)[number];
+// Read-only projection; legacy store, slots, prices, fitment and transactions are unchanged.
+export const partRegistry = createPartRegistry(parts, classifications satisfies Record<Part["id"], Classification>);
 export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle) {
   const { engine, transmission, drive } = catalog.resolveConfiguration(
     car?.configuration ?? catalog.stockConfiguration(v.id),
