@@ -2,7 +2,7 @@ import type { PhysicsState } from "../../domain/physics/vehicle";
 import type { AxleState } from "../../domain/physics/tire";
 import type { PowertrainState } from "../../domain/powertrain/assembly";
 import { WHEELSPIN_THRESHOLD } from "../../domain/racing/telemetry";
-import { type Look, body, wheel } from "./car";
+import { type Look, body, axleWheel, bodyOffset } from "./car";
 import { manifests, ppm } from "./manifest";
 import { brush } from "./pixels";
 
@@ -15,7 +15,9 @@ export class CarAnimation {
   private shell?: HTMLCanvasElement;
   private wheels = new Map<string, HTMLCanvasElement>();
   private angles = { front: 0, rear: 0 };
-  step(v: PhysicsState, dt: number) {
+  private crank = 0;
+  step(v: PhysicsState, dt: number, rpm = 0) {
+    this.crank = dt ? wheelStep(this.crank, rpm * Math.PI / 30, dt) : 0;
     for (const axle of ["front", "rear"] as const)
       this.angles[axle] = dt ? wheelStep(this.angles[axle], v[axle].omega, dt) : 0;
   }
@@ -31,6 +33,8 @@ export class CarAnimation {
     tick: number,
     details: boolean,
     particles: number,
+    braking = false,
+    diesel = false,
   ) {
     const m = manifests[id] ?? manifests["prototype-rwd"],
       ratio = scale / ppm;
@@ -46,17 +50,40 @@ export class CarAnimation {
     const { oval, rect, glow } = brush(ctx);
     const pitch = -Math.atan2(v.pitch.transferTravelM * 2, m.wheelbaseM);
     const rpm = p.engine.rpm;
-    const bounce = details && tick && Math.sin((tick * rpm) / 572) > 0.72 ? 1 : 0;
+    const phase = m.pickup ? Math.sin(this.crank * 2) : Math.sin((tick * rpm) / 572);
+    const bounce = details && tick && phase > (m.pickup && diesel ? .5 : .72) ? 1 : 0;
     ctx.save();
     ctx.translate(left, ground);
     ctx.scale(ratio, ratio);
     oval("#07091ce3", m.width / 2, 1, m.width * 0.54, 5);
     ctx.save();
-    ctx.translate(m.width / 2, bounce + (p.gearbox.shiftRemainingS > 0 ? 1 : 0));
+    const pivotX = m.pickup ? m.pivot.x : m.width / 2;
+    const pivotY = m.pickup ? m.pivot.y - m.height : 0;
+    ctx.translate(pivotX, pivotY + bodyOffset(m, look) + bounce + (p.gearbox.shiftRemainingS > 0 ? 1 : 0));
     ctx.rotate(pitch);
-    ctx.translate(-m.width / 2, 0);
+    ctx.translate(-pivotX, -pivotY);
+    // Dark wheel wells stay behind the wheels through pitch and ride-height travel.
+    if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius, a.radius);
     ctx.drawImage(this.shell!, -32, -m.height - 12);
-    if (details) {
+    if (m.pickup) {
+      const { headlight, taillight, exhaust, sideExit } = m.attachments;
+      const pipe = look.pipe === 2 && sideExit ? sideExit : exhaust;
+      if (braking) {
+        rect("#ffbfa8", taillight.x - 1, taillight.y - m.height - 3, 2, 6);
+        rect("#ff332d", 98, 4 - m.height, 2, 3);
+      }
+      if (details) {
+        glow(headlight.x + 6, headlight.y - m.height, 28, "#a8f4ffb0", 6);
+        glow(taillight.x, taillight.y - m.height, braking ? 36 : 12, "#ff233ec0", 11);
+        if (diesel && p.engine.throttle > .55 && p.engine.torqueNm > 0) {
+          const haze = Math.max(0, p.engine.throttle - p.engine.boostPa / 170000);
+          for (let i = 0; i < Math.round(haze * particles * .07); i++) {
+            const age = (tick + 5 * i) % 24;
+            oval("#25304656", pipe.x - age, pipe.y - m.height + 3 - age * .4, 2 + age / 4);
+          }
+        }
+      }
+    } else if (details) {
       const tail = m.attachments.taillight.y - m.height;
       glow(2, tail, v.accelerationMps2 < -1 ? 42 : 16, "#ff1639c0", 10);
       if (p.engine.boostPa > 20000) glow(-5, -8, 13, "#516ffbad", 6);
@@ -71,8 +98,8 @@ export class CarAnimation {
         r = a.radius,
         axle = v[name],
         phase = Math.round((this.angles[name] * 24) / Math.PI);
-      const k = r + "-" + phase;
-      if (!this.wheels.has(k)) this.wheels.set(k, wheel(r, phase, look));
+      const k = (m.pickup ? name : r) + "-" + phase;
+      if (!this.wheels.has(k)) this.wheels.set(k, axleWheel(m, name, phase, look));
       const compression = Math.round(Math.max(0, v.pitch.transferTravelM * (name === "rear" ? 1 : -1) * 14));
       ctx.drawImage(this.wheels.get(k)!, a.center.x - r, -2 * r + compression, r * 2 + 1, 2 * r + 1 - compression);
       if (smokeAt(axle)) {

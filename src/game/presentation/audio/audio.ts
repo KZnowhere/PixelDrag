@@ -6,6 +6,12 @@ import { smokeAt } from "../art/motion";
 export function motorTone(rpm: number, cylinders: number, throttle: number) {
   return { frequency: Math.max(20, (rpm * cylinders) / 120), gain: 0.028 + 0.048 * throttle };
 }
+// Pulse train at the four-stroke firing rate with a short metallic knock on each firing.
+export function dieselPulse(rpm: number, torqueNm: number, throttle: number) {
+  const load = Math.max(0, Math.min(1, torqueNm / 450));
+  return { hz: rpm / 30, knock: .24 + load * .36, exhaust: .32 + throttle * .23 + load * .34 };
+}
+
 /** Original synthesized voices. Oscillators and gains live only for the active provider. */
 export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const bus = ctx.createGain(),
@@ -55,7 +61,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const base = voice("triangle"),
     firing = voice("sawtooth"),
     turbo = voice("sine"),
-    rubber = voice("triangle");
+    rubber = voice("triangle"), knock = voice("square"), exhaust = voice("triangle");
   const update = (s: GameState, prev?: GameState) => {
     if (ctx.state === "closed") return;
     bus.gain.setTargetAtTime(effectiveVolume(s.settings, "effects"), ctx.currentTime, 0.012);
@@ -68,6 +74,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const amplitude = running ? gain * (limit && s.tick % 6 < 3 ? 0.1 : 1) : 0;
     base(frequency / 2, amplitude * 1.25);
     firing(frequency, amplitude * (engine.fuel === "diesel" ? 0.85 : 0.55));
+    const rail = engine.injectionMg !== undefined;
+    const pulse = dieselPulse(motor.rpm, motor.torqueNm, motor.throttle);
+    knock(pulse.hz * 5, rail ? amplitude * pulse.knock : 0);
+    exhaust(pulse.hz * 2, rail ? amplitude * pulse.exhaust : 0);
     const boost = motor.boostPa / Math.max(1, engine.maxBoostPa);
     turbo(550 + 1200 * boost, amplitude * boost * 0.17);
     rubber(
@@ -75,7 +85,11 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
       smokeAt(s.vehicle.rear) || smokeAt(s.vehicle.front) ? amplitude * 0.48 : 0,
     );
     if (!prev) return;
-    if (running && prev.status !== "running") chord([60, 100]);
+    if (running && prev.status !== "running") {
+      if (rail) {
+        for (let i = 0; i < 3; i++) tone(48 + i * 17, .09, i * .085, "sawtooth", bus, .038);
+      } else chord([60, 100]);
+    }
     if (s.powertrain.gearbox.gear !== prev.powertrain.gearbox.gear) tone(87, 0.12);
     if (prev.powertrain.engine.throttle > 0.28 && motor.throttle <= 0.28 && boost > 0.15)
       chord([1100, 880, 420], 0.025);

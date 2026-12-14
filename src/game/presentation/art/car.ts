@@ -1,3 +1,5 @@
+import { pickupWheel } from "./d300Wheels";
+import { pickupBody } from "./d300";
 import { brush, surface, random } from "./pixels";
 import type { Manifest } from "./manifest";
 
@@ -10,6 +12,15 @@ export const paints = [
   ["#f4dcff", "#e69aff", "#ae67ff", "#8231db", "#522394", "#27154c"],
 ];
 export interface Look {
+  custom?: number;
+  finish?: number;
+  hood?: number;
+  flares?: number;
+  cover?: number;
+  bar?: number;
+  chute?: number;
+  heightMm?: number;
+  frontCompound?: number;
   paint?: number;
   wheel?: number;
   wing?: number;
@@ -26,6 +37,7 @@ const ink = "#06091b",
   silver = "#adcaef",
   white = "#f6ffff";
 export function body(m: Manifest, look: Look) {
+  if (m.pickup) return pickupBody(m, look, paints[look.paint ?? 1] ?? paints[1]);
   const { width: w, height: h, profile, front, rear, belt: b } = m;
   const ctx = surface(w + 48, h + 16);
   ctx.translate(32, 12);
@@ -242,6 +254,12 @@ export function wheel(r: number, frame: number, look: Look) {
   return ctx.canvas;
 }
 
+export function axleWheel(m: Manifest, name: "front" | "rear", frame: number, look: Look) {
+  return m.pickup ? pickupWheel(frame, look, name === "front") : wheel(m[name].radius, frame, look);
+}
+export const bodyOffset = (m: Manifest, look: Look) =>
+  m.pickup ? Math.round(-((look.heightMm ?? 0) * m.ppm) / 1000) : 0;
+
 export function showcase(m: Manifest, look: Look, driver: boolean) {
   const { width: w, height: h } = m,
     ctx = surface(w + 90, h + 78);
@@ -250,12 +268,17 @@ export function showcase(m: Manifest, look: Look, driver: boolean) {
   ctx.translate(40, baseline);
   oval("#06081990", w / 2, 0, w * 0.57, 6);
   oval("#030512", w / 2, 0, w * 0.51, 3);
-  ctx.drawImage(body(m, look), -32, -h - 12);
-  for (const { center, radius: r } of [m.front, m.rear]) ctx.drawImage(wheel(r, 1, look), center.x - r, -2 * r);
+  const offset = bodyOffset(m, look);
+  if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius + offset, a.radius);
+  ctx.drawImage(body(m, look), -32, -h - 12 + offset);
+  for (const name of ["front", "rear"] as const) {
+    const { center, radius: r } = m[name];
+    ctx.drawImage(axleWheel(m, name, 1, look), center.x - r, center.y - h - r);
+  }
   const lamp = m.attachments.taillight;
-  glow(1, lamp.y - h, 32, "#ff0954aa", 17);
-  glow(-4, lamp.y - h, 37, "#ff2941ef", 4);
-  glow(w - 7, m.attachments.headlight.y - h, 27, "#9bffffad", 8);
+  glow(m.pickup ? lamp.x : 1, lamp.y - h + offset, 32, "#ff0954aa", 17);
+  glow(-4, lamp.y - h + offset, 37, "#ff2941ef", 4);
+  glow(m.pickup ? m.attachments.headlight.x : w - 7, m.attachments.headlight.y - h + offset, 27, "#9bffffad", 8);
   if (driver) {
     ctx.save();
     ctx.translate(w + 10, -87);

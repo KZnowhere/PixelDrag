@@ -18,15 +18,30 @@ export const styleOptions = {
   cage: ["None", "Cross"],
   offset: ["Standard", "Wide"],
 };
-export type Style = Partial<Record<keyof typeof styleOptions, number>>;
-export function parseStyle(value: unknown): Style {
+export const truckOptions = {
+  ...styleOptions,
+  kit: ["Stock", "Street", "Drag"],
+  wheel: ["Steel", "Gold", "White", "Rose"],
+  pipe: ["Steel", "Titanium", "Side exit"],
+  custom: ["Use palette"],
+  finish: ["Factory", "Matte", "Metallic"],
+  hood: ["Painted", "Carbon"],
+  flares: ["Factory", "Wide arch"],
+  cover: ["Open", "Tonneau"],
+  bar: ["None", "Wheelie bar"],
+  chute: ["None", "Parachute"],
+};
+export type Style = Partial<Record<keyof typeof truckOptions, number>>;
+export function parseStyle(value: unknown, pickup = false): Style {
+  const options = pickup ? truckOptions : styleOptions;
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid paint");
   for (const [k, v] of Object.entries(value)) {
     if (
-      !Object.hasOwn(styleOptions, k) ||
+      !Object.hasOwn(options, k) ||
       !Number.isInteger(v) ||
       v < 0 ||
-      v >= styleOptions[k as keyof Style].length
+      v >= (k === "custom" ? 0x1000001 : truckOptions[k as keyof Style].length) ||
+      (!pickup && k === "pipe" && v >= styleOptions.pipe.length)
     )
       throw new Error("Unknown trim");
   }

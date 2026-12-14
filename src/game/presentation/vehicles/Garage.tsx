@@ -7,7 +7,7 @@ import { garageLinks } from "../../application/navigation";
 import Link from "next/link";
 import { vehicleRegistry as catalog, prototypeCatalog } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
-import { active, replace, conversionPreview, styleOptions, type Style } from "../../domain/workshop";
+import { active, replace, conversionPreview, styleOptions, truckOptions, type Style } from "../../domain/workshop";
 import { useSelectedVehicle } from "./VehicleCatalogPanel";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
@@ -16,6 +16,11 @@ import { Tabs, Money, Pager, Icon, PixelDialog } from "../ui/Pixel";
 import { Bay, Specs } from "./Bay";
 import { manifests } from "../art/manifest";
 
+const trimLabels: Record<keyof Style, string> = {
+  paint: "Paint", stripe: "Livery", wing: "Spoiler", kit: "Body kit", wheel: "Wheels",
+  pipe: "Exhaust", cage: "Roll cage", offset: "Offset", finish: "Finish", hood: "Hood",
+  flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
+};
 const cars = catalog.listVehicles(),
   tabs = ["Cars", "Build", "Style"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
@@ -45,11 +50,12 @@ export function Garage() {
     onlyOwned && p?.vehicles.length
       ? p.vehicles.map((v) => catalog.getVehicle(v.configuration.vehicleId))
       : cars;
+  const pickup = manifests[vehicle.id].pickup;
   const defaults = {
     paint: manifests[vehicle.id].profile[6],
     stripe: vehicle.category === "coupe" ? 1 : 0,
     wing: /pickup|truck|classic|muscle/.test(vehicle.category) ? 0 : 1,
-    kit: 1,
+    kit: pickup ? 0 : 1,
   };
   const locked =
     !!installed(owned, part === "wheel" ? "Wheels" : "Exhaust") && (part === "wheel" || part === "pipe");
@@ -60,6 +66,7 @@ export function Garage() {
     else runtime.selectVehicle(options[i].id);
     edit({});
     swap({});
+    choose("paint");
     setError("");
   };
   const proposal = { ...config, ...target };
@@ -295,20 +302,25 @@ export function Garage() {
               value={part}
               onChange={(e) => choose(e.target.value as keyof Style)}
             >
-              {Object.keys(styleOptions).map((name, i) => (
+              {Object.keys(pickup ? truckOptions : styleOptions).map((name) => (
                 <option key={name} value={name}>
-                  {["Paint", "Livery", "Spoiler", "Body kit", "Wheels", "Exhaust", "Roll cage", "Offset"][i]}
+                  {trimLabels[name as keyof Style]}
                 </option>
               ))}
             </select>
             {locked && <small>Remove installed part in Parts</small>}
             <div className="swatches">
-              {styleOptions[part].map((name, i) => (
+              {part === "custom" && (
+                <input type="color" aria-label="Custom body color"
+                  value={"#" + ((look.custom || 0x3053d9) - 1).toString(16).padStart(6, "0")}
+                  onChange={e => edit({ ...draft, custom: parseInt(e.target.value.slice(1), 16) + 1 })} />
+              )}
+              {(pickup ? truckOptions[part] : styleOptions[part as keyof typeof styleOptions]).map((name, i) => (
                 <button
                   key={name}
-                  aria-pressed={(look[part] ?? 0) === i}
+                  aria-pressed={!(part === "paint" && look.custom) && (look[part] ?? 0) === i}
                   disabled={locked}
-                  onClick={() => edit({ ...draft, [part]: i })}
+                  onClick={() => edit({ ...draft, ...(pickup && part === "paint" && { custom: 0 }), [part]: i })}
                 >
                   {part === "paint" && (
                     <i
