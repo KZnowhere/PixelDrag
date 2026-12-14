@@ -35,12 +35,12 @@ export function OpponentPanel(){
     {m&&<>
       <p>{m.definition.vehicleName} · {difficulties[m.selection.difficulty-1].name} · <output aria-label="AI match phase">{m.phase}</output></p>
       <p>Opponent preparation: <output aria-label="AI preparation phase">{m.launch.phase}</output> · <output aria-label="AI readiness">{m.ready?"ready":"not ready"}</output>{m.launch.reason&&" · "+m.launch.reason}</p>
-      <p>Opponent speed {(m.launch.participant.vehicle.speedMps*3.6).toFixed(1)} km/h · <output aria-label="AI race phase">{m.race.phase}</output></p>
+      <p>Opponent speed {(m.launch.participant.vehicle.speedMps*3.6).toFixed(1)} km/h · <output aria-label="AI race phase">{m.race.phase}</output> · Runoff <output aria-label="AI runoff phase">{m.postRace.phase}</output>{m.postRace.phase==="complete"&&" · "+m.postRace.completionReason}</p>
       <svg viewBox="0 0 330 100" width="100%" style={{maxWidth:720}} role="img" aria-label="Two lane race progress">{lane("PLAYER",player,"#86a7c7",20)}{lane("AI",opponent,"#d6a064",65)}</svg>
       <p>Player {player.toFixed(2)} m · AI {opponent.toFixed(2)} m · Gap {(player-opponent).toFixed(2)} m</p>
       {m.outcome&&<><h3>Match result: <output aria-label="AI match result">{m.outcome}</output></h3>
         <div className="race-results-table"><table aria-label="Comparative race results"><thead><tr><th>Lane</th><th>Status</th><th>RT</th><th>ET</th><th>Total</th><th>Trap</th></tr></thead><tbody>{[["Player",state.race],["Opponent",m.race]].map(([name,r])=>{const race=r as RaceState,x=metrics(race);return <tr key={String(name)}><th scope="row">{String(name)}</th><td>{race.phase}</td><td>{time(x.rt)}</td><td>{time(x.et)}</td><td>{time(x.total)}</td><td>{x.trap===null?"—":(x.trap*3.6).toFixed(2)+" km/h"}</td></tr>;})}</tbody></table></div>
-        <p className="muted">First valid finish from common green wins; both DNF or interrupted match = no contest. No payouts yet.</p></>}
+        <p className="muted">First valid finish from common green wins; both DNF or interruption before the verdict = no contest. The verdict stays fixed during runoff. Competitive profile rewards use the Claim reward control.</p></>}
     </>}
   </section>;
 }

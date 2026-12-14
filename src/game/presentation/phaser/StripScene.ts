@@ -56,7 +56,8 @@ export class StripScene extends Phaser.Scene {
         s.tick === this.last.tick + 1 &&
         s.tree.phase === this.last.tree.phase &&
         s.race.phase === this.last.race.phase &&
-        s.postRace.phase === this.last.postRace.phase
+        s.postRace.phase === this.last.postRace.phase &&
+        s.aiMatch?.postRace.phase === this.last.aiMatch?.postRace.phase
       )
         return;
     }

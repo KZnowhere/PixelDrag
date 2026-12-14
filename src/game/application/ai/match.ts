@@ -13,6 +13,7 @@ import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { isTerminalRace,matchOutcome,type MatchOutcome } from "../../domain/ai/matchResult";
 import { STEP_MS } from "../clock";
 import { playableCatalog } from "../../domain/vehicles/availability";
+import { idlePostRace, synchronizePostRace, isPostRaceMotionActive, interruptPostRace, type PostRaceState } from "../../domain/racing/postRace";
 
 export interface MatchSelection {
   readonly competitive?:boolean; readonly rival?:string; readonly cupId?:string; readonly round?:number; readonly fixedVehicle?:string; readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
@@ -23,6 +24,8 @@ export interface AiMatch {
   readonly phase:"preparing"|"running"|"complete"|"cancelled";
   readonly launch:AiLaunchState; readonly ready:boolean; readonly race:RaceState;
   readonly telemetry:RaceTelemetry|null; readonly outcome:MatchOutcome|null; readonly reason:HandoffReason|null;
+  /** Official match completion and this lane’s physical completion are independent. */
+  readonly postRace:PostRaceState;
   readonly treeStartTick:number|null; readonly lastHostTick:number;
 }
 export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanceId:RaceDistanceId,availability=playableCatalog){
@@ -30,7 +33,7 @@ export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanc
   const car=vehicleRegistry.resolveConfiguration(ai.definition.configuration);
   const initial:AiMatch=Object.freeze({selection:Object.freeze({...selection}),definition:ai.definition,phase:"preparing",
     ...(ai.build?{build:Object.freeze({installed:ai.build.installed,tune:ai.build.tune,spent:ai.build.spent})}:{}),
-    launch:ai.launch.initial,ready:false,race:idleRace,telemetry:null,outcome:null,reason:null,treeStartTick:null,lastHostTick:0});
+    launch:ai.launch.initial,ready:false,race:idleRace,postRace:idlePostRace,telemetry:null,outcome:null,reason:null,treeStartTick:null,lastHostTick:0});
   const prepare=(m:AiMatch,tick:number):AiMatch=>{
     if(m.phase!=="preparing"||tick<=m.lastHostTick)return m;
     const launch=ai.launch.step(m.launch,tick);
@@ -43,10 +46,13 @@ export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanc
       race:synchronizeRace(idleRace,launch.handoff,distanceId,trackId)});
   };
   const step=(m:AiMatch,player:RaceState,tick:number):AiMatch=>{
-    if(m.phase!=="running"||tick<=m.lastHostTick)return m;
+    if((m.phase!=="running" && !(m.phase==="complete" && isPostRaceMotionActive(m.postRace)))||tick<=m.lastHostTick)return m;
     if(tick!==m.lastHostTick+1)throw new Error("Match tick discontinuity");
-    let {launch,race,telemetry}=m;
-    if(!isTerminalRace(race)){
+    let {launch,race,telemetry,postRace}=m;
+    if(race.phase==="finished" && isPostRaceMotionActive(postRace)){
+      const participant=ai.participant.stepRunoff(launch.participant,tick-1-race.finish.snapshotTick);
+      launch=Object.freeze({...launch,participant});
+    }else if(!isTerminalRace(race)){
       if(race.phase==="awaitingLaunch"){
         launch=ai.launch.step(launch,tick);
         race=synchronizeRace(race,launch.handoff,distanceId,trackId);
@@ -61,15 +67,27 @@ export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanc
         if(isTerminalRace(race))launch=Object.freeze({...launch,handoff:interruptRaceHandoff(launch.handoff,race.phase==="finished"?"raceFinished":"raceTimeout")});
       }
     }
-    const outcome=matchOutcome(player,race);
-    return Object.freeze({...m,launch,race,telemetry,lastHostTick:tick,outcome,phase:outcome===null?"running":"complete"});
+    const outcome=m.phase==="complete"?m.outcome:matchOutcome(player,race);
+    if(race.phase==="finished")
+      postRace=synchronizePostRace(postRace,race.finish.snapshotTick,tick,outcome===null,
+        ai.participant.observeRunoff(launch.participant,race.finish,postRace.phase==="idle"));
+    return Object.freeze({...m,launch,race,telemetry,postRace,lastHostTick:tick,outcome,phase:outcome===null?"running":"complete"});
   };
   return Object.freeze({initial,prepare,begin,step});
 }
 export function cancelMatch(m:AiMatch,reason:HandoffReason):AiMatch{
+  // A pause after a result is known only interrupts runoff, not the outcome.
+  if(m.phase==="complete"){
+    const postRace=interruptPostRace(m.postRace);
+    return postRace===m.postRace?m:Object.freeze({...m,postRace});
+  }
   if(m.phase!=="running"&&m.phase!=="preparing")return m;
   const handoff=interruptRaceHandoff(m.launch.handoff,reason);
+  const interrupted=interruptPostRace(m.postRace);
+  const postRace=interrupted.phase==="idle"||interrupted.resultsReady?interrupted:
+    Object.freeze({...interrupted,resultsReady:true});
   return Object.freeze({...m,phase:"cancelled",ready:false,outcome:"noContest",reason,
+    postRace,
     launch:Object.freeze({...m.launch,handoff}),race:synchronizeRace(m.race,handoff),
     telemetry:m.telemetry?closeTelemetry(m.telemetry):null});
 }

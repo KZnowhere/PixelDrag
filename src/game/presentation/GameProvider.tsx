@@ -102,6 +102,7 @@ export function useRaceSummary() {
         s.postRace !== last.postRace ||
         s.raceReceipt !== last.raceReceipt ||
         s.aiMatch?.phase !== last.aiMatch?.phase ||
+        s.aiMatch?.postRace.phase !== last.aiMatch?.postRace.phase ||
         s.player !== last.player ||
         s.tick === 0
       )

@@ -1,3 +1,6 @@
+import { radiusM } from "../physics/tire";
+import type { PhysicsSetup } from "../physics/vehicle";
+
 /** Gameplay controller for the closed-course shutdown area. No timing or reward writes. */
 export const RUNOFF_COAST_TICKS = 30;
 export const RUNOFF_BRAKE_RAMP_TICKS = 45;
@@ -34,4 +37,10 @@ export function runoffPedals(ageTicks: number, speedMps: number, brakeCapability
   const brake = braking ? (Math.abs(speedMps) < 1 ? Math.max(.35, target * ramp) : target * ramp) : 0;
   return { throttle: 0, brake, clutch: braking ? 1 : 0, shifts: [] as const,
     automatic: false, stopAtRest: braking };
+}
+
+/** Identical capability estimate for the player and the opponent's actual fitted setup. */
+export function runoffBrakeCapability(setup: PhysicsSetup): number {
+  const radius = (radiusM(setup.frontTire) + radiusM(setup.rearTire)) / 2;
+  return setup.suspension.maxBrakeTorqueNm / (setup.powertrain.massKg * radius);
 }

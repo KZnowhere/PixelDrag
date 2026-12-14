@@ -49,3 +49,12 @@ export function arePostRaceResultsReady(state: PostRaceState): boolean {
 export function canPresentPostRaceSlip(state: PostRaceState): boolean {
   return state.phase === "complete" && state.resultsReady;
 }
+
+/** Interrupt only the presentation/motion lifecycle, never its authoritative result. */
+export function interruptPostRace(state: PostRaceState): PostRaceState {
+  if (state.phase === "idle" || state.phase === "complete") return state;
+  return Object.freeze({...state,phase:"complete",completionReason:"interrupted"});
+}
+export function isAnyRunoffActive(player: PostRaceState, opponent?: PostRaceState): boolean {
+  return isPostRaceMotionActive(player) || (!!opponent && isPostRaceMotionActive(opponent));
+}

@@ -2,7 +2,7 @@
 import type { GameState } from "../../application/runtime";
 import type { TimedRaceFinish } from "../../domain/racing/timing";
 import { receiptForRun, payoutBreakdown, resultTitle } from "../../domain/racing/resultReceipt";
-import { arePostRaceResultsReady } from "../../domain/racing/postRace";
+import { arePostRaceResultsReady, isPostRaceMotionActive, type PostRaceState } from "../../domain/racing/postRace";
 import { ClaimRaceReward } from "../save/SaveProvider";
 
 export const resultTime = (ms: number | null | undefined) => ms == null ? "—" : (ms / 1000).toFixed(3) + " s";
@@ -42,6 +42,12 @@ export function FinishMetrics({finish}: {finish: TimedRaceFinish}) {
     <div><dt>60 ft</dt><dd>{resultTime(sixty?.etMs)}</dd></div>
   </dl>;
 }
+function laneStatus(state:PostRaceState) {
+  if(state.phase==="complete")return state.completionReason==="stopped"?"Stopped":state.completionReason==="timeout"?"Runoff timeout":"Interrupted";
+  if(state.phase==="deceleration")return "Braking";
+  if(state.phase==="idle")return "Not finished";
+  return "Coasting";
+}
 /** Non-modal summary replaces the now-irrelevant driving controls, not the running canvas. */
 export function RunSummary({state, onSkip}: {state: GameState; onSkip?: () => void}) {
   const {race, postRace, aiMatch} = state;
@@ -50,13 +56,14 @@ export function RunSummary({state, onSkip}: {state: GameState; onSkip?: () => vo
   return <section className="run-summary" aria-label="Live race results">
     <div className="run-summary-heading">
       <div><small>Official finish · results locked</small><h2>{resultTitle(aiMatch?.outcome ?? null, !!aiMatch)}</h2></div>
-      <span className="run-summary-phase">{postRace.phase === "deceleration" ? "Braking" : "Coasting"}</span>
+      <span className="run-summary-phase">{aiMatch && !isPostRaceMotionActive(postRace) && isPostRaceMotionActive(aiMatch.postRace)
+        ? "Rival runoff" : laneStatus(postRace)}</span>
     </div>
     <FinishMetrics finish={race.finish} />
-    {rival && <small>Rival ET {resultTime(rival.etMs)}</small>}
+    {rival && <small>Rival ET {resultTime(rival.etMs)} · Player {laneStatus(postRace)} · Rival {laneStatus(aiMatch!.postRace)}</small>}
     <div className="run-summary-footer"><RacePayout state={state} compact />
       {onSkip && <button type="button" onClick={onSkip}>Skip cinematic</button>}
     </div>
-    <small>Full slip and race actions available when the car stops.</small>
+    <small>Full slip and race actions available when runoff ends in both lanes.</small>
   </section>;
 }

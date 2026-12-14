@@ -1,5 +1,6 @@
 import {describe,expect,it,vi} from "vitest";
 import {createGameRuntime} from "../runtime";
+import {cancelMatch} from "./match";
 import {RUNOFF_MAX_TICKS,runoffAtRest} from "../../domain/racing/runoff";
 import {STEP_MS} from "../clock";
 import {canReady,stagingPosition} from "../../domain/burnout/staging";
@@ -8,6 +9,7 @@ import {vehicleRegistry} from "../../domain/vehicles/catalog";
 import type {TrackId} from "../../domain/racing/tracks";
 import {raceDistances,type RaceDistanceId} from "../../domain/racing/distances";
 import {matchOutcome,isTerminalRace} from "../../domain/ai/matchResult";
+import {isAnyRunoffActive} from "../../domain/racing/postRace";
 function readyGame(distanceId:RaceDistanceId="quarter",trackId:TrackId="professional",vehicleId="prototype-rwd",burnout=false){
   const game=createGameRuntime();
   game.selectVehicle(vehicleId);game.configureRaceDistance(distanceId);game.configureTrack(trackId);game.configureOpponent({difficulty:3,archetype:"fwd-sleeper",seed:42});
@@ -51,7 +53,7 @@ function readyGame(distanceId:RaceDistanceId="quarter",trackId:TrackId="professi
   return game;
 }
 
-function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=false){
+function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=false,stopAtVerdict=false){
   const tick=game.getSnapshot().tick;
   game.startTree(mode,"race");
   expect(game.getSnapshot().aiMatch?.treeStartTick).toBe(tick);
@@ -60,19 +62,36 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
   let frozenPlayer:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
   let finishedPlayer:ReturnType<typeof game.getSnapshot>["race"]|null=null;
   let frozenAi:ReturnType<typeof game.getSnapshot>["vehicle"]|null=null;
+  let finishedAi:ReturnType<typeof game.getSnapshot>["race"]|null=null;
+  let aiTelemetry:NonNullable<ReturnType<typeof game.getSnapshot>["aiMatch"]>["telemetry"]|undefined;
+  let verdict:NonNullable<ReturnType<typeof game.getSnapshot>["aiMatch"]>["outcome"]=null;
+  let aiMovedAfterFinish=false;
   const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(game.getSnapshot().selectedVehicleId!));
   let shifting=false;
-  for(let i=0;i<11200&&game.getSnapshot().aiMatch?.phase==="running";i++){
+  for(let i=0;i<11200+RUNOFF_MAX_TICKS&&game.getSnapshot().status==="running";i++){
     const s=game.getSnapshot(),m=s.aiMatch!;
     if(s.race.phase==="finished"){
       finishedPlayer??=s.race;
       expect(s.race).toBe(finishedPlayer);
-      expect(s.postRace).toMatchObject({resultsReady:false});
+      expect(s.postRace).toMatchObject({resultsReady:m.phase!=="running"});
       if(s.postRace.phase==="complete"){
         frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);
       }
     }else if(isTerminalRace(s.race)){frozenPlayer??=s.vehicle;expect(s.vehicle).toBe(frozenPlayer);}
-    if(isTerminalRace(m.race)){frozenAi??=m.launch.participant.vehicle;expect(m.launch.participant.vehicle).toBe(frozenAi);}
+    if(m.race.phase==="finished"){
+      finishedAi??=m.race;
+      if(aiTelemetry===undefined)aiTelemetry=m.telemetry;
+      expect(m.race).toBe(finishedAi);expect(m.telemetry).toBe(aiTelemetry);
+      if(m.launch.participant.vehicle.distanceM>m.race.finish.finishBeamM+1)aiMovedAfterFinish=true;
+      if(m.postRace.phase==="complete"){
+        frozenAi??=m.launch.participant.vehicle;expect(m.launch.participant.vehicle).toBe(frozenAi);
+      }
+    }else if(isTerminalRace(m.race)){frozenAi??=m.launch.participant.vehicle;expect(m.launch.participant.vehicle).toBe(frozenAi);}
+    if(m.phase==="complete"){
+      verdict??=m.outcome;expect(m.outcome).toBe(verdict);
+      expect(isAnyRunoffActive(s.postRace,m.postRace)).toBe(true);
+      if(stopAtVerdict)return s;
+    }
     if(s.race.phase==="racing"){
       if(shifting){if(s.powertrain.gearbox.shiftRemainingS===0){game.input.keyUp("Space");game.input.keyDown("KeyW");shifting=false;}}
       else if(s.powertrain.gearbox.gear<car.transmission.forwardRatios.length&&s.powertrain.engine.rpm>=car.engine.redlineRpm*.95&&s.powertrain.gearbox.shiftRemainingS===0){
@@ -81,9 +100,9 @@ function drive(game:ReturnType<typeof createGameRuntime>,mode:TreeMode,early=fal
     }
     game.advance(STEP_MS);
   }
-  // The winner is already decided; a bounded player coast may still be running.
-  for(let i=0;i<RUNOFF_MAX_TICKS&&game.getSnapshot().status==="running";i++)game.advance(STEP_MS);
-  return game.getSnapshot();
+  const end=game.getSnapshot();
+  if(end.aiMatch?.race.phase==="finished")expect(aiMovedAfterFinish).toBe(true);
+  return end;
 }
 describe("AI07 shared clock head-to-head",()=>{
   it.each([["quarter","professional","pro"],["half","airport","sportsman"],["mile","desert","pro"]] as const)("finishes both lanes at %s / %s / %s",(distance,track,mode)=>{
@@ -101,6 +120,11 @@ describe("AI07 shared clock head-to-head",()=>{
     expect(m.race.finish.totalMs).toBeCloseTo(m.race.finish.reactionMs+m.race.finish.etMs);
     expect(m.outcome).toBe(matchOutcome(end.race,m.race));expect(m.outcome).not.toBe("noContest");
     expect(m.telemetry?.closed).toBe(true);expect(m.telemetry?.last.tick).toBe(m.race.finish.snapshotTick);
+    expect(m.postRace).toMatchObject({phase:"complete",resultsReady:true,completionReason:"stopped"});
+    const opponent=m.launch.participant.vehicle;
+    expect(opponent.distanceM).toBeGreaterThan(m.race.finish.finishBeamM);
+    expect(runoffAtRest(opponent.speedMps,opponent.front.omega,opponent.rear.omega)).toBe(true);
+    expect(isAnyRunoffActive(end.postRace,m.postRace)).toBe(false);
     expect(m.telemetry?.samples.length).toBeLessThanOrEqual(1802);
     expect(end.raceTelemetry?.closed).toBe(true);
     expect(end.vehicle.distanceM).toBeGreaterThan(end.race.finish.finishBeamM);
@@ -109,11 +133,28 @@ describe("AI07 shared clock head-to-head",()=>{
     game.advance(STEP_MS*4);expect(game.getSnapshot()).toBe(end);
     game.reset();expect(game.getSnapshot().aiMatch).toBeNull();
   },30000);
+  it("preserves a decided result if the player interrupts ongoing runoff",()=>{
+    const game=readyGame(),before=drive(game,"pro",false,true),m=before.aiMatch!;
+    expect(m.phase).toBe("complete");
+    expect(isAnyRunoffActive(before.postRace,m.postRace)).toBe(true);
+    const interrupted=cancelMatch(m,"pause");
+    expect(interrupted.outcome).toBe(m.outcome);expect(interrupted.race).toBe(m.race);
+    game.pause();
+    const end=game.getSnapshot();
+    expect(end.status).toBe("paused");
+    expect(end.aiMatch?.phase).toBe("complete");expect(end.aiMatch?.outcome).toBe(m.outcome);
+    expect(end.race).toBe(before.race);expect(end.aiMatch?.race).toBe(m.race);
+    expect(end.aiMatch?.telemetry).toBe(m.telemetry);
+    expect(isAnyRunoffActive(end.postRace,end.aiMatch?.postRace)).toBe(false);
+    game.advance(STEP_MS);expect(game.getSnapshot()).toBe(end);
+  },30000);
   it("allows opponent to finish after actual player red light",()=>{
     const game=readyGame(),end=drive(game,"sportsman",true);
     expect(end.race).toMatchObject({phase:"invalid",reason:"falseStart"});
     expect(end.aiMatch).toMatchObject({phase:"complete",outcome:"opponent",race:{phase:"finished"}});
     expect(end.raceTelemetry).toBeNull();
+    expect(end.status).toBe("paused");
+    expect(end.aiMatch?.postRace).toMatchObject({phase:"complete",completionReason:"stopped"});
   },30000);
   it.each(["pause","visibility","frameDelay"] as const)("cancels both lanes on %s",reason=>{
     const game=readyGame();game.startTree("pro","race");

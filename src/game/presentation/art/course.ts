@@ -178,10 +178,13 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
   }
   // The road atlas already scrolls without a hard boundary. Mark the dynamically
   // provisioned shutdown area in world metres, after (not instead of) the timing beam.
-  if (s.postRace.phase !== "idle") {
+  const otherRunoff = s.aiMatch?.postRace;
+  const runwayM = Math.max(s.postRace.phase === "idle" ? 0 : s.postRace.runoffLengthM,
+    !otherRunoff || otherRunoff.phase === "idle" ? 0 : otherRunoff.runoffLengthM);
+  if (runwayM > 0) {
     const finishM = raceDistances[s.raceDistanceId];
     const first = Math.max(0, Math.floor((pos - w / scale - finishM) / 50) * 50);
-    const last = Math.min(s.postRace.runoffLengthM, pos + w / scale - finishM);
+    const last = Math.min(runwayM, pos + w / scale - finishM);
     for (let d = first; d <= last; d += 50) {
       const marker = start + (finishM + d) * scale;
       if (marker < -50 || marker > w + 50) continue;

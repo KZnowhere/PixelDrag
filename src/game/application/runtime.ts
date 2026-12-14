@@ -16,10 +16,8 @@ import {
   type RaceTelemetry,
 } from "../domain/racing/telemetry";
 import type { TimedRaceFinish } from "../domain/racing/timing";
-import { idlePostRace, synchronizePostRace, isPostRaceMotionActive, type PostRaceState } from "../domain/racing/postRace";
-import { planRunoffLength, runoffAtRest, runoffPedals } from "../domain/racing/runoff";
-import { radiusM } from "../domain/physics/tire";
-import type { PhysicsSetup } from "../domain/physics/vehicle";
+import { idlePostRace, synchronizePostRace, isPostRaceMotionActive, isAnyRunoffActive, type PostRaceState } from "../domain/racing/postRace";
+import { planRunoffLength, runoffAtRest, runoffPedals, runoffBrakeCapability } from "../domain/racing/runoff";
 import { idleRace, synchronizeRace, advanceRaceDistance, type RaceState } from "../domain/racing/session";
 import { DEFAULT_RACE_DISTANCE, resolveRaceDistance, type RaceDistanceId } from "../domain/racing/distances";
 import {
@@ -152,11 +150,6 @@ export function requireVehicleId(id: string | null): string {
 const stockPowertrain = (id: string) =>
   vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
-function runoffBrakeCapability(setup: PhysicsSetup): number {
-  const radius = (radiusM(setup.frontTire) + radiusM(setup.rearTire)) / 2;
-  return setup.suspension.maxBrakeTorqueNm / (setup.powertrain.massKg * radius);
-}
-
 export function initialGameState(
   selectedVehicleId: string | null = playableCatalog.fixtures ? playableCatalog.listVehicles()[0]?.id ?? null : null,
   raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE,
@@ -270,7 +263,7 @@ export function createGameRuntime(
     const playerFinished = previous.race.phase === "finished";
     const mayStepPlayer = playerFinished
       ? isPostRaceMotionActive(previous.postRace)
-      : !(previous.aiMatch?.phase === "running" && isTerminalRace(previous.race));
+      : !(previous.aiMatch && isTerminalRace(previous.race));
     if (setup && previous.selectedVehicleId !== null && inputFrame && mayStepPlayer) {
       const spraying =
         previous.race.phase === "racing" &&
@@ -405,12 +398,12 @@ export function createGameRuntime(
       let match = current.aiMatch;
       if (match.phase === "preparing" && isStagingOpen(current.staging) && current.tree.phase === "idle")
         match = matchHost.prepare(match, current.tick);
-      else if (match.phase === "running") {
+      else if (match.phase === "running" || (match.phase === "complete" && isPostRaceMotionActive(match.postRace))) {
         match = matchHost.step(match, current.race, current.tick);
         if (isTerminalRace(current.race)) input.clear();
         current = Object.freeze({
           ...current,
-          status: match.phase === "running" || current.race.phase === "finished" ? "running" : "paused",
+          status: match.phase === "running" || isPostRaceMotionActive(match.postRace) || current.race.phase === "finished" ? "running" : "paused",
         });
       }
       if (match !== current.aiMatch) current = Object.freeze({ ...current, aiMatch: match });
@@ -432,8 +425,13 @@ export function createGameRuntime(
       action !== "tick" && current.status === "paused",
     );
     if (postRace !== current.postRace) current = Object.freeze({ ...current, postRace });
-    if (inputFrame && current.race.phase === "finished" && current.aiMatch?.phase !== "running" &&
-        !isPostRaceMotionActive(postRace) && current.status === "running") {
+    // A non-tick interruption of a decided race ends remaining visual motion
+    // but must never rewrite the official winner or create another reward.
+    if (action !== "tick" && current.status === "paused" && current.aiMatch?.phase === "complete" &&
+        isPostRaceMotionActive(current.aiMatch.postRace))
+      current = Object.freeze({...current,aiMatch:cancelMatch(current.aiMatch,"pause")});
+    if (inputFrame && isTerminalRace(current.race) && current.aiMatch?.phase !== "running" &&
+        !isAnyRunoffActive(postRace,current.aiMatch?.postRace) && current.status === "running") {
       input.clear();
       current = Object.freeze({ ...current, status: "paused" });
     }
@@ -668,7 +666,7 @@ export function createGameRuntime(
     stopRacePreview: () =>
       exclusive(() => {
         if (state.aiMatch?.phase === "running") interruptMatch("previewStopped");
-        else if (isPostRaceMotionActive(state.postRace)) {
+        else if (isAnyRunoffActive(state.postRace,state.aiMatch?.postRace)) {
           clock.discard();
           input.clear();
           dispatch("pause");
@@ -913,6 +911,7 @@ export function createGameRuntime(
         if (isBurnoutOpen(state.burnout)) burnoutCommand("visibility");
         if (isStagingOpen(state.staging)) interruptStaging("visibility");
         if (state.raceHandoff.phase === "active") stopRaceHandoff("visibility");
+        if (state.status === "running" && isAnyRunoffActive(state.postRace,state.aiMatch?.postRace)) dispatch("pause");
         if (wasRunning || discardedMs > 0)
           bus.emit(
             "clockInterrupted",

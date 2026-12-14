@@ -19,7 +19,7 @@ import { archetypes, type ArchetypeId } from "../../domain/ai/archetypes";
 import { canReady, stagingPosition } from "../../domain/burnout/staging";
 import type { TreeMode } from "../../domain/burnout/tree";
 import { isTerminalRace } from "../../domain/ai/matchResult";
-import { canPresentPostRaceSlip, isPostRaceMotionActive, arePostRaceResultsReady } from "../../domain/racing/postRace";
+import { canPresentPostRaceSlip, isPostRaceMotionActive, isAnyRunoffActive, arePostRaceResultsReady } from "../../domain/racing/postRace";
 import { RunSummary } from "./RunSummary";
 import type { RaceState } from "../../domain/racing/session";
 import { PixelDialog, Tabs, PixelIconButton } from "../ui/Pixel";
@@ -94,11 +94,12 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
   const [skippedCinematic, setSkippedCinematic] = useState<RaceState | null>(null);
   const cinematicEnabled = skippedCinematic !== s.race;
   const liveResults = s.race.phase === "finished" && arePostRaceResultsReady(s.postRace) &&
-    isPostRaceMotionActive(s.postRace) && !paused;
+    isAnyRunoffActive(s.postRace,m?.postRace) && !paused;
   const canSkipCinematic = cinematicEnabled && !s.settings.reducedMotion && s.settings.graphics === "standard";
   const setup = b.phase === "idle" && s.race.phase === "idle";
   const ended =
     m?.phase !== "running" &&
+    !isAnyRunoffActive(s.postRace,m?.postRace) &&
     (s.race.phase !== "finished" || canPresentPostRaceSlip(s.postRace)) &&
     (isTerminalRace(s.race) ||
       st.phase === "cancelled" ||
@@ -214,7 +215,8 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
         : t.phase === "launched"
           ? s.race.phase === "finished"
             ? s.postRace.phase === "deceleration" ? "FINISH • BRAKING"
-              : s.postRace.phase === "complete" && m?.phase === "running" ? "RIVAL RACING" : "FINISH • COASTING"
+              : s.postRace.phase === "complete" && m?.phase === "running" ? "RIVAL RACING"
+              : s.postRace.phase === "complete" && m && isPostRaceMotionActive(m.postRace) ? "RIVAL BRAKING" : "FINISH • COASTING"
             : auto
               ? "AUTO"
               : "MANUAL"
