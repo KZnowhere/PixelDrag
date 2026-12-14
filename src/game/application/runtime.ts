@@ -952,7 +952,8 @@ export function createGameRuntime(
         if (result.droppedMs > 0 && isStagingOpen(state.staging)) interruptStaging("timeDropped");
         if (result.droppedMs > 0 && state.raceHandoff.phase === "active") stopRaceHandoff("timeDropped");
         if (
-          state.status === "paused" &&
+          // dispatch may change status inside the clock callback; read fresh after it.
+          (state as GameState).status === "paused" &&
           state.aiMatch?.phase !== "running" &&
           state.burnout.phase !== "idle" &&
           !isBurnoutOpen(state.burnout) &&

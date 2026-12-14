@@ -7,7 +7,8 @@ const checks = [["lint", ["run", "lint"]], ["typecheck", ["run", "typecheck"]], 
 if (onBranch || process.argv.includes("--verify")) {
   for (const [name, args] of checks) {
     console.log("[FL08] START " + name);
-    const result = spawnSync("npm", args, { stdio: "inherit", timeout: 480000, env: process.env });
+    const env = name === "vitest" ? {...process.env,NODE_ENV:"test"} : process.env;
+    const result = spawnSync("npm", args, { stdio: "inherit", timeout: 480000, env });
     console.log("[FL08] " + name + " " + (result.status === 0 ? "PASS" : "FAIL") + " exit=" + result.status);
     if (result.error) console.error("[FL08] " + name + ": " + result.error.message);
   }
