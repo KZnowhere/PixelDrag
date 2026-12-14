@@ -1,13 +1,15 @@
 import type { PlayerProfile } from "../player";
 import { recordFinish } from "../record";
 import { parseProgression, type RaceRecord } from "../progression";
-import { beaten, defeatRival, rivalById } from "../career";
+import { available, beaten, defeatRival, rivalById } from "../career";
 import { cupById, advanceCup } from "../cup";
 import { completeGoals } from "../goals";
 import { resolveDifficulty, type DifficultyLevel } from "../ai/difficulty";
 import type { MatchOutcome } from "../ai/matchResult";
 import type { RaceDistanceId } from "../racing/distances";
 import { planTransaction, sameWallet, MAX_LEDGER_ENTRIES } from "./ledger";
+import { playableCatalog } from "../vehicles/availability";
+import { projectVehicleOwnership } from "../vehicles/legacyOwnership";
 
 const distanceFactor = { quarter: 1, half: 1.5, mile: 2 };
 export function victoryPay(level: DifficultyLevel, distance: RaceDistanceId) {
@@ -24,6 +26,7 @@ export function settleFinish(
   pass: RaceRecord,
   outcome: MatchOutcome | null,
   rules?: EventRules,
+  availability = playableCatalog,
 ): PlayerProfile {
   const before = parseProgression(player.progression);
   if (
@@ -32,6 +35,11 @@ export function settleFinish(
   )
     return player;
   if (!rules || !outcome || outcome === "noContest") return recordFinish(player, pass, outcome);
+  if (!availability.fixtures) {
+    availability.require(pass.vehicleId);
+    if (!before.vehicles.some(v => v.configuration.vehicleId === pass.vehicleId) ||
+        projectVehicleOwnership(before, availability).blockedEvent) throw Error("Unavailable race vehicle or event");
+  }
   const { difficulty, cupId, round, rival } = rules;
   const won = outcome === "player";
   const record: RaceRecord = { ...pass, difficulty, cupId, round, rival, won };
@@ -58,14 +66,15 @@ export function settleFinish(
   }
   if (rival) {
     const r = rivalById(rival);
+    if (!availability.fixtures && !available(before, r, availability)) throw Error("Rival unavailable");
     if (difficulty !== r.difficulty || pass.distanceId !== r.distance || pass.trackId !== "professional")
       throw Error("Mismatched career event");
     if (won) {
       if (!beaten(p, r)) prize = r.bonus;
-      p = defeatRival(p, r);
+      p = defeatRival(p, r, availability);
     }
   }
-  const goals = completeGoals(p, record, updated.stats.wins);
+  const goals = completeGoals(p, record, updated.stats.wins, availability);
   const reward = base + prize + goals.bonus;
   const xp = won ? 50 * difficulty : 15;
   const full =
@@ -104,7 +113,7 @@ export function settleFinish(
 }
 
 // Recompute live awards from the persisted state. Import and restore never call this path.
-export function verifyRaceWallet(before: PlayerProfile, after: PlayerProfile) {
+export function verifyRaceWallet(before: PlayerProfile, after: PlayerProfile, availability = playableCatalog) {
   const count = after.stats.racesCompleted - before.stats.racesCompleted;
   const records = after.progression?.raceHistory.slice(0, count).reverse() ?? [];
   if (count < 1 || count !== records.length) throw Error("Missing race results");
@@ -123,7 +132,7 @@ export function verifyRaceWallet(before: PlayerProfile, after: PlayerProfile) {
       rtMs: r.rtMs,
       trapMps: r.trapMps,
     };
-    replay = settleFinish(replay, clean, r.won ? "player" : r.won === false ? "opponent" : null, rules);
+    replay = settleFinish(replay, clean, r.won ? "player" : r.won === false ? "opponent" : null, rules, availability);
     const paid = replay.progression?.raceHistory[0];
     if (
       paid?.id !== r.id ||

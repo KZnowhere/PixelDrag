@@ -12,21 +12,24 @@ import { beginTelemetry,advanceTelemetry,closeTelemetry,type RaceTelemetry } fro
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { isTerminalRace,matchOutcome,type MatchOutcome } from "../../domain/ai/matchResult";
 import { STEP_MS } from "../clock";
+import { playableCatalog } from "../../domain/vehicles/availability";
 
 export interface MatchSelection {
   readonly competitive?:boolean; readonly rival?:string; readonly cupId?:string; readonly round?:number; readonly fixedVehicle?:string; readonly difficulty:DifficultyLevel; readonly archetype?:ArchetypeId; readonly seed:number;
 }
 export interface AiMatch {
   readonly selection:MatchSelection; readonly definition:OpponentDefinition;
+  readonly build?:Readonly<{installed:readonly string[];tune:Readonly<Record<string,number>>;spent:number}>;
   readonly phase:"preparing"|"running"|"complete"|"cancelled";
   readonly launch:AiLaunchState; readonly ready:boolean; readonly race:RaceState;
   readonly telemetry:RaceTelemetry|null; readonly outcome:MatchOutcome|null; readonly reason:HandoffReason|null;
   readonly treeStartTick:number|null; readonly lastHostTick:number;
 }
-export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanceId:RaceDistanceId){
-  const ai=createDifficultyOpponent({raceId:"local-"+selection.seed,slot:0,seed:selection.seed},selection.difficulty,trackId,distanceId,"pro",selection.archetype,selection.fixedVehicle);
+export function createMatchHost(selection:MatchSelection,trackId:TrackId,distanceId:RaceDistanceId,availability=playableCatalog){
+  const ai=createDifficultyOpponent({raceId:"local-"+selection.seed,slot:0,seed:selection.seed},selection.difficulty,trackId,distanceId,"pro",selection.archetype,selection.fixedVehicle,availability,!!selection.rival);
   const car=vehicleRegistry.resolveConfiguration(ai.definition.configuration);
   const initial:AiMatch=Object.freeze({selection:Object.freeze({...selection}),definition:ai.definition,phase:"preparing",
+    ...(ai.build?{build:Object.freeze({installed:ai.build.installed,tune:ai.build.tune,spent:ai.build.spent})}:{}),
     launch:ai.launch.initial,ready:false,race:idleRace,telemetry:null,outcome:null,reason:null,treeStartTick:null,lastHostTick:0});
   const prepare=(m:AiMatch,tick:number):AiMatch=>{
     if(m.phase!=="preparing"||tick<=m.lastHostTick)return m;

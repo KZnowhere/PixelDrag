@@ -170,7 +170,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
     r.beginStaging();
   };
   const ready = canReady(st, s.vehicle, s.powertrain);
-  const armed = ready && (!m || m.ready);
+  const armed = ready && (!m || m.ready) && !(level && !m) && !error;
   const run = () => {
     r.armStaging();
     r.startTree(mode, "race");
@@ -346,7 +346,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
                     </option>
                   ))}
                 </select>
-                <small>{m?.definition.vehicleName ?? "Solo"}</small>
+                <small>{m?.definition.vehicleName ?? "Solo"}{m?.build?.installed.length ? " · " + m.build.installed.length + " upgrades" : ""}</small>
               </>
             ) : (
               <>
@@ -387,7 +387,7 @@ function Race({ quick, practice }: { quick: boolean; practice: boolean }) {
             {error ? (
               <span role="alert">{error}</span>
             ) : (
-              <button disabled={s.tick > 0 || (!!event && !m)} className="primary" onClick={prepare}>
+              <button disabled={s.tick > 0 || ((!!event || !!level) && !m) || !!error} className="primary" onClick={prepare}>
                 Race · {m ? difficulties[m.selection.difficulty - 1].name : "Solo"}
               </button>
             )}

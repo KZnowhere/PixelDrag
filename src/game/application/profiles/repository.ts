@@ -136,7 +136,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
     const existing = before.profiles.find((p) => p.id === target);
     if (id === undefined && existing) throw new Error("Profile already exists");
     if (id !== undefined && !existing) throw new Error("Profile not found");
-    if (existing && race) verifyRaceWallet(existing.current.progress.player!, save.progress.player!);
+    if (existing && race) verifyRaceWallet(existing.current.progress.player!, save.progress.player!, availability);
     else if (existing && !sameWallet(existing.current.progress.player!, save.progress.player!))
       throw new Error("Wallet changes require a transaction; backup cannot roll back the wallet");
     assertLegacyOwnershipPreserved(existing?.current.progress.player?.progression,

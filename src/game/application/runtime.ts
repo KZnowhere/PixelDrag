@@ -68,7 +68,7 @@ import { parkedVehicle, stepVehicle, stockPhysics, type PhysicsState } from "../
 import { DEFAULT_TRACK_ID, resolveTrack, type TrackId } from "../domain/racing/tracks";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { playableCatalog } from "../domain/vehicles/availability";
-import { assertLegacyOwnershipPreserved, choosePlayableModel } from "../domain/vehicles/legacyOwnership";
+import { assertLegacyOwnershipPreserved, choosePlayableModel, projectVehicleOwnership } from "../domain/vehicles/legacyOwnership";
 import { parseWalletLedger, type WalletLedger } from "../domain/economy/ledger";
 import { validateBalance } from "../domain/economy/wallet";
 import { createPlayerProfile, renamePlayer, type PlayerProfile } from "../domain/player";
@@ -206,7 +206,8 @@ export function createGameRuntime(
     choosePlayableModel(p, preferred, availability);
   let state = initialGameState(chooseVehicle());
   const canDrive = () => state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
-    (availability.fixtures || !!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId));
+    (availability.fixtures || (!!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
+      !projectVehicleOwnership(state.player.progression, availability).blockedEvent));
   let selectedSetup = state.selectedVehicleId === null ? null : calibrate(stockPhysics(stockPowertrain(state.selectedVehicleId)));
   const requireSetup = () => {
     if (!selectedSetup) throw new Error("No available vehicle selected");
@@ -407,6 +408,7 @@ export function createGameRuntime(
         },
         current.aiMatch?.outcome ?? null,
         current.aiMatch?.selection.competitive ? current.aiMatch.selection : undefined,
+        availability,
       );
       current = Object.freeze({ ...current, player });
     }
@@ -568,9 +570,10 @@ export function createGameRuntime(
             state.player?.progression,
             { ...selection, rival: selection.rival },
             state.raceDistanceId,
+            availability,
           );
         }
-        const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId) : null;
+        const host = selection ? createMatchHost(selection, state.trackId, state.raceDistanceId, availability) : null;
         if (host) availability.require(host.initial.definition.configuration.vehicleId);
         matchHost = host;
         publish("opponentChanged", Object.freeze({ ...state, aiMatch: host?.initial ?? null }));
@@ -645,6 +648,7 @@ export function createGameRuntime(
           clock.pendingSteps > 0
         )
           return;
+        if (state.player?.progression?.bracket && (purpose !== "race" || !state.aiMatch?.selection.cupId)) return;
         if (purpose === "race" && state.aiMatch && (!state.aiMatch.ready || !matchHost)) return;
         const aiMatch =
           purpose === "race" && state.aiMatch && matchHost

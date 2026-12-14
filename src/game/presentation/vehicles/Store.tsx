@@ -22,6 +22,7 @@ import {
 } from "../../domain/store";
 import { useOptionalSelectedVehicle } from "./VehicleCatalogPanel";
 import { CatalogUnavailable } from "./CatalogUnavailable";
+import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
@@ -80,7 +81,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     return () => window.removeEventListener("resize", adapt);
   }, []);
   if (p.bracket) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
-      p.bracket.opponents.every(o => playableCatalog.has(o.vehicle))) ? <Events /> :
+      !projectVehicleOwnership(p).blockedEvent) ? <Events /> :
       <CatalogUnavailable section="Shop" blockedEvent />;
   const dealer = tab === "Cars",
     inv = tab === "Inventory";

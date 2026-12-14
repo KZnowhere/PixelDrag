@@ -5,6 +5,7 @@ import { playableCatalog } from "../../domain/vehicles/availability";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
+import { useProfileSession } from "../save/SaveProvider";
 import { useTranslation } from "../settings/useSettings";
 import { Wordmark } from "../ui/Wordmark";
 import { Pager } from "../ui/Pixel";
@@ -25,7 +26,18 @@ export function CatalogGate({ section, children }: { section: string; children: 
 export function CatalogUnavailable({ section, blockedEvent = false, archive = false }: { section: string; blockedEvent?: boolean; archive?: boolean }) {
   const t = useTranslation();
   const player = usePlayerProfile();
-  const { archived: legacy } = projectVehicleOwnership(player?.progression);
+  const { archived: legacy, blockedEvent: savedEventBlocked } = projectVehicleOwnership(player?.progression);
+  const session = useProfileSession();
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState("");
+  const unavailableCup = !playableCatalog.fixtures && savedEventBlocked ? player?.progression?.bracket : undefined;
+  async function closeCup(id: string) {
+    if (closing || !window.confirm(t("Archive this unavailable cup? Completed rounds are retained. No refund or prize will be issued."))) return;
+    setClosing(true); setCloseError("");
+    try { await session.archiveUnavailableCup(id); }
+    catch (e) { setCloseError(e instanceof Error ? e.message : String(e)); }
+    finally { setClosing(false); }
+  }
   const [index, choose] = useState(0);
   const count = playableCatalog.listVehicles().length;
   const noCatalog = count === 0;
@@ -49,6 +61,11 @@ export function CatalogUnavailable({ section, blockedEvent = false, archive = fa
           </section>
         )}
         {section === "Shop" && player && <small>{t("Saved inventory")}: {player.progression?.parts.reduce((sum, part) => sum + part.quantity, 0) ?? 0}</small>}
+        {unavailableCup && <>
+          <small>{t("Your saved event is retained. It cannot be resumed with unavailable vehicles.")}</small>
+          <button disabled={closing} onClick={() => void closeCup(unavailableCup.id)}>{t("Archive unavailable cup")}</button>
+        </>}
+        {closeError && <small role="alert">{closeError}</small>}
         <nav aria-label={t("Main Menu")} className="catalog-actions">
           <Link className="button" href="/profile">{t("Profile")}</Link>
           <Link className="button" href="/settings">{t("Settings")}</Link>

@@ -1,4 +1,5 @@
 import type { GarageChange } from "./repository";
+import { closeUnavailableCup } from "../../domain/competitionArchive";
 import type { TransactionRequest } from "../../domain/economy/ledger";
 import type { GameRuntime } from "../runtime";
 import { createPlayerProfile } from "../../domain/player";
@@ -214,6 +215,21 @@ export function createProfileSession(
       return result.receipt;
     });
   };
+  const archiveUnavailableCup = (expectedId: string) => {
+    const target = activeId;
+    return run("restoring", async () => {
+      if (!target || target !== activeId) throw new Error("Active profile changed");
+      await flush();
+      if (dirty()) throw new Error("Profile changed during save; retry");
+      const doc = current()!.current;
+      const player = doc.progress.player!;
+      if (!player.progression) throw new Error("No saved event");
+      const progression = closeUnavailableCup(player.progression, expectedId);
+      const next = makeSave({ ...doc.progress, player: { ...player, progression } }, now());
+      snapshot = await repo.save(snapshot.revision, target, next);
+      apply(next);
+    });
+  };
   const changed = () => {
     if (!known || applying || (!activeId && !options.guest)) return;
     if (dirty() && !busy && status.canSave && status.phase !== "error") void save().catch(() => {});
@@ -231,6 +247,7 @@ export function createProfileSession(
     create,
     restore,
     transact,
+    archiveUnavailableCup,
     restoreBackup: () => {
       const backup = current()?.backup;
       return backup ? restore(backup) : Promise.reject(new Error("No profile backup"));

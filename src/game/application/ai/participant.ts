@@ -4,7 +4,7 @@ import type { TreePhase } from "../../domain/burnout/tree";
 import type { DriverPhase } from "../../domain/ai/driver";
 import { STEP_MS } from "../clock";
 import { createDriverState,decideDriver,type DriverObservation,type DriverPolicy,type DriverState } from "../../domain/ai/driver";
-import { parkedVehicle,stockPhysics,stepVehicle,type PhysicsState } from "../../domain/physics/vehicle";
+import { parkedVehicle,stockPhysics,stepVehicle,type PhysicsState,type PhysicsSetup } from "../../domain/physics/vehicle";
 import { parkedPowertrain,type PowertrainState,type Pedals } from "../../domain/powertrain/assembly";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
@@ -25,11 +25,12 @@ export interface AiParticipantState {
 }
 /** AI01 standalone fixed-tick adapter. The future race host supplies the schedule;
  * this module creates no RAF, interval, clock or race outcome. Free-drive is the default; AI03 supplies trusted preparation context. AI07 will host shared race scheduling. */
-export function createAiParticipant(configuration:VehicleConfiguration,trackId:TrackId,distanceId:RaceDistanceId,seed:number) {
-  const car=vehicleRegistry.resolveConfiguration(configuration);
+export function createAiParticipant(configuration:VehicleConfiguration,trackId:TrackId,distanceId:RaceDistanceId,seed:number,prepared?:PhysicsSetup) {
+  const resolved=vehicleRegistry.resolveConfiguration(configuration);
+  const setup=prepared??stockPhysics(resolved),car=setup.powertrain;
+  if(car.chassis.id!==resolved.chassis.id)throw new Error("Opponent setup chassis mismatch");
   const road=resolveTrack(trackId).road;
   resolveRaceDistance(distanceId);
-  const setup=stockPhysics(car);
   const initial:AiParticipantState=Object.freeze({driver:createDriverState(seed),
     vehicle:parkedVehicle(road.ambientC),powertrain:parkedPowertrain(car,road.ambientC),lastInput:null});
   const observe=(s:AiParticipantState,context?:AiPreparationContext):DriverObservation=>Object.freeze({

@@ -1,6 +1,8 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  "Archive unavailable cup": "เก็บการแข่งขันที่ไม่พร้อมใช้งานเข้าคลัง",
+  "Archive this unavailable cup? Completed rounds are retained. No refund or prize will be issued.": "เก็บการแข่งขันนี้เข้าคลังหรือไม่? รอบที่ชนะจะถูกบันทึกไว้ โดยไม่มีการคืนเงินหรือจ่ายรางวัล",
   "No playable vehicle selected": "ยังไม่ได้เลือกรถที่เปิดให้ใช้งาน",
   "Purchase a released vehicle to enter the garage and race.": "ซื้อรถที่เปิดให้ใช้งานก่อนเข้าโรงรถและแข่งขัน",
   "Saved vehicle archive": "คลังรถเดิมในเซฟ",

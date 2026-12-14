@@ -65,3 +65,41 @@ test("legacy vehicle and tuning survive production migration and reload", async 
   expect(profiles.profiles[0].current.version).toBe(2);
   expect(await readSlot(page)).toEqual(source);
 });
+
+
+test("unavailable legacy cup remains saved until explicit closure without payout", async ({ page }) => {
+  const old = v1("Legacy Cup Driver");
+  const configuration = { vehicleId: "prototype-rwd", engineId: "petrol-i6-turbo", transmissionId: "manual-6-sport", layout: "RWD" };
+  const field = Array.from({length:7}, (_,i)=>({vehicle:"prototype-rwd",seed:i+1,difficulty:1}));
+  const bracket = { version:1, id:"old-cup", cup:"open", owner:"old-owned",
+    lock:JSON.stringify([configuration.vehicleId,configuration.engineId,configuration.transmissionId,configuration.layout,[],[],[]]),
+    round:1,field,opponents:[field[0],field[2],field[3]] };
+  const progression = { version:1, avatar:null,createdAt:null,lastPlayedAt:null,reputation:5,
+    vehicles:[{id:"old-owned",configuration}],activeVehicleId:"old-owned",parts:[],builds:[],tuningPresets:[],
+    raceHistory:[],achievements:[],unlocks:["blueprint-arc"],bracket };
+  const current = {...old,progress:{...old.progress,player:{...old.progress.player,progression}}};
+  const source = {revision:1,current,backup:current};
+  await seedBeforeBoot(page,source);
+  await openGame(page,"/play?mode=cup");
+  const close = page.getByRole("button",{name:"Archive unavailable cup"});
+  await expect(close).toBeVisible();
+  await expect(page.locator("canvas,.driving-grid")).toHaveCount(0);
+  expect((await readProfiles(page)).profiles[0].current.progress.player.progression.bracket).toEqual(bracket);
+  page.once("dialog", dialog=>dialog.dismiss());
+  await close.click();
+  await expect(close).toBeVisible();
+  expect((await readProfiles(page)).profiles[0].current.progress.player.credits).toBe(12345);
+  page.once("dialog", dialog=>dialog.accept());
+  await close.click();
+  await expect(close).toHaveCount(0);
+  await waitSaved(page);
+  const after = (await readProfiles(page)).profiles[0].current.progress.player;
+  expect(after.credits).toBe(12345);
+  expect(after.progression.bracket).toBeUndefined();
+  expect(after.progression.cupHistory).toEqual([{id:"old-cup",cup:"open",wins:1}]);
+  expect(after.progression.vehicles).toEqual(progression.vehicles);
+  expect(after.progression.unlocks).toEqual(["blueprint-arc"]);
+  expect(await readSlot(page)).toEqual(source);
+  await page.reload();
+  await expect(close).toHaveCount(0);
+});

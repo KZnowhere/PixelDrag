@@ -72,15 +72,15 @@ const matches=<T>(allowed:readonly T[]|undefined,value:T)=>allowed===undefined||
 const key=(v:OpponentVehicle)=>JSON.stringify([v.configuration.vehicleId,v.configuration.engineId,
   v.configuration.transmissionId,v.configuration.layout,v.configuration.conversionParts]);
 /** Stable, deduplicated pool; invalid supplied builds fail before random selection. */
-export function eligibleOpponentVehicles(constraints:OpponentConstraints={},configurations?:readonly VehicleConfiguration[]):readonly OpponentVehicle[] {
+export function eligibleOpponentVehicles(constraints:OpponentConstraints={},configurations?:readonly VehicleConfiguration[],availability=playableCatalog):readonly OpponentVehicle[] {
   validateConstraints(constraints);
   if(configurations!==undefined&&!Array.isArray(configurations))throw new RangeError("Invalid opponent configurations");
-  const source=configurations??playableCatalog.listVehicles().map(v=>vehicleRegistry.stockConfiguration(v.id));
+  const source=configurations??availability.listVehicles().map(v=>vehicleRegistry.stockConfiguration(v.id));
   const eligible=new Map<string,OpponentVehicle>();
   for(const config of source){
     if(!config)throw new RangeError("Invalid opponent configuration");
     const v=candidate(config);
-    if(!playableCatalog.has(v.configuration.vehicleId))continue;
+    if(!availability.has(v.configuration.vehicleId))continue;
     if(matches(constraints.vehicleIds,v.configuration.vehicleId)&&matches(constraints.drivetrains,v.drivetrain)&&
       matches(constraints.categories,v.category)&&matches(constraints.fuels,v.fuel)&&
       v.massKg<=(constraints.maxMassKg??Infinity)&&v.conversionCost<=(constraints.maxConversionCost??Infinity))
@@ -95,13 +95,13 @@ function scopedSeed(seed:number,raceId:string,slot:number,stream:string):number 
   for(let i=0;i<context.length;i++)hash=Math.imul(hash^context.charCodeAt(i),0x01000193);
   return hash>>>0;
 }
-export function generateOpponent(request:OpponentRequest):OpponentDefinition {
+export function generateOpponent(request:OpponentRequest,availability=playableCatalog):OpponentDefinition {
   const {raceId,slot,seed}=request;
   if(typeof raceId!=="string"||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(raceId))
     throw new RangeError("Invalid race identity");
   if(!Number.isSafeInteger(slot)||slot<0||slot>=Number.MAX_SAFE_INTEGER)throw new RangeError("Invalid opponent slot");
   validateDriverSeed(seed);
-  const eligible=eligibleOpponentVehicles(request.constraints,request.configurations);
+  const eligible=eligibleOpponentVehicles(request.constraints,request.configurations,availability);
   if(!eligible.length)throw new RangeError("No eligible opponent vehicle");
   const random=nextDriverRandom(scopedSeed(seed,raceId,slot,"vehicle"));
   const selected=eligible[Math.floor(random.value*eligible.length)];
