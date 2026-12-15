@@ -25,7 +25,7 @@ const files = await withWheelArt(`
   sheet.textAlign="center";
   sheet.fillStyle="#83ebe1"; sheet.font="bold 18px monospace";
   sheet.fillText("PIXELDRAG   /   RIMS      •      DEFAULT FINISHES      /      128    64    19 PX    +    4× NATIVE",600,36);
-  for (const [i,w] of wheelCatalog.slice(0,3).entries()) {
+  for (const [i,w] of wheelCatalog.entries()) {
     const rim = { id:w.id, finish:w.defaultFinish };
     const sprite = (size, frame = 0) => rimSprite(rim, size, frame);
     for (const [role,size] of Object.entries(sizes)) {
@@ -39,7 +39,7 @@ const files = await withWheelArt(`
     const x = 100+200*i;
     sheet.fillStyle="#141e30"; sheet.fillRect(x-94,58,188,340);
     sheet.fillStyle="#e9f4ff"; sheet.font="bold 18px monospace";
-    sheet.fillText("0"+(i+1)+"  /  "+w.render.profile.toUpperCase(),x,87);
+    sheet.fillText("0"+(i+1)+"  /  "+(w.render.spokesPerGroup === 2 ? "TWIN SIX" : w.render.profile.toUpperCase()),x,87);
     sheet.drawImage(sprite(128),x-64,100);
     sheet.drawImage(sprite(64),x-32,238);
     sheet.drawImage(sprite(n),x-67,343);
