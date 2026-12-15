@@ -1,0 +1,107 @@
+{
+  "baseCommit": "e9fd90557494d9198b56eeb20e0f848ef8639e83",
+  "verifiedAtCommit": "dc66f37aa120ea2fd6920b22896667e3869cd499",
+  "scope": "GitHub blob identity and static catalog comparison only",
+  "protectedFiles": [
+    {
+      "path": "src/game/domain/store.ts",
+      "expected": "6d8fd1e7e9924d28c11768481e78803575668340",
+      "actual": "6d8fd1e7e9924d28c11768481e78803575668340"
+    },
+    {
+      "path": "src/game/domain/vehicles/dieselParts.ts",
+      "expected": "c12aee6a4f54d58fd60ddbd4e30348b4b84add92",
+      "actual": "c12aee6a4f54d58fd60ddbd4e30348b4b84add92"
+    },
+    {
+      "path": "src/game/domain/parts/registry.ts",
+      "expected": "0c8e1f1372f9cdb6a2dd715050a6f2fbedfa8413",
+      "actual": "0c8e1f1372f9cdb6a2dd715050a6f2fbedfa8413"
+    },
+    {
+      "path": "src/game/domain/parts/style.ts",
+      "expected": "b8fb4080836bcac41dbe36facf1f9345ba337e7b",
+      "actual": "b8fb4080836bcac41dbe36facf1f9345ba337e7b"
+    },
+    {
+      "path": "src/game/domain/parts/wheels.ts",
+      "expected": "f9b9facfc24756111b0bfa01fb660c6eadf7c0fc",
+      "actual": "f9b9facfc24756111b0bfa01fb660c6eadf7c0fc"
+    },
+    {
+      "path": "src/game/domain/vehicles/fitment.ts",
+      "expected": "b668d537371a17995f7ae2989265652b0ac916fb",
+      "actual": "b668d537371a17995f7ae2989265652b0ac916fb"
+    },
+    {
+      "path": "src/game/domain/tuning.ts",
+      "expected": "5068e4615d6f2a6986cbd3b354c6f773ff019542",
+      "actual": "5068e4615d6f2a6986cbd3b354c6f773ff019542"
+    },
+    {
+      "path": "src/game/domain/workshop.ts",
+      "expected": "7696058bd881cfe189e8cbabcba867182bbf52d6",
+      "actual": "7696058bd881cfe189e8cbabcba867182bbf52d6"
+    },
+    {
+      "path": "src/game/content/components/kd.ts",
+      "expected": "96aab2aa4f9974844e46945c4b555128aa6ebe30",
+      "actual": "96aab2aa4f9974844e46945c4b555128aa6ebe30"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/index.ts",
+      "expected": "8747080a703152572ffd16ec24860157c545413c",
+      "actual": "8747080a703152572ffd16ec24860157c545413c"
+    },
+    {
+      "path": "src/game/domain/vehicles/catalog.ts",
+      "expected": "441923200fb561c16161a22c3672cf655b46a860",
+      "actual": "441923200fb561c16161a22c3672cf655b46a860"
+    },
+    {
+      "path": "src/game/presentation/art/d300.ts",
+      "expected": "2a8bc27235cec230a4b042991c0c8a5f220154df",
+      "actual": "2a8bc27235cec230a4b042991c0c8a5f220154df"
+    },
+    {
+      "path": "src/game/presentation/art/car.ts",
+      "expected": "19be5ccd8c03f824ec98783cd6ca8ebbd2d6d140",
+      "actual": "19be5ccd8c03f824ec98783cd6ca8ebbd2d6d140"
+    },
+    {
+      "path": "src/game/presentation/art/visualLayout.ts",
+      "expected": "e4454b8c68deab1fa405800d29c4cd95d60959ef",
+      "actual": "e4454b8c68deab1fa405800d29c4cd95d60959ef"
+    },
+    {
+      "path": "src/game/presentation/art/motion.ts",
+      "expected": "fb6e30c6370dbfa18965f5a9ae1c63ff4f6184bb",
+      "actual": "fb6e30c6370dbfa18965f5a9ae1c63ff4f6184bb"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/manifest.json",
+      "expected": "60557ad6f344480801c57dfe431b7d977573e879",
+      "actual": "60557ad6f344480801c57dfe431b7d977573e879"
+    }
+  ],
+  "excluded": [
+    {
+      "path": "src/game/domain/vehicles/kairoBuilds.ts",
+      "reason": "Intentionally retired in FR03; historical data is test/offline export only"
+    }
+  ],
+  "legacyPartRows": 47,
+  "legacyClassifications": {
+    "FUNCTIONAL": 9,
+    "MECHANICAL": 37,
+    "COSMETIC": 1
+  },
+  "cosmeticWheels": 6,
+  "cosmeticWheelPriceCredits": 300,
+  "legacyTrimFields": 15,
+  "legacyTrimChoices": 40,
+  "engineCount": 6,
+  "transmissionCount": 9,
+  "conversionComponentCount": 10,
+  "runtimeVerification": "Not executed: local Git DNS failure"
+}
