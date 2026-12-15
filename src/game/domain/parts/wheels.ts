@@ -76,3 +76,17 @@ export function selectRims(current: WheelSetup = {}, target: WheelTarget, select
   }
   return Object.freeze(result);
 }
+
+/** Optional additive save field. Reject unknown properties, including physical modifiers. */
+export function parseRims(value: unknown): WheelSetup {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Invalid wheel setup");
+  let setup: WheelSetup = {};
+  for (const [axle, input] of Object.entries(value)) {
+    if ((axle !== "front" && axle !== "rear") || !input || typeof input !== "object" || Array.isArray(input) ||
+        Object.keys(input).some(k => !["id","finish","size"].includes(k))) throw Error("Invalid wheel setup");
+    const rim = input as Rim;
+    if (typeof rim.finish !== "string" || typeof rim.size !== "string") throw Error("Invalid wheel setup");
+    setup = selectRims(setup, axle, rim);
+  }
+  return Object.freeze(setup);
+}

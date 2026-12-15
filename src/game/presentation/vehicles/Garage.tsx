@@ -20,6 +20,7 @@ import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, Icon, PixelDialog } from "../ui/Pixel";
+import { useTranslation } from "../settings/useSettings";
 import { Bay, Specs } from "./Bay";
 import { manifests } from "../art/manifest";
 import { resolveLook } from "../art/visualLayout";
@@ -35,6 +36,7 @@ const cars = playableCatalog.listVehicles(),
 const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
+  const t = useTranslation();
   const player = usePlayerProfile(),
     runtime = useGameRuntime(),
     session = useProfileSession();
@@ -359,11 +361,14 @@ export function Garage() {
                 </button>
               ))}
             </div>
+            <div className="rim-entry">
+            <Link className="button" href="/shop?tab=cosmetics&category=Wheels"><i aria-hidden="true"/>{t("Wheels")}</Link>
             {owned && p && <button disabled={busy} onClick={() => {
               if (!window.confirm("Restore appearance defaults and unequip cosmetic parts? Mechanical parts and inventory are retained.")) return;
               try { runtime.updateGarage(restoreFactoryAppearance(p, owned)); edit({}); setError(""); }
               catch (e) { setError((e as Error).message); }
             }}>Restore appearance</button>}
+            </div>
           </>
         ) : (
           <>

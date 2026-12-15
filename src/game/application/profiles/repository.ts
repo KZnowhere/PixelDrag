@@ -6,7 +6,8 @@ import { assertLegacyOwnershipPreserved, projectVehicleOwnership, type Ownership
 import { migrateVehicleSave } from "../save/vehicleMigration";
 import { parseProgression, type PlayerProgression } from "../../domain/progression";
 import { assertCupEdit, cupById } from "../../domain/cup";
-import { parts, stock, partCategory, toggle } from "../../domain/store";
+import { catalogParts, stock, partCategory, toggle } from "../../domain/store";
+import { wheelSlot } from "../../domain/parts/wheels";
 import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 const inventoryRows = (p: PlayerProgression) => JSON.stringify([...p.parts].sort((a,b)=>a.id.localeCompare(b.id))
@@ -255,7 +256,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
     const priorGarage = parseProgression(player.progression);
     let progression: PlayerProgression | undefined;
     if (command.kind === "partPurchase" || command.kind === "partSale") {
-      const part = parts.find(t => t.id === command.reference);
+      const part = catalogParts.find(t => t.id === command.reference);
       if (!part || command.amount !== (command.kind === "partPurchase" ? part.price : Math.floor(part.price / 2)))
         throw Error("Invalid part price or reference");
       if (priorGarage.bracket && (partCategory(part) !== "cosmetic" || projectVehicleOwnership(priorGarage, availability).blockedEvent)) throw Error("Cup build is locked");
@@ -267,7 +268,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
           // Preserve the original atomic buy-and-fit contract. Only the canonical
           // stock delta and one valid installation of that same item are permitted.
           const car = expected.vehicles.find(v => v.id === candidate.activeVehicleId);
-          if (command.kind !== "partPurchase" || !car || car.installed?.includes(part.id) ||
+          if (command.kind !== "partPurchase" || !car || part.slot === wheelSlot || car.installed?.includes(part.id) ||
               JSON.stringify(parseProgression(toggle(expected, car, part, availability))) !== JSON.stringify(candidate))
             throw Error("Part transaction inventory mismatch");
         }

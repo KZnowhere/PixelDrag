@@ -2,7 +2,7 @@ import { dieselParts } from "./vehicles/dieselParts";
 import { classifications, createPartRegistry, type Classification } from "./parts/registry";
 import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from "./parts/equipment";
 import { parseStyle, type Style } from "./parts/style";
-import { wheelCatalog, wheelParts } from "./parts/wheels";
+import { wheelCatalog, wheelParts, wheelSlot, selectRims, type WheelTarget, type Rim } from "./parts/wheels";
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
@@ -23,7 +23,7 @@ const prices = {
   drag: 9950,
 };
 export const price = (v: ChassisDefinition) => vehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
-/** Released items only. This list also authorizes transactions and persisted installations. */
+/** Original single-slot items. Independent axle selections live on the owned vehicle. */
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },
   { id: "radial", slot: "Tires", name: "Drag radial", price: 700, stat: "1.35 μ" },
@@ -63,8 +63,8 @@ export const parts = [
   ...dieselParts,
 ] as const;
 export type Part = (typeof parts)[number];
-// Classify upcoming rims immediately so even an in-memory draft is mechanically inert.
-const catalogParts = [...parts, ...wheelParts] as const;
+// Both types share a single source for pricing and transactions.
+export const catalogParts = [...parts, ...wheelParts] as const;
 type CatalogPart = (typeof catalogParts)[number];
 export const partRegistry = createPartRegistry(catalogParts,
   classifications satisfies Record<CatalogPart["id"], Classification>);
@@ -118,7 +118,9 @@ export type EquipmentSlot = CatalogPart["slot"] | "Exhaust tip";
 export const equipmentSlot = (item: CatalogPart): EquipmentSlot => effectiveSlot(partRegistry.get(item.id)) as EquipmentSlot;
 export const installed = (car: OwnedVehicle | undefined, slot: EquipmentSlot) =>
   catalogParts.find(item => equipmentSlot(item) === slot && car?.installed?.includes(item.id));
-export const installedFor = (car: OwnedVehicle | undefined, item: CatalogPart) => installed(car, equipmentSlot(item));
+export const installedFor = (car: OwnedVehicle | undefined, item: CatalogPart) =>
+  item.slot === wheelSlot && (car?.rims?.front?.id === item.id || car?.rims?.rear?.id === item.id)
+    ? item : installed(car, equipmentSlot(item));
 export const partCategory = (item: CatalogPart) => categoryOf(partRegistry.get(item.id));
 export const projectInventory = (p: PlayerProgression) => inventoryProjection(p.parts, id =>
   partRegistry.has(id) ? categoryOf(partRegistry.get(id)) : "unknown");
@@ -134,6 +136,7 @@ export const appearance = (car?: OwnedVehicle) => {
   const hardwareWheel = wheel ? wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 : 0;
   return {
     ...style,
+    ...(car?.rims && { rims: car.rims }),
     heightMm: car?.tune?.height ?? 0,
     frontCompound: split ? front?.id === "front-radial" ? 1 : front ? 3 : 0 : compound,
     ...(wheelOverride !== undefined ? { wheel: wheelOverride, wheelHardware: hardwareWheel } : wheel ? { wheel: hardwareWheel } : {}),
@@ -153,19 +156,25 @@ export function acquire(p: PlayerProgression, id: string, vehicleId: string, ava
 export const quantity = (p: PlayerProgression, item: CatalogPart) =>
   p.parts.filter((t) => t.partId === item.id).reduce((n, t) => n + t.quantity, 0);
 export const reserved = (p: PlayerProgression, item: CatalogPart) =>
-  p.vehicles.filter((v) => v.installed?.includes(item.id)).length;
+  item.slot === wheelSlot ? Number(p.vehicles.some(v => installedFor(v,item)?.id === item.id)) :
+    p.vehicles.filter((v) => v.installed?.includes(item.id)).length;
 /** Profile and vehicle state are derived on demand, never stored on shared definitions. */
 export function wheelOptions(p: PlayerProgression, ownedVehicleId = p.activeVehicleId) {
   const car = p.vehicles.find(v => v.id === ownedVehicleId);
   return Object.freeze(wheelCatalog.map(wheel => {
     const owned = quantity(p, wheel) > 0;
-    return Object.freeze({ wheel, owned, equipped: owned && !!car?.installed?.includes(wheel.id) });
+    const front = car?.rims?.front?.id === wheel.id, rear = car?.rims?.rear?.id === wheel.id;
+    return Object.freeze({ wheel, owned, front, rear, equipped: owned && (front || rear) });
   }));
 }
-export function stock(p: PlayerProgression, item: Part, delta: 1 | -1) {
-  const canonical = parts.find(t => t.id === item.id);
+export function stock(p: PlayerProgression, item: CatalogPart, delta: 1 | -1) {
+  const canonical = catalogParts.find(t => t.id === item.id);
   if (!canonical || (delta !== 1 && delta !== -1)) throw Error("Invalid part transaction");
   item = canonical;
+  if (item.slot === wheelSlot) {
+    if (delta < 0) throw Error("Wheel designs cannot be sold");
+    if (quantity(p, item)) throw Error("Wheel already owned");
+  }
   if (quantity(p, item) + delta < reserved(p, item)) throw new Error("No spare parts");
   const prior = p.parts.find(t => t.partId === item.id);
   // Historical saves can have several rows for one part ID. Decrement one
@@ -229,6 +238,21 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, avai
     ),
   };
 }
+/** An unlock can be used on both axles of any car in this profile. */
+export function equipRims(p: PlayerProgression, car: OwnedVehicle, target: WheelTarget, selection: Rim | null,
+  availability = playableCatalog): PlayerProgression {
+  const current = editableCar(p, car, availability);
+  const rims = selectRims(current.rims, target, selection);
+  assertOwnedRims(p, rims);
+  const next = { ...current, rims: Object.keys(rims).length ? rims : undefined };
+  return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
+}
+function assertOwnedRims(p: PlayerProgression, rims: OwnedVehicle["rims"]) {
+  for (const rim of Object.values(rims ?? {})) {
+    const item = wheelParts.find(w => w.id === rim.id);
+    if (!item || !quantity(p, item)) throw Error("Unowned wheel");
+  }
+}
 /** Free visual choices; explicit override fields do not replace physical hardware. */
 export function previewAppearance(car: OwnedVehicle, draft: Style): OwnedVehicle {
   const style = parseStyle({ ...car.style, ...draft }, car.configuration.vehicleId === kairoId);
@@ -244,11 +268,12 @@ export function applyAppearance(p: PlayerProgression, car: OwnedVehicle, draft: 
 export function restoreFactoryAppearance(p: PlayerProgression, car: OwnedVehicle, availability = playableCatalog) {
   const current = editableCar(p, car, availability);
   const installed = partRegistry.projectInstalled(current.installed).performance;
-  const next = { ...current, ...(current.installed === undefined ? {} : { installed }), style: {} };
+  const next = { ...current, rims: undefined, ...(current.installed === undefined ? {} : { installed }), style: {} };
   return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
 }
 export function validateInstalled(garage: PlayerProgression) {
   for (const car of garage.vehicles) {
+    assertOwnedRims(garage, car.rims);
     const slots = new Set<string>();
     for (const id of car.installed ?? []) {
       const item = parts.find((t) => t.id === id);

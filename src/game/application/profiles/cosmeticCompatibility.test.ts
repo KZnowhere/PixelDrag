@@ -1,8 +1,9 @@
+import { rimSelection, wheelCatalog } from "../../domain/parts/wheels";
 import { describe,it,expect,vi } from "vitest";
 import { createProfileRepository,parseProfileSnapshot,type ProfileStore } from "./repository";
 import { createPlayerProfile } from "../../domain/player";
 import { emptyProgression,parseProgression } from "../../domain/progression";
-import { acquire,parts,stock,toggle,quantity } from "../../domain/store";
+import { acquire,parts,stock,toggle,quantity,equipRims,wheelOptions,appearance,restoreFactoryAppearance } from "../../domain/store";
 import { createCatalogAvailability } from "../../domain/vehicles/availability";
 import { encodeCupLock } from "../../domain/parts/cupLock";
 import { advanceCup } from "../../domain/cup";
@@ -94,4 +95,74 @@ it("retains historical row IDs on purchase and rejects uncharged inventory edits
   await repo.transact(1,id,request,time);
   const next=(await repo.get(id))!.current.progress.player!.progression!;
   expect(next.parts).toEqual([old,{id:"shop-titanium-1",partId:"titanium",quantity:1}]);
+});
+
+describe("axle cosmetics with the shared profile ledger",()=>{
+  const wheel=wheelCatalog[1];
+  const buy={...request,id:"wheel-buy",reference:wheel.id,amount:wheel.price};
+  it("deduplicates both retries and repeat purchases and preserves an unrelated profile",async()=>{
+    const {repo}=fixture(), initial=doc(), player=initial.progress.player!;
+    const otherId="123e4567-e89b-42d3-a456-426614174001";
+    const other=makeSave({...initial.progress,player:{...player,id:otherId,credits:1}},time);
+    await repo.create(0,initial);
+    await repo.create(1,other);
+    await expect(repo.transact(2,otherId,buy,time)).rejects.toThrow("Insufficient");
+    await expect(repo.transact(2,id,{...buy,amount:1},time)).rejects.toThrow("Invalid part");
+    await expect(repo.transact(2,id,{...buy,reference:"wheel_07"},time)).rejects.toThrow("Invalid part");
+    const first=await repo.transact(2,id,buy,time);
+    expect((await repo.transact(2,id,buy,time)).replayed).toBe(true);
+    await expect(repo.transact(3,id,{...buy,id:"other-order"},time)).rejects.toThrow("already owned");
+    expect(await repo.read()).toEqual(first.snapshot);
+    const updated=(await repo.get(id))!.current.progress.player!;
+    expect(updated.credits).toBe(player.credits-wheel.price);
+    expect(quantity(updated.progression!,wheel)).toBe(1);
+    expect((await repo.get(otherId))!.current).toEqual(other);
+  });
+  it("migrates legacy saves without grants and persists split fitment through a paid cup",async()=>{
+    const {repo}=fixture(), legacy=doc(true);
+    await repo.importProfile(0,legacy);
+    expect(wheelOptions((await repo.get(id))!.current.progress.player!.progression!).every(o=>!o.owned)).toBe(true);
+    await repo.transact(1,id,buy,time);
+    await repo.transact(2,id,{...buy,id:"rear",reference:"wheel_05"},time);
+    const before=(await repo.get(id))!.current, player=before.progress.player!, p=player.progression!, car=p.vehicles[0];
+    const front=rimSelection("wheel_02","metallic-blue","plus"),rear=rimSelection("wheel_05","champagne-gold");
+    const paired=equipRims(p,car,"both",front,availability);
+    const split=equipRims(paired,car,"rear",rear,availability);
+    await repo.save(3,id,makeSave({...before.progress,player:{...player,progression:split}},time));
+    const loaded=(await repo.get(id))!.current.progress.player!, garage=loaded.progression!;
+    expect(loaded.credits).toBe(player.credits);
+    expect(garage.bracket).toEqual(p.bracket);
+    expect(garage.parts).toEqual(p.parts);
+    expect(garage.vehicles[0].rims).toEqual({front,rear});
+    expect(appearance(garage.vehicles[0]).rims).toEqual({front,rear});
+    const reset=equipRims(garage,car,"front",null,availability);
+    expect(reset.vehicles[0].rims).toEqual({rear});
+    expect(parseProgression(equipRims(reset,car,"both",null,availability))).toEqual(p);
+    expect(restoreFactoryAppearance(garage,car,availability).vehicles[0].rims).toBeUndefined();
+  });
+  it("shares one unlock while keeping the two vehicles' finishes and axles independent",()=>{
+    const all=createCatalogAvailability([model,"prototype-rwd"]);
+    const one=stock(doc().progress.player!.progression!,wheel,1);
+    const two=acquire(one,"second","prototype-rwd",all);
+    const front=rimSelection(wheel.id,"metallic-red"),rear=rimSelection(wheel.id,"matte-black","plus");
+    const first=equipRims(two,two.vehicles[0],"front",front,all);
+    const saved=parseProgression(equipRims(first,two.vehicles[1],"rear",rear,all));
+    expect(quantity(saved,wheel)).toBe(1);
+    expect(saved.vehicles.map(v=>v.rims)).toEqual([{front},{rear}]);
+    expect(wheelOptions(saved,"truck")[1]).toMatchObject({owned:true,front:true,rear:false});
+    expect(wheelOptions(saved,"second")[1]).toMatchObject({owned:true,front:false,rear:true});
+  });
+  it("rejects unowned, malformed or unavailable edits and retains existing hardware and trim",()=>{
+    const p=doc().progress.player!.progression!,car=p.vehicles[0],choice=rimSelection(wheel.id);
+    expect(()=>equipRims(p,car,"front",choice,availability)).toThrow("Unowned");
+    const gear=toggle(stock(stock(p,tip,1),wheel,1),car,tip,availability);
+    const base={...gear,vehicles:[{...gear.vehicles[0],style:{wheelOverride:2}}]};
+    for(const rims of [{front:{...choice,grip:5}},{middle:choice},{rear:{...choice,finish:"bad"}},
+        {front:{...choice,size:44}},{front:rimSelection("wheel_03")},{rear:{id:"wheel_01"}}])
+      expect(()=>parseProgression({...p,vehicles:[{...car,rims}]})).toThrow();
+    expect(()=>equipRims(base,car,"both",choice,createCatalogAvailability([]))).toThrow();
+    const fitted=equipRims(base,car,"both",choice,availability);
+    expect(appearance(fitted.vehicles[0])).toMatchObject({wheel:2,pipe:1,rims:{front:choice,rear:choice}});
+    expect(parseProgression(equipRims(fitted,car,"both",null,availability))).toEqual(parseProgression(base));
+  });
 });

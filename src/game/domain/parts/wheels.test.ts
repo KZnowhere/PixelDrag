@@ -9,7 +9,7 @@ import { vehicleRegistry } from "../vehicles/catalog";
 import { fitted } from "../workshop";
 import { ownedMechanicalKey, performancePartIds } from "./mechanical";
 import { createPartRegistry, validateClassification } from "./registry";
-import { wheelCatalog, wheelClassification, wheelFinishIds, wheelParts } from "./wheels";
+import { rimSelection, wheelCatalog, wheelClassification, wheelFinishIds, wheelParts } from "./wheels";
 
 const ids = ["wheel_01", "wheel_02", "wheel_03", "wheel_04", "wheel_05", "wheel_06"];
 const model = "kairo-d300-ec-2026";
@@ -28,7 +28,7 @@ function draft(car: OwnedVehicle): PlayerProgression {
 }
 
 describe("CW01 cosmetic wheel catalog", () => {
-  it("adds six unique cosmetic rows without putting unfinished content on sale", () => {
+  it("adds six unique cosmetic rows independently of legacy single-slot equipment", () => {
     expect(wheelCatalog.map(w => w.id)).toEqual(ids);
     expect(partRegistry.list().map(p => p.id)).toEqual([...parts.map(p => p.id), ...ids]);
     expect(parts).toHaveLength(47);
@@ -92,7 +92,7 @@ describe("CW01 cosmetic wheel catalog", () => {
   it("reads ownership from the profile and equipment from the selected car without writing either", () => {
     const p = draft({ ...upgraded, installed: [...upgraded.installed!, "wheel_05"] });
     const garage = { ...p,
-      vehicles: [...p.vehicles, { id: "other", configuration: vehicleRegistry.stockConfiguration("prototype-rwd") }],
+      vehicles: [{...upgraded, rims:{front:rimSelection("wheel_05")}}, { id: "other", configuration: vehicleRegistry.stockConfiguration("prototype-rwd") }],
       parts: [...p.parts, { id: "loose", partId: "wheel_03", quantity: 1 }],
     };
     const snapshot = JSON.stringify(garage);
@@ -109,7 +109,7 @@ describe("CW01 cosmetic wheel catalog", () => {
     expect(wheelOptions(parseProgression(draft(upgraded))).some(o => o.owned || o.equipped)).toBe(false);
     expect(wheelOptions(emptyProgression()).some(o => o.owned || o.equipped)).toBe(false);
     expect(JSON.stringify(garage)).toBe(snapshot);
-    // Catalog recognition alone cannot authorize new installations in a persisted save.
+    // An axle selection must never be smuggled into the hardware array.
     expect(() => parseProgression(p)).toThrow("Invalid installation");
   });
 
