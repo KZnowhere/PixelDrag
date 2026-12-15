@@ -52,9 +52,15 @@ export function opponentTrim(seed: number) {
   return {paint:n%6,stripe:(n>>>8)%3,wheel:1};
 }
 /** Respect both raster caps without stretching the aspect ratio. */
-export function rasterSize(width:number,height:number,density:number) {
-  if(![width,height,density].every(n=>Number.isFinite(n)&&n>0)) throw Error("Invalid viewport");
-  const ratio=width/height, desired=density*Math.max(288,Math.min(1200,240*ratio));
+export function rasterSize(width:number,height:number,density:number,dpr=1) {
+  if(![width,height,density,dpr].every(n=>Number.isFinite(n)&&n>0)) throw Error("Invalid viewport");
+  const ratio=width/height, desired=density*Math.min(2,Math.max(1,dpr))*Math.max(360,Math.min(width,480*ratio));
   const w=Math.min(desired,1200,800*ratio);
   return {width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(w/ratio))};
+}
+
+/** Phaser draws in backing pixels. CSS sets the screen size independently. */
+export function backingSize(width:number, height:number, dpr:number) {
+  const scale=Math.min(Math.max(1,dpr),2,1920/width,1200/height);
+  return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
 }

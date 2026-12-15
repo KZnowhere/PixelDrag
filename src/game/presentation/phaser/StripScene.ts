@@ -74,7 +74,7 @@ export class StripScene extends Phaser.Scene {
       this.image.setTexture("strip-frame");
     }
     this.image.setDisplaySize(width, height);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = s.settings.graphics === "standard";
     const details = s.settings.graphics === "standard" && !s.settings.reducedMotion && !this.motion.matches,
       c = camera(s, w, h, cinematic);
     drawCourse(ctx, s, this.track, c);

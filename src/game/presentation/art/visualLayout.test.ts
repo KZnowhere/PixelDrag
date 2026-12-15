@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { manifests } from "./manifest";
 import { appearance } from "../../domain/store";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
-import { bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
+import { backingSize, bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
 const id="kairo-d300-ec-2026",m=manifests[id], config=vehicleRegistry.stockConfiguration(id);
 describe("CP06 modular visual projection",()=>{
   it("preserves model defaults and isolated cosmetic layers",()=>{
@@ -56,4 +56,16 @@ describe("CP06 modular visual projection",()=>{
       }
     expect(()=>rasterSize(0,100,1)).toThrow("Invalid viewport");
   });
+});
+
+it("retains HD strip detail inside the texture budget",()=>{
+  expect(rasterSize(1920,720,1)).toEqual({width:1200,height:450});
+  expect(rasterSize(390,500,1)).toEqual({width:374,height:480});
+  expect(rasterSize(960,480,.5)).toEqual({width:480,height:240});
+});
+it("samples high DPI once and bounds the two backing canvases",()=>{
+  expect(backingSize(390,844,3)).toEqual({width:555,height:1200});
+  expect(rasterSize(500,300,1,2)).toEqual({width:1000,height:600});
+  expect(rasterSize(500,300,1,4)).toEqual(rasterSize(500,300,1,2));
+  expect(()=>rasterSize(640,360,1,NaN)).toThrow();
 });

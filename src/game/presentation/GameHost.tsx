@@ -1,4 +1,5 @@
 "use client";
+import { backingSize } from "./art/visualLayout";
 
 import { useEffect, useRef, useState } from "react";
 import { useGameRuntime } from "./GameProvider";
@@ -22,13 +23,17 @@ export function GameHost({ cinematicEnabled = true }: { cinematicEnabled?: boole
         if (disposed) return;
         const game = createGame(parent, runtime, () => cinematic.current);
         const resize = () => {
-          if (game.isBooted && parent.clientWidth && parent.clientHeight)
-            game.scale.setParentSize(parent.clientWidth, parent.clientHeight);
+          if (game.isBooted && parent.clientWidth && parent.clientHeight) {
+            const size=backingSize(parent.clientWidth,parent.clientHeight,devicePixelRatio);
+            game.scale.resize(size.width,size.height);
+          }
         };
         const observer = new ResizeObserver(resize);
         observer.observe(parent);
+        window.addEventListener("resize",resize);
         destroy = () => {
           observer.disconnect();
+          window.removeEventListener("resize",resize);
           game.destroy(true);
         };
       })

@@ -668,7 +668,7 @@ dd {
   }
 }
 .sprite-car {
-  image-rendering: pixelated;
+  image-rendering: auto;
   position: absolute;
   background-size: 100% 100%;
   pointer-events: none;
@@ -1028,7 +1028,9 @@ button[aria-pressed="true"] .money {
 }
 .game-host canvas {
   display: block;
-  image-rendering: pixelated;
+  image-rendering: auto;
+  width: 100% !important;
+  height: 100% !important;
   position: absolute;
   inset: 0;
 }
@@ -1824,7 +1826,7 @@ button[aria-pressed="true"]:not(.driving-button) {
 /* FL06: persisted reward recovery and claim control. */
 .claim-race-reward { display:grid; gap:4px; min-width:0; }
 .claim-race-reward small { font-size:12px; }
-.pending-race-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; padding:8px; }
+.pending-race-recovery { position:relative; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; padding:8px; }
 .game-root:has(.pending-race-recovery) { grid-template-rows:auto var(--header) minmax(0,1fr); }
 .game-root:has(.pending-race-recovery):has(.race-screen) { grid-template-rows:auto minmax(0,1fr); }
 .game-root:has(.pending-race-recovery) .race-screen { height:100%; min-height:0; }
