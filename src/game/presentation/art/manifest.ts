@@ -1,27 +1,23 @@
 import { d300 } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { vehicleContent, vehicleRegistry } from "../../domain/vehicles/catalog";
+import { packageVehicleContent } from "../../domain/vehicles/catalog";
+import { productionCatalog } from "../../domain/vehicles/availability";
 import type { ChassisDefinition } from "../../domain/vehicles/definitions";
 
 export const ppm = 48;
-export const silhouettes = {
-  // roof onset and end, rake at the rear and front, belt height, nose drop, palette
-  coupe: [0.35, 0.54, 0.13, 0.72, 0.37, 8, 0],
-  sports: [0.34, 0.51, 0.09, 0.69, 0.39, 10, 3],
-  hatchback: [0.13, 0.5, 0.04, 0.72, 0.41, 7, 1],
-  sedan: [0.31, 0.57, 0.14, 0.74, 0.4, 5, 4],
-  pickup: [0.42, 0.62, 0.41, 0.75, 0.4, 3, 2],
-  "diesel-truck": [0.33, 0.61, 0.32, 0.75, 0.36, 3, 1],
-  muscle: [0.35, 0.51, 0.12, 0.68, 0.34, 3, 5],
-  classic: [0.34, 0.49, 0.17, 0.62, 0.42, 2, 3],
-  supercar: [0.34, 0.5, 0.18, 0.76, 0.34, 11, 2],
-  hypercar: [0.33, 0.47, 0.11, 0.72, 0.36, 13, 4],
-  drag: [0.23, 0.33, 0.16, 0.49, 0.41, 12, 5],
-} as const;
+/** Explicit authored model profiles. Empty categories never generate a car.
+ * New vehicle packages must register their own visual implementation before release. */
+const visualProfiles = new Map([
+  [d300.visualAssetId, [105/251, 153/251, 96/251, 189/251, 22/81, 12, 1] as const],
+]);
 export const point = (x: number, y: number) => ({ x: Math.round(x), y: Math.round(y) });
 export type Point = ReturnType<typeof point>;
 export function makeManifest(v: ChassisDefinition) {
-  const pickup = v.visualAssetId === d300.visualAssetId;
-  const profile = pickup ? [105/251, 153/251, 96/251, 189/251, 22/81, 12, 1] as const : silhouettes[v.category] ?? silhouettes.coupe;
+  const pkg = packageVehicleContent.getPackage(v.id);
+  if (!productionCatalog.has(v.id) || !pkg || pkg.visual.assetId !== v.visualAssetId)
+    throw new Error("No released vehicle visual package: " + v.id);
+  const profile = visualProfiles.get(pkg.visual.assetId);
+  if (!profile) throw new Error("Missing authored vehicle visual profile: " + v.id);
+  const pickup = pkg.visual.assetId === d300.visualAssetId;
   const width = Math.round(v.lengthM * ppm),
     height = Math.round(v.heightM * ppm),
     belt = Math.round(height * profile[4]);
@@ -87,8 +83,7 @@ export function makeManifest(v: ChassisDefinition) {
     vehicleId: v.id,
     category: v.category,
     pickup,
-    // Legacy snapshots keep their historical IDs; new packages have unique per-model keys.
-    assetId: vehicleContent.getPackage(v.id)?.visual.assetId ?? "midnight-" + v.category,
+    assetId: pkg.visual.assetId,
     version: 1,
     source: "PixelDrag original procedural art",
     license: "Project artwork, no third-party sprites",
@@ -105,5 +100,5 @@ export function makeManifest(v: ChassisDefinition) {
     layers,
   };
 }
-export const manifests = Object.fromEntries(vehicleRegistry.listVehicles().map((v) => [v.id, makeManifest(v)]));
+export const manifests = Object.freeze(Object.fromEntries(productionCatalog.listVehicles().map(v => [v.id, makeManifest(v)])));
 export type Manifest = ReturnType<typeof makeManifest>;

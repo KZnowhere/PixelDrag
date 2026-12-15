@@ -31,7 +31,7 @@ const trimLabels: Record<StyleField, string> = {
   flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
 };
 import { workshopTabs, workshopTabFromQuery, type WorkshopTab } from "./customizationView";
-const cars = playableCatalog.listVehicles(),
+const cars = playableCatalog.listVehicles().filter(v => !!manifests[v.id]),
   tabs = workshopTabs;
 const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
@@ -60,7 +60,7 @@ export function Garage() {
     [part, choose] = useState<StyleField>("paint");
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
-  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId)) ?? [];
+  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId) && !!manifests[v.configuration.vehicleId]) ?? [];
   const options = !playableCatalog.fixtures || (onlyOwned && playableOwned.length)
     ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
     : cars;

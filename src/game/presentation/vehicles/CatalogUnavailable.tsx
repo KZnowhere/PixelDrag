@@ -10,6 +10,7 @@ import { useTranslation } from "../settings/useSettings";
 import { Wordmark } from "../ui/Wordmark";
 import { Pager } from "../ui/Pixel";
 import { useOptionalSelectedVehicle } from "./VehicleCatalogPanel";
+import { manifests } from "../art/manifest";
 
 /** Showroom browsing is independent of selected/owned vehicle.
  * Garage and track require a selected released car; legacy data is read-only here.
@@ -18,8 +19,10 @@ export function CatalogGate({ section, children }: { section: string; children: 
   const selected = useOptionalSelectedVehicle();
   const player = usePlayerProfile();
   const blockedEvent = !playableCatalog.fixtures && projectVehicleOwnership(player?.progression).blockedEvent;
-  const hasReleased = playableCatalog.listVehicles().length > 0;
-  const available = section === "Shop" ? hasReleased : hasReleased && !!selected;
+  // Old fixture selections can still be resolved during the save/test migration,
+  // but must not mount a screen that expects a removed visual model.
+  const hasReleased = playableCatalog.listVehicles().some(v => !!manifests[v.id]);
+  const available = section === "Shop" ? hasReleased : hasReleased && !!selected && !!manifests[selected.id];
   return available && !blockedEvent ? children : <CatalogUnavailable section={section} blockedEvent={blockedEvent} />;
 }
 

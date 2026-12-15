@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { vehicleRegistry } from "../../domain/vehicles/catalog";
-import { manifests, ppm } from "./manifest";
-import { fixtureCatalog } from "../../domain/vehicles/availability";
+import { manifests, ppm, makeManifest } from "./manifest";
+import { productionCatalog, fixtureCatalog } from "../../domain/vehicles/availability";
 describe("Side elevation atlas", () => {
-  const vehicles = vehicleRegistry.listVehicles();
-  it("defines distinct assets and silhouettes", () => {
-    expect(new Set(Object.values(manifests).map((m) => m.assetId)).size).toBe(vehicles.length);
-    // Same-category future packages can share a procedural profile until their own assets are integrated.
-    const legacy = fixtureCatalog.listVehicles().map(v => manifests[v.id]);
-    expect(new Set(legacy.map(m => m.profile)).size).toBe(legacy.length);
+  const vehicles = productionCatalog.listVehicles();
+  it("contains only released vehicle visuals and unique asset IDs", () => {
+    expect(Object.keys(manifests).sort()).toEqual(vehicles.map(v => v.id).sort());
+    expect(new Set(Object.values(manifests).map(m => m.assetId)).size).toBe(vehicles.length);
+  });
+  it("rejects historical prototype graphics rather than generating a placeholder", () => {
+    for (const legacy of fixtureCatalog.listVehicles()) {
+      expect(manifests[legacy.id]).toBeUndefined();
+      expect(() => makeManifest(legacy)).toThrow(/No released vehicle visual package/);
+    }
   });
   for (const v of vehicles)
     it(v.id, () => {

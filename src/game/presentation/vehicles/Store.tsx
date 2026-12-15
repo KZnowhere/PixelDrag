@@ -37,10 +37,11 @@ import { WheelShop } from "./WheelShop";
 import { useTranslation } from "../settings/useSettings";
 import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
+import { manifests } from "../art/manifest";
 
 import { shopTabs, shopTabFromQuery, rowsForTab, categoryOptions, rowsForCategory, type ShopTab } from "./customizationView";
 const tabs = shopTabs;
-const cars = playableCatalog.listVehicles();
+const cars = playableCatalog.listVehicles().filter(v => !!manifests[v.id]);
 const stockLabel: Record<string, string> = {
   Tires: "0.88 μ",
   Springs: "62 kN/m",
@@ -58,7 +59,7 @@ const glyphs: Record<string, string> = {
 export function Store() {
   const selected = useOptionalSelectedVehicle();
   // CatalogGate guarantees a nonempty released catalog. This is a display model only.
-  const preview = selected ?? cars[0];
+  const preview = selected && manifests[selected.id] ? selected : cars[0];
   const params = useSearchParams();
   const player = usePlayerProfile();
   return preview ? <StoreWithCatalog key={preview.id + ":" + (player?.id ?? "guest") + ":" + params.toString()} v={preview} /> : <CatalogUnavailable section="Shop" />;

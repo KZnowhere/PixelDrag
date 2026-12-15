@@ -4,6 +4,7 @@ import { active } from "@/game/domain/workshop";
 import { usePlayerProfile } from "@/game/presentation/profile/usePlayerProfile";
 import { useEffect } from "react";
 import { Car } from "@/game/presentation/art/Car";
+import { manifests } from "@/game/presentation/art/manifest";
 import Link from "next/link";
 import { Wordmark } from "@/game/presentation/ui/Wordmark";
 import { Icon } from "@/game/presentation/ui/Pixel";
@@ -18,7 +19,7 @@ export default function Home() {
   const vehicle = useOptionalSelectedVehicle();
   const player = usePlayerProfile();
   const blocked = !playableCatalog.fixtures && projectVehicleOwnership(player?.progression).blockedEvent;
-  return vehicle && !blocked ? <HomeWithVehicle /> : <CatalogUnavailable section="Main Menu" blockedEvent={blocked} />;
+  return vehicle && manifests[vehicle.id] && !blocked ? <HomeWithVehicle /> : <CatalogUnavailable section="Main Menu" blockedEvent={blocked} />;
 }
 
 function HomeWithVehicle() {

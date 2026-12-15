@@ -79,7 +79,7 @@ export class StripScene extends Phaser.Scene {
       c = camera(s, w, h, cinematic);
     drawCourse(ctx, s, this.track, c);
     const m = s.aiMatch;
-    if (m) {
+    if (m && manifests[m.definition.configuration.vehicleId]) {
       const { vehicle, powertrain } = m.launch.participant;
       const origin = "start" in m.race ? m.race.start.startBeamM : m.launch.staging.originM + STAGE_END_M;
       this.rival.draw(
