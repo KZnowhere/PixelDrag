@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { vehiclePackages } from "../../content/vehicles";
-import { packageVehicleRegistry, vehicleRegistry, prototypeCatalog, createContentVehicleRegistry } from "./catalog";
+import { packageVehicleRegistry, vehicleRegistry, createContentVehicleRegistry } from "./catalog";
 import { productionCatalog } from "./availability";
-import { sharedEngines, sharedTransmissions } from "../../content/components/shared";
+import { powertrainLibrary } from "../../content/components/library";
+import baseline from "../../../../docs/cp01-parts-preservation.json";
 
 const retiredIds = ["prototype-rwd", "prototype-fwd", "prototype-awd-diesel", "vector-saloon", "arc-sport", "iron-eight", "flare-gt", "apex-r", "mesa-pickup", "foundry-68", "rail-special"];
 
@@ -20,10 +21,11 @@ describe("PVR02 package-only registry foundation", () => {
     }
   });
   it("preserves component IDs and supports an empty package catalog", () => {
-    expect(sharedEngines.map(v => v.id)).toEqual(prototypeCatalog.engines.map(v => v.id));
-    expect(sharedTransmissions.map(v => v.id)).toEqual(prototypeCatalog.transmissions.map(v => v.id));
-    const empty = createContentVehicleRegistry({ vehicles: [], engines: sharedEngines, transmissions: sharedTransmissions }, { vehicles: [], engines: [], transmissions: [] });
+    expect(powertrainLibrary.engines.map(v => v.id)).toEqual(baseline.components.engines);
+    expect(powertrainLibrary.transmissions.map(v => v.id)).toEqual(baseline.components.transmissions);
+    const empty = createContentVehicleRegistry({ vehicles: [], ...powertrainLibrary }, { vehicles: [], engines: [], transmissions: [] });
     expect(empty.registry.listVehicles()).toEqual([]);
-    expect(empty.registry.listEngines()).toHaveLength(sharedEngines.length);
+    expect(empty.registry.listEngines()).toEqual(packageVehicleRegistry.listEngines());
+    expect(empty.registry.listTransmissions()).toEqual(packageVehicleRegistry.listTransmissions());
   });
 });

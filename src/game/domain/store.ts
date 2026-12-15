@@ -4,7 +4,7 @@ import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from
 import { parseStyle, type Style } from "./parts/style";
 import { wheelCatalog, wheelParts, wheelSlot, selectRims, type WheelTarget, type Rim } from "./parts/wheels";
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { vehicleContent, vehicleRegistry as catalog } from "./vehicles/catalog";
+import { packageVehicleContent, registryForVehicle } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
@@ -22,7 +22,7 @@ const prices = {
   classic: 4200,
   drag: 9950,
 };
-export const price = (v: ChassisDefinition) => vehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
+export const price = (v: ChassisDefinition) => packageVehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
 /** Original single-slot items. Independent axle selections live on the owned vehicle. */
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },
@@ -69,6 +69,7 @@ type CatalogPart = (typeof catalogParts)[number];
 export const partRegistry = createPartRegistry(catalogParts,
   classifications satisfies Record<CatalogPart["id"], Classification>);
 export function compatible(v: ChassisDefinition, item: Part, car?: OwnedVehicle) {
+  const catalog = registryForVehicle(v.id);
   const { engine, transmission, drive } = catalog.resolveConfiguration(
     car?.configuration ?? catalog.stockConfiguration(v.id),
   );
@@ -131,7 +132,7 @@ export const appearance = (car?: OwnedVehicle) => {
     front = installed(car, "Front tires");
   const { wheelOverride, pipeOverride, ...style } = car?.style ?? {};
   const header = installed(car, "Exhaust"), tip = installed(car, "Exhaust tip");
-  const split = car ? !!catalog.getVehicle(car.configuration.vehicleId).splitTires : false;
+  const split = car ? !!registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId).splitTires : false;
   const compound = tire?.id === "slick" ? 2 : tire?.id === "radial" ? 1 : tire ? 3 : 0;
   const hardwareWheel = wheel ? wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 : 0;
   return {
@@ -150,7 +151,7 @@ export function acquire(p: PlayerProgression, id: string, vehicleId: string, ava
   return {
     ...p,
     activeVehicleId: id,
-    vehicles: [...p.vehicles, { id, configuration: catalog.stockConfiguration(vehicleId) }],
+    vehicles: [...p.vehicles, { id, configuration: registryForVehicle(vehicleId).stockConfiguration(vehicleId) }],
   };
 }
 export const quantity = (p: PlayerProgression, item: CatalogPart) =>
@@ -200,7 +201,7 @@ export function previewEquipment(car: OwnedVehicle, item: Part): OwnedVehicle {
   const canonical = parts.find(t => t.id === item.id);
   if (!canonical) throw new Error("Unknown part");
   item = canonical;
-  if (!compatible(catalog.getVehicle(car.configuration.vehicleId), item, car)) throw new Error("Incompatible part");
+  if (!compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car)) throw new Error("Incompatible part");
   if (car.installed?.includes(item.id)) return { ...car };
   return { ...car, installed: replaceEquipment(car.installed ?? [], item.id, slotForId) };
 }
@@ -216,7 +217,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, avai
   const ids = replaceEquipment(car.installed ?? [], item.id, slotForId, true);
   if (!removing) {
     if (
-      !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car) ||
+      !compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car) ||
       quantity(p, item) <= reserved(p, item)
     )
       throw new Error("No compatible spare");
@@ -280,7 +281,7 @@ export function validateInstalled(garage: PlayerProgression) {
       if (
         !item ||
         slots.has(equipmentSlot(item)) ||
-        !compatible(catalog.getVehicle(car.configuration.vehicleId), item, car)
+        !compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car)
       )
         throw new Error("Invalid installation");
       slots.add(equipmentSlot(item));

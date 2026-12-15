@@ -2,7 +2,7 @@ import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { dieselHardware, turboSpec } from "./vehicles/dieselParts";
 import { installed, compatible, parts } from "./store";
 import { performancePartIds } from "./parts/mechanical";
-import { vehicleRegistry as catalog } from "./vehicles/catalog";
+import { registryForVehicle } from "./vehicles/catalog";
 import { applyConversion, conversionComponents, type ConversionComponent } from "./vehicles/fitment";
 import type { VehicleConfiguration, EngineDefinition } from "./vehicles/definitions";
 import { stockPhysics } from "./physics/vehicle";
@@ -25,6 +25,7 @@ export function replace(p: PlayerProgression, car: OwnedVehicle) {
 export function quote(current: VehicleConfiguration, patch: Partial<VehicleConfiguration>) {
   const parts: ConversionComponent[] = [];
   const target = { ...current, ...patch };
+  const catalog = registryForVehicle(current.vehicleId);
   for (let i = 0; i <= Object.keys(conversionComponents).length; i++) {
     try {
       return applyConversion(current, Number.MAX_SAFE_INTEGER, target, catalog.resolveConfiguration, parts);
@@ -37,6 +38,7 @@ export function quote(current: VehicleConfiguration, patch: Partial<VehicleConfi
   throw new Error("Incompatible conversion");
 }
 export function conversionPreview(car: OwnedVehicle, patch: Partial<VehicleConfiguration>) {
+  const catalog = registryForVehicle(car.configuration.vehicleId);
   const before = catalog.resolveConfiguration(car.configuration);
   const request = { ...patch };
   if (request.layout === before.drive.layout) delete request.layout;
@@ -77,6 +79,7 @@ export function dyno(engine: EngineDefinition, ecu = stockEcu(engine)) {
   };
 }
 export function fitted(id: string, p?: PlayerProgression) {
+  const catalog = registryForVehicle(id);
   const owned = active(p, id);
   const ids = performancePartIds(owned?.installed);
   const car = owned ? { ...owned, installed: ids } : undefined;

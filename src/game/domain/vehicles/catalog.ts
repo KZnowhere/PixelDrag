@@ -4,8 +4,7 @@ import { validateCalibration } from "../powertrain/engine";
 import { prototypeCatalog } from "./stock";
 import { assembleVehicleContent, type ContentLibrary } from "./contentPackage";
 import { vehiclePackages } from "../../content/vehicles";
-import { contentEngines, contentTransmissions } from "../../content/components";
-import { sharedEngines, sharedTransmissions } from "../../content/components/shared";
+import { powertrainLibrary } from "../../content/components/library";
 export { prototypeCatalog } from "./stock";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
 import { prototypeVehicle, validateVehicle } from "../vehicle";
@@ -115,14 +114,24 @@ export function createContentVehicleRegistry(legacy: VehicleCatalog, library: Co
 }
 /** Package-only registry for release-facing callers. Temporary compatibility resolver below
  * remains until historical saves and fixture-dependent consumers are migrated. */
+const packagedContent: ContentLibrary = { vehicles: vehiclePackages, ...powertrainLibrary };
 export const packageVehicleContent = createContentVehicleRegistry(
-  { vehicles: [], engines: sharedEngines, transmissions: sharedTransmissions },
-  { vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions },
+  { vehicles: [], engines: [], transmissions: [] },
+  packagedContent,
 );
 export const packageVehicleRegistry = packageVehicleContent.registry;
 
-export const vehicleContent = createContentVehicleRegistry(prototypeCatalog, {
-  vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions,
-});
+// Transitional chassis compatibility only. Powertrain data is no longer
+// sourced from the prototype container even for historical saves.
+export const vehicleContent = createContentVehicleRegistry(
+  { vehicles: prototypeCatalog.vehicles, engines: [], transmissions: [] },
+  packagedContent,
+);
 export const vehicleRegistry = vehicleContent.registry;
 export const DEFAULT_VEHICLE_ID = prototypeVehicle.id;
+
+/** Independently packaged models use their own registry for mechanical work.
+ * The fallback is temporary until historical save and fixture migration is complete. */
+export function registryForVehicle(id: string) {
+  return packageVehicleContent.getPackage(id) ? packageVehicleRegistry : vehicleRegistry;
+}
