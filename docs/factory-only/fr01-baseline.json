@@ -1,0 +1,477 @@
+{
+  "baseCommit": "e9fd90557494d9198b56eeb20e0f848ef8639e83",
+  "scope": "Static source baseline; no execution, no production changes",
+  "factory": {
+    "vehicleId": "kairo-d300-ec-2026",
+    "engineId": "kd30-t",
+    "transmissionId": "kd6-manual",
+    "layout": "RWD",
+    "priceCredits": 12500,
+    "massKg": 1790,
+    "wheelbaseM": 3.125,
+    "centerOfGravityHeightM": 0.68,
+    "clearanceMm": 190,
+    "tire": "215/70 R15 street, 205 kPa",
+    "springRateNm": 73500,
+    "dampingNsM": 5200,
+    "finalDrive": 3.727,
+    "forwardRatios": [
+      4.508,
+      2.449,
+      1.474,
+      1,
+      0.726,
+      0.578
+    ],
+    "rideHeightOffsetMm": [
+      -45,
+      30
+    ]
+  },
+  "parts": [
+    {
+      "id": "sport",
+      "slot": "Tires",
+      "name": "Sport",
+      "price": 360,
+      "stat": "1.09 μ"
+    },
+    {
+      "id": "radial",
+      "slot": "Tires",
+      "name": "Drag radial",
+      "price": 700,
+      "stat": "1.35 μ"
+    },
+    {
+      "id": "slick",
+      "slot": "Tires",
+      "name": "Drag slick",
+      "price": 940,
+      "stat": "1.53 μ"
+    },
+    {
+      "id": "rally",
+      "slot": "Springs",
+      "name": "Street coil",
+      "price": 450,
+      "stat": "70 kN/m"
+    },
+    {
+      "id": "circuit",
+      "slot": "Springs",
+      "name": "Race coil",
+      "price": 820,
+      "stat": "85 kN/m"
+    },
+    {
+      "id": "gold",
+      "slot": "Wheels",
+      "name": "Gold mesh",
+      "price": 290,
+      "stat": "8 spoke"
+    },
+    {
+      "id": "snow",
+      "slot": "Wheels",
+      "name": "Ice forged",
+      "price": 360,
+      "stat": "5 spoke"
+    },
+    {
+      "id": "rose",
+      "slot": "Wheels",
+      "name": "Rose dish",
+      "price": 320,
+      "stat": "4 spoke"
+    },
+    {
+      "id": "titanium",
+      "slot": "Exhaust",
+      "name": "Burnt tip",
+      "price": 250,
+      "stat": "Titanium"
+    },
+    {
+      "id": "bore",
+      "slot": "Block",
+      "name": "Big bore block",
+      "price": 1650,
+      "stat": "+6% swept volume"
+    },
+    {
+      "id": "alloy",
+      "slot": "Pistons",
+      "name": "Alloy pistons",
+      "price": 480,
+      "stat": "−8% inertia"
+    },
+    {
+      "id": "rods",
+      "slot": "Rods",
+      "name": "Titanium rods",
+      "price": 640,
+      "stat": "−5% inertia"
+    },
+    {
+      "id": "crank",
+      "slot": "Crank",
+      "name": "Light crank",
+      "price": 720,
+      "stat": "−12% inertia"
+    },
+    {
+      "id": "cam",
+      "slot": "Cam",
+      "name": "Long duration cam",
+      "price": 590,
+      "stat": "High RPM flow"
+    },
+    {
+      "id": "port",
+      "slot": "Head",
+      "name": "Ported head",
+      "price": 840,
+      "stat": "+4% flow"
+    },
+    {
+      "id": "valve",
+      "slot": "Valves",
+      "name": "Roller followers",
+      "price": 340,
+      "stat": "−15% friction"
+    },
+    {
+      "id": "turbo",
+      "slot": "Induction",
+      "name": "Quick spool turbo",
+      "price": 1450,
+      "stat": "Earlier boost"
+    },
+    {
+      "id": "blower",
+      "slot": "Induction",
+      "name": "Belt blower",
+      "price": 1570,
+      "stat": "45 kPa"
+    },
+    {
+      "id": "cooler",
+      "slot": "Charge",
+      "name": "Intercooler",
+      "price": 600,
+      "stat": "Denser charge"
+    },
+    {
+      "id": "jets",
+      "slot": "Fuel",
+      "name": "Fast injectors",
+      "price": 390,
+      "stat": "−20% lag"
+    },
+    {
+      "id": "pump",
+      "slot": "Pump",
+      "name": "High flow pump",
+      "price": 490,
+      "stat": "High RPM fuel"
+    },
+    {
+      "id": "ecu",
+      "slot": "ECU",
+      "name": "Sport ECU",
+      "price": 670,
+      "stat": "−18% lag"
+    },
+    {
+      "id": "header",
+      "slot": "Exhaust",
+      "name": "Equal length header",
+      "price": 530,
+      "stat": "Midrange flow"
+    },
+    {
+      "id": "rad",
+      "slot": "Cooling",
+      "name": "Race radiator",
+      "price": 600,
+      "stat": "Faster cooling"
+    },
+    {
+      "id": "clutch",
+      "slot": "Clutch",
+      "name": "Twin plate",
+      "price": 800,
+      "stat": "−18% shift time"
+    },
+    {
+      "id": "stall",
+      "slot": "Converter",
+      "name": "High stall converter",
+      "price": 850,
+      "stat": "+0.25 stall"
+    },
+    {
+      "id": "lsd",
+      "slot": "Differential",
+      "name": "Torque bias kit",
+      "price": 710,
+      "stat": "Limited slip"
+    },
+    {
+      "id": "shaft",
+      "slot": "Shaft",
+      "name": "Carbon driveshaft",
+      "price": 590,
+      "stat": "−18% inertia"
+    },
+    {
+      "id": "axles",
+      "slot": "Axles",
+      "name": "Race half shafts",
+      "price": 650,
+      "stat": "+20% capacity"
+    },
+    {
+      "id": "case",
+      "slot": "Transfer",
+      "name": "Low loss transfer",
+      "price": 820,
+      "stat": "+3% efficiency"
+    },
+    {
+      "id": "discs",
+      "slot": "Brakes",
+      "name": "Track brakes",
+      "price": 710,
+      "stat": "8200 Nm"
+    },
+    {
+      "id": "strip",
+      "slot": "Mass",
+      "name": "Interior strip",
+      "price": 500,
+      "stat": "−45 kg"
+    },
+    {
+      "id": "n2o",
+      "slot": "Nitrous",
+      "name": "Wet nitrous kit",
+      "price": 1250,
+      "stat": "4 s charge"
+    },
+    {
+      "id": "lock",
+      "slot": "Launch",
+      "name": "Line lock",
+      "price": 300,
+      "stat": "Front hold"
+    },
+    {
+      "id": "trans",
+      "slot": "Launch",
+      "name": "Transbrake",
+      "price": 760,
+      "stat": "Stage hold"
+    },
+    {
+      "id": "kd-vgt",
+      "slot": "Induction",
+      "name": "KD quick vane",
+      "price": 1550,
+      "stat": "205 kPa"
+    },
+    {
+      "id": "kd-big",
+      "slot": "Induction",
+      "name": "KD race turbo",
+      "price": 3100,
+      "stat": "335 kPa"
+    },
+    {
+      "id": "kd-compound",
+      "slot": "Induction",
+      "name": "KD compound",
+      "price": 5800,
+      "stat": "500 kPa"
+    },
+    {
+      "id": "kd-fuel",
+      "slot": "Fuel",
+      "name": "KD injectors",
+      "price": 860,
+      "stat": "185 mg"
+    },
+    {
+      "id": "kd-rail",
+      "slot": "Fuel",
+      "name": "KD race injectors",
+      "price": 2600,
+      "stat": "315 mg"
+    },
+    {
+      "id": "kd-pump",
+      "slot": "Pump",
+      "name": "KD dual pump",
+      "price": 1790,
+      "stat": "38 g/s"
+    },
+    {
+      "id": "kd-ice",
+      "slot": "Charge",
+      "name": "KD water cooler",
+      "price": 1700,
+      "stat": "Cold charge"
+    },
+    {
+      "id": "kd-inlet",
+      "slot": "Intake",
+      "name": "KD plenum",
+      "price": 810,
+      "stat": "+12% flow"
+    },
+    {
+      "id": "kd-clutch",
+      "slot": "Clutch",
+      "name": "KD twin disc",
+      "price": 1450,
+      "stat": "1,100 Nm"
+    },
+    {
+      "id": "kd-leaf",
+      "slot": "Springs",
+      "name": "Traction leaves",
+      "price": 950,
+      "stat": "56 kN/m"
+    },
+    {
+      "id": "front-sport",
+      "slot": "Front tires",
+      "name": "Front sport",
+      "price": 210,
+      "stat": "1.09 μ"
+    },
+    {
+      "id": "front-radial",
+      "slot": "Front tires",
+      "name": "Front radial",
+      "price": 420,
+      "stat": "1.35 μ"
+    }
+  ],
+  "recipes": [
+    {
+      "name": "Factory Stock",
+      "transmission": "kd6",
+      "items": [],
+      "tuneSource": "{}",
+      "styleSource": "{}"
+    },
+    {
+      "name": "Street Diesel",
+      "transmission": "kd6",
+      "items": [
+        "kd-vgt",
+        "kd-fuel",
+        "pump",
+        "ecu",
+        "cooler",
+        "rally",
+        "sport",
+        "front-sport",
+        "gold"
+      ],
+      "tuneSource": "{ height: -28, shift: 3800, tc: 35 }",
+      "styleSource": "{ paint: 4, finish: 2, kit: 1, cover: 1, pipe: 1 }"
+    },
+    {
+      "name": "Drag Street",
+      "transmission": "kd6",
+      "items": [
+        "kd-big",
+        "kd-fuel",
+        "kd-pump",
+        "ecu",
+        "cooler",
+        "kd-inlet",
+        "port",
+        "kd-clutch",
+        "lsd",
+        "radial",
+        "front-sport",
+        "rose",
+        "rad",
+        "lock",
+        "axles"
+      ],
+      "tuneSource": "{ height: -35, shift: 3950, tc: 60, gate0: 40, gate1: 75, final: 3.38, damping: 5700 }",
+      "styleSource": "{ paint: 5, finish: 1, kit: 1, stripe: 2, cover: 1, wing: 2, pipe: 2, flares: 1 }"
+    },
+    {
+      "name": "Pro Diesel Drag",
+      "transmission": "kdDrag",
+      "items": [
+        "kd-compound",
+        "kd-rail",
+        "kd-pump",
+        "ecu",
+        "kd-ice",
+        "kd-inlet",
+        "rad",
+        "port",
+        "cam",
+        "bore",
+        "rods",
+        "alloy",
+        "crank",
+        "valve",
+        "lsd",
+        "shaft",
+        "axles",
+        "kd-leaf",
+        "slick",
+        "front-sport",
+        "snow",
+        "strip",
+        "trans",
+        "discs"
+      ],
+      "tuneSource": "{ height: -40, shift: 4030, tc: 65, gate0: 53, gate1: 85, damping: 6200 }",
+      "styleSource": "{ paint: 2, finish: 2, kit: 2, hood: 1, cover: 1, flares: 1, bar: 1, chute: 1,\n      cage: 1, wing: 1, pipe: 2, stripe: 1 }"
+    }
+  ],
+  "protectedSourceBlobs": {
+    "src/game/domain/store.ts": "6d8fd1e7e9924d28c11768481e78803575668340",
+    "src/game/domain/vehicles/dieselParts.ts": "c12aee6a4f54d58fd60ddbd4e30348b4b84add92",
+    "src/game/domain/parts/registry.ts": "0c8e1f1372f9cdb6a2dd715050a6f2fbedfa8413",
+    "src/game/domain/parts/style.ts": "b8fb4080836bcac41dbe36facf1f9345ba337e7b",
+    "src/game/domain/parts/wheels.ts": "f9b9facfc24756111b0bfa01fb660c6eadf7c0fc",
+    "src/game/domain/vehicles/kairoBuilds.ts": "72f6ac0b540c0dd0adc4eaa2a45c3edd0667e0f6",
+    "src/game/domain/vehicles/fitment.ts": "b668d537371a17995f7ae2989265652b0ac916fb",
+    "src/game/domain/tuning.ts": "5068e4615d6f2a6986cbd3b354c6f773ff019542",
+    "src/game/domain/workshop.ts": "7696058bd881cfe189e8cbabcba867182bbf52d6",
+    "src/game/content/components/kd.ts": "96aab2aa4f9974844e46945c4b555128aa6ebe30",
+    "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/index.ts": "8747080a703152572ffd16ec24860157c545413c",
+    "src/game/domain/vehicles/catalog.ts": "441923200fb561c16161a22c3672cf655b46a860",
+    "src/game/presentation/art/d300.ts": "2a8bc27235cec230a4b042991c0c8a5f220154df",
+    "src/game/presentation/art/car.ts": "19be5ccd8c03f824ec98783cd6ca8ebbd2d6d140",
+    "src/game/presentation/art/visualLayout.ts": "e4454b8c68deab1fa405800d29c4cd95d60959ef",
+    "src/game/presentation/art/motion.ts": "fb6e30c6370dbfa18965f5a9ae1c63ff4f6184bb",
+    "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/manifest.json": "60557ad6f344480801c57dfe431b7d977573e879"
+  },
+  "existingWheelCatalogSource": [
+    "function wheel<Id extends `wheel_${string}`>(",
+    "  wheel(\"wheel_01\", 300, \"bronze\", \"thick\", 6),",
+    "  wheel(\"wheel_02\", 300, \"bronze\", \"slim\", 10),",
+    "  wheel(\"wheel_03\", 300, \"gunmetal\", \"sculpted\", 10),",
+    "  wheel(\"wheel_04\", 300, \"satin-black\", \"concave\", 5),",
+    "  wheel(\"wheel_05\", 300, \"racing-silver\", \"rounded\", 6, 2),",
+    "  wheel(\"wheel_06\", 300, \"titanium-silver\", \"ultra-slim\", 10),"
+  ],
+  "existingStyleSource": "/** Legacy visual-only choices. Numeric indexes and validation are preserved verbatim. */\nexport const styleOptions = {\n  paint: [\"Mint\", \"Ice\", \"Ember\", \"Cherry\", \"Ocean\", \"Violet\"],\n  stripe: [\"Clean\", \"Flash\", \"Club\"],\n  wing: [\"None\", \"GT\", \"Lip\"],\n  kit: [\"Stock\", \"Aero\", \"Sprint\"],\n  wheel: [\"Silver\", \"Gold\", \"White\", \"Rose\"],\n  pipe: [\"Steel\", \"Titanium\"],\n  cage: [\"None\", \"Cross\"],\n  offset: [\"Standard\", \"Wide\"],\n};\nexport const truckOptions = {\n  ...styleOptions,\n  kit: [\"Stock\", \"Street\", \"Drag\"],\n  wheel: [\"Steel\", \"Gold\", \"White\", \"Rose\"],\n  pipe: [\"Steel\", \"Titanium\", \"Side exit\"],\n  custom: [\"Use palette\"],\n  finish: [\"Factory\", \"Matte\", \"Metallic\"],\n  hood: [\"Painted\", \"Carbon\"],\n  flares: [\"Factory\", \"Wide arch\"],\n  cover: [\"Open\", \"Tonneau\"],\n  bar: [\"None\", \"Wheelie bar\"],\n  chute: [\"None\", \"Parachute\"],\n};\nexport type StyleField = keyof typeof truckOptions;\n// Optional additive fields: absent means legacy installed-part visual precedence.\n// Existing style options and index meanings remain unchanged.\nexport type Style = Partial<Record<StyleField | \"wheelOverride\" | \"pipeOverride\", number>>;\nexport function parseStyle(value: unknown, pickup = false): Style {\n  const options: Record<string, readonly string[]> = pickup ? truckOptions : styleOptions;\n  if (!value || typeof value !== \"object\" || Array.isArray(value)) throw new Error(\"Invalid paint\");\n  for (const [k, v] of Object.entries(value)) {\n    const field = k === \"wheelOverride\" ? \"wheel\" : k === \"pipeOverride\" ? \"pipe\" : k;\n    if (\n      !Object.hasOwn(options, field) ||\n      !Number.isInteger(v) ||\n      v < 0 ||\n      v >= (field === \"custom\" ? 0x1000001 : options[field].length)\n    )\n      throw new Error(\"Unknown trim\");\n  }\n  return Object.freeze({ ...value });\n}\n/** Read-only catalog projection. Free style choices are not inventory SKUs.\n * The legacy scope selects the existing style schema; actual model selection remains\n * with the existing caller (Kairo versus generic). No new persistence fields.\n */\nexport type StyleScope = \"generic\" | \"kairo\";\nexport function listStyleOptions(scope: StyleScope) {\n  if (scope !== \"generic\" && scope !== \"kairo\") throw new Error(\"Unknown style scope\");\n  const options = scope === \"kairo\" ? truckOptions : styleOptions;\n  return Object.freeze(Object.entries(options).map(([field, values]) => Object.freeze({\n    kind: \"COSMETIC\" as const,\n    source: \"style\" as const,\n    scope,\n    field: field as StyleField,\n    acquisition: \"free\" as const,\n    choices: Object.freeze(values.map((name, index) => Object.freeze({ index, name }))),\n    ...(field === \"custom\" ? { colorRange: Object.freeze({ min: 0, max: 0x1000000, paletteSentinel: 0 }) } : {}),\n  })));\n}\n",
+  "limitations": [
+    "Not an exhaustive repository tree; code index not available and local Git DNS failed",
+    "Historical benchmark values not rerun",
+    "Separate cosmetic wheel IDs protected by wheel source blob; not parsed into legacy part rows"
+  ]
+}
