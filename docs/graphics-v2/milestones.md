@@ -15,3 +15,6 @@ Completed. Rebuilt the D300 crown, glazing, door stampings, lamps, recessed well
 ### GR05 · cosmetic parts remaster
 
 Completed. Reconstructed steel wheels, sidewalls, tread, visible hardware and the six established rim previews. Exposure samples follow axle velocity. Verified 1,152 rotating axle images, six generated files and 106 cosmetic tests. Inspected the six configurations and confirmed source preservation. A preflight found an incorrect stock-only burnout readout. The correction requires a new browser build.
+### GR06 · materials lighting and shadows
+
+Completed. Added directional environment lighting, soft contact shading, reflection falloff and finish-aware highlights. Type checking caught missing track presets. Added all three, repeated the check and inspected nine lighting samples. The art suite passed 31 cases and the original inventory matched.

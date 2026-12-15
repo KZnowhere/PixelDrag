@@ -35,6 +35,11 @@ const images = await withWheelArt(`
       flares:i%2,wing:i%3,bar:i%2,pipe:i%3,stripe:i%3,cage:i%2,chute:i===5?1:0,finish:i%3},false);
     variants.drawImage(c,(i%2)*800-12,Math.floor(i/2)*300-60,818,382);
   }
-  return {variants:variants.canvas.toDataURL(),truck:showcase(truck,{},false).toDataURL()};
+  const lights=panel(1440,720);
+  for(const [i,light] of ["garage","showroom","water","professional","airport","desert","street","industrial","international"].entries()){
+    const vehicle=showcase(truck,{paint:1},false,3,light);
+    lights.drawImage(vehicle,i%3*480,Math.floor(i/3)*240,480,224);
+  }
+  return {lights:lights.canvas.toDataURL(),variants:variants.canvas.toDataURL(),truck:showcase(truck,{},false).toDataURL()};
 }));
 for(const [name,data] of Object.entries(images)) writeFileSync(process.argv[2]+"/"+name+".png",Buffer.from(data.split(",")[1],"base64"));

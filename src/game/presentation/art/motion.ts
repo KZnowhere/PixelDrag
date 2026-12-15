@@ -1,3 +1,4 @@
+import {groundShadow,type LightRig} from "./materials";
 import type { PhysicsState } from "../../domain/physics/vehicle";
 import type { AxleState } from "../../domain/physics/tire";
 import type { PowertrainState } from "../../domain/powertrain/assembly";
@@ -41,6 +42,7 @@ export class CarAnimation {
     particles: number,
     braking = false,
     diesel = false,
+    light:LightRig="professional",
   ) {
     const m = manifests[id];
     if (!m) return;
@@ -58,7 +60,7 @@ export class CarAnimation {
     ctx.save();
     ctx.translate(left, ground);
     ctx.scale(ratio, ratio);
-    oval("#07091ce3", m.width / 2, 1, m.width * 0.54, 5);
+    groundShadow(ctx,m,details);
     ctx.save();
     const pivotX = m.pickup ? m.pivot.x : m.width / 2;
     const pivotY = m.pickup ? m.pivot.y - m.height : 0;
@@ -67,7 +69,7 @@ export class CarAnimation {
     ctx.translate(-pivotX, -pivotY);
     // Dark wheel wells stay behind the wheels through pitch and ride-height travel.
     if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius, a.radius);
-    ctx.drawImage(vehicleBody(m,look,density), -32, -m.height - 12, m.width+48,m.height+16);
+    ctx.drawImage(vehicleBody(m,look,density,light), -32, -m.height - 12, m.width+48,m.height+16);
     if (m.pickup) {
       const { headlight, taillight, exhaust, sideExit } = m.attachments;
       const pipe = look.pipe === 2 && sideExit ? sideExit : exhaust;

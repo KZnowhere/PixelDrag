@@ -97,6 +97,7 @@ export class StripScene extends Phaser.Scene {
         s.settings.particles,
         (m.launch.participant.lastInput?.brake ?? 0) > 0,
         m.definition.fuel === "diesel",
+        s.trackId,
       );
     }
     const playerManifest = s.selectedVehicleId === null ? undefined : manifests[s.selectedVehicleId];
@@ -117,6 +118,7 @@ export class StripScene extends Phaser.Scene {
       s.settings.particles,
       s.tick > 0 && this.runtime.getPedals().brake > 0,
       this.runtime.getSetup().powertrain.engine.fuel === "diesel",
+        s.trackId,
       );
     } else delete this.game.canvas.dataset.playerVisualKey;
     this.image.setPosition(

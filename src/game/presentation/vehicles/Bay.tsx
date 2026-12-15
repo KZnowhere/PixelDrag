@@ -29,7 +29,7 @@ export function Bay({
   return (
     <div ref={ref} className="bay">
       <div className="platform">
-        <Car id={id} look={look} />
+        <Car id={id} look={look} light={showroom?"showroom":"garage"} />
       </div>
       {children}
     </div>
