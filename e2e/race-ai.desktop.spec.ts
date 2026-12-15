@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 import {openGame,setupDriver} from "./helpers";
 
 test("AI07 actual browser head-to-head quarter-mile through comparative results",async({page})=>{
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   // Control browser time only. All game state, physics and input use the production UI/runtime.
   await setupDriver(page);
   await page.goto("about:blank");

@@ -9,15 +9,15 @@ test("F14 real browser wallet CAS, duplicate retry, quota and reload",async({pag
  await page.goto("/wallet-fixture");await page.addScriptTag({content:code});
  await page.evaluate(()=>window.walletTest.create());
  const other=await context.newPage();await other.goto("/wallet-fixture");await other.addScriptTag({content:code});
- const a:TransactionRequest={id:"buy-a",kind:"vehiclePurchase",reference:"car-a",amount:9000};
- const b:TransactionRequest={id:"buy-b",kind:"vehiclePurchase",reference:"car-b",amount:9000};
+ const a:TransactionRequest={id:"buy-a",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:12500};
+ const b:TransactionRequest={id:"buy-b",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:12500};
  const results=await Promise.all([page.evaluate(a=>window.walletTest.transact(1,a),a),other.evaluate(b=>window.walletTest.transact(1,b),b)]);
  expect(results.filter(r=>r.ok)).toHaveLength(1);
  expect(results.find(r=>!r.ok)).toMatchObject({error:expect.stringContaining("Save changed in another tab")});
  const winner=results[0].ok?a:b;
  await page.reload();await page.addScriptTag({content:code});
  const before=await page.evaluate(()=>window.walletTest.read());
- expect(before.profiles[0].current.progress.player?.credits).toBe(6000);
+ expect(before.profiles[0].current.progress.player?.credits).toBe(2500);
  expect(before.profiles[0].current.progress.player?.ledger?.entries).toHaveLength(1);
  const retry=await page.evaluate(w=>window.walletTest.transact(1,w),winner);
  expect(retry).toMatchObject({ok:true,replayed:true});
@@ -30,11 +30,11 @@ test("F14 real browser wallet CAS, duplicate retry, quota and reload",async({pag
  },reward);
  expect(denied).toMatchObject({ok:false,error:expect.stringContaining("Quota")});
  expect(await page.evaluate(()=>window.walletTest.read())).toEqual(before);
- expect(await page.evaluate(r=>window.walletTest.transact(2,r),reward)).toMatchObject({ok:true,receipt:{after:6500}});
+ expect(await page.evaluate(r=>window.walletTest.transact(2,r),reward)).toMatchObject({ok:true,receipt:{after:3000}});
  // Wait for this tab to observe revision 3 before testing duplicate-reference rejection at that revision.
  await expect.poll(()=>other.evaluate(async()=> (await window.walletTest.read()).revision)).toBe(3);
  expect(await other.evaluate(r=>window.walletTest.transact(3,{...r,id:"duplicate"}),reward)).toMatchObject({ok:false,error:expect.stringContaining("already recorded")});
  const end=await other.evaluate(()=>window.walletTest.read());
- expect(end.profiles[0].current.progress.player?.credits).toBe(6500);
+ expect(end.profiles[0].current.progress.player?.credits).toBe(3000);
  expect(end.profiles[0].current.progress.player?.ledger?.entries).toHaveLength(2);
 });
