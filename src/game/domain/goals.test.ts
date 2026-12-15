@@ -2,16 +2,18 @@ import { expect, it } from "vitest";
 import { goals, completeGoals, redeemBlueprint, dailyPrize, monthlyPrize } from "./goals";
 import { emptyProgression, parseProgression, type RaceRecord } from "./progression";
 import { acquire } from "./store";
+import { productionCatalog, fixtureCatalog } from "./vehicles/availability";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 const today = new Date(2026, 10, 30, 23, 59);
 it("counts real wins by local calendar and never pays the same daily or monthly milestone twice", () => {
-  let p = parseProgression(acquire(emptyProgression(), "car1", "vector-saloon"));
+  let p = parseProgression(acquire(emptyProgression(), "car1", kairoId, productionCatalog));
   expect(() => redeemBlueprint(p)).toThrow();
-  const g = goals(p, today);
+  const g = goals(p, today, productionCatalog);
   const finish: RaceRecord = {
     won: true,
     id: "win",
     trackId: "professional",
-    vehicleId: "vector-saloon",
+    vehicleId: kairoId,
     distanceId: g.distance,
     etMs: 15120,
     rtMs: 230,
@@ -27,11 +29,13 @@ it("counts real wins by local calendar and never pays the same daily or monthly 
     p = parseProgression(result.progression);
     expect(completeGoals(p, record, i).bonus).toBe(0);
   }
-  expect(goals(p, today)).toMatchObject({ dailyDone: true, monthlyDone: true, blueprint: true });
+  expect(goals(p, today, productionCatalog)).toMatchObject({ dailyDone: true, monthlyDone: true, blueprint: false, blueprintAvailable: false });
   expect(goals(p, new Date(2026, 11, 1))).toMatchObject({ dailyDone: false, monthlyDone: false, wins: 0 });
-  const claimed = parseProgression(redeemBlueprint(p));
-  expect(goals(claimed, today)).toMatchObject({ owned: true, collection: 2, target: 11 });
-  expect(claimed.activeVehicleId).toBe("car1");
-  expect(() => redeemBlueprint(claimed)).toThrow();
-  expect(() => redeemBlueprint(acquire(p, "car2", "arc-sport"))).toThrow();
+  const legacy = { ...p, unlocks: ["blueprint-arc"] };
+  expect(goals(legacy, today, productionCatalog)).toMatchObject({ blueprint: true, blueprintAvailable: false, collection: 1, target: 1 });
+  expect(() => redeemBlueprint(legacy, productionCatalog)).toThrow(/retained/);
+  expect(() => redeemBlueprint(legacy, fixtureCatalog)).toThrow(/retained/);
+  expect(legacy.unlocks).toEqual(["blueprint-arc"]);
+  expect(legacy.vehicles).toEqual(p.vehicles);
+  expect(legacy.activeVehicleId).toBe("car1");
 });

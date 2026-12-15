@@ -53,10 +53,10 @@ describe("AI05 seven difficulty levels",()=>{
     expect(mistake.shifts).toEqual([]);
   });
   it("intersects vehicle constraints and preserves stricter conversion caps",()=>{
-    expect(difficultyConstraints(2,{vehicleIds:["prototype-fwd","rail-special"],maxConversionCost:500})).toMatchObject({vehicleIds:["prototype-fwd"],maxConversionCost:500});
+    expect(difficultyConstraints(2,{vehicleIds:["prototype-fwd","rail-special"],maxConversionCost:500})).toMatchObject({vehicleIds:["prototype-fwd","rail-special"],maxConversionCost:500});
     expect(()=>difficultyConstraints(1,{maxConversionCost:-1})).toThrow(RangeError);
     expect(()=>difficultyConstraints(1,{vehicleIds:["unknown"]})).toThrow(RangeError);
     expect(()=>resolveDifficulty(8 as DifficultyLevel)).toThrow(RangeError);
-    expect(()=>createDifficultyOpponent({...request,constraints:{vehicleIds:["rail-special"]}},1,"professional","quarter","pro")).toThrow(/No eligible/);
+    expect(()=>createDifficultyOpponent({...request,constraints:{vehicleIds:[]}},1,"professional","quarter","pro")).toThrow(/No eligible/);
   });
 });

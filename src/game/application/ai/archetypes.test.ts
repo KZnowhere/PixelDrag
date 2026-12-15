@@ -50,8 +50,8 @@ describe("AI06 opponent archetypes and driver tuning",()=>{
       const pool=archetypePool(a.id,difficultyConstraints(level.level));
       for(const v of pool)expect(level.vehicleIds).toContain(v.configuration.vehicleId);
     }
-    expect(archetypePool("high-power-drag",difficultyConstraints(1))).toEqual([]);
-    expect(()=>createDifficultyOpponent(request,1,"professional","quarter","pro","high-power-drag")).toThrow(/No eligible/);
+    expect(archetypePool("high-power-drag",difficultyConstraints(1,{vehicleIds:[]}))).toEqual([]);
+    expect(()=>createDifficultyOpponent({...request,constraints:{vehicleIds:[]}},1,"professional","quarter","pro","high-power-drag")).toThrow(/No eligible/);
     expect(()=>createDifficultyOpponent({...request,constraints:{drivetrains:["FWD"]}},7,"professional","quarter","pro","awd-launch")).toThrow(/No eligible/);
     expect(()=>archetypePool("fwd-sleeper",{},[{...vehicleRegistry.stockConfiguration("prototype-fwd"),engineId:"missing"}])).toThrow(RangeError);
   });

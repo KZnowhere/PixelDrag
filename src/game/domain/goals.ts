@@ -1,6 +1,5 @@
 import { raceDistanceLabels } from "./racing/distances";
 import type { PlayerProgression, RaceRecord } from "./progression";
-import { acquire } from "./store";
 import { playableCatalog } from "./vehicles/availability";
 
 // Local time is an input to the offline rules, never evidence of a verified date.
@@ -30,7 +29,8 @@ export function goals(p: PlayerProgression, date: Date, availability = playableC
     monthlyDone: p.achievements.includes(monthly),
     wins,
     collection: new Set(p.vehicles.filter(v => availability.has(v.configuration.vehicleId)).map(v => v.configuration.vehicleId)).size,
-    blueprintAvailable: availability.has("arc-sport"),
+    // Legacy entitlement only; no vehicle reward is currently defined.
+    blueprintAvailable: false,
     target,
     blueprint: p.unlocks.includes("blueprint-arc"),
     owned: p.vehicles.some((v) => v.configuration.vehicleId === "arc-sport"),
@@ -58,20 +58,15 @@ export function completeGoals(
     earned.push(g.monthly);
     bonus += monthlyPrize;
   }
-  const unlocks = g.blueprintAvailable && !g.blueprint && totalWins >= 3 ? [...p.unlocks, "blueprint-arc"] : p.unlocks;
+  // Retain historical unlock/claim markers; never issue a new retired blueprint.
+  void totalWins;
   return {
-    progression: { ...p, unlocks, achievements: [...earned, ...p.achievements].slice(0, 500) },
+    progression: { ...p, achievements: [...earned, ...p.achievements].slice(0, 500) },
     bonus,
   };
 }
-export function redeemBlueprint(p: PlayerProgression, availability = playableCatalog) {
-  if (!availability.has("arc-sport")) throw Error("Legacy blueprint retained; reward vehicle unavailable");
-  if (!p.unlocks.includes("blueprint-arc") || p.unlocks.includes("claimed-arc") || p.bracket)
-    throw Error("Blueprint unavailable");
-  const grant = acquire(p, "blueprint-arc", "arc-sport", availability);
-  return {
-    ...grant,
-    activeVehicleId: p.activeVehicleId ?? grant.activeVehicleId,
-    unlocks: [...p.unlocks, "claimed-arc"],
-  };
+/** Compatibility entry point for old callers; this reward can no longer be redeemed. */
+export function redeemBlueprint(p: PlayerProgression, availability = playableCatalog): never {
+  void p; void availability;
+  throw Error("Legacy blueprint retained; reward vehicle unavailable");
 }

@@ -13,25 +13,22 @@ export interface DifficultyProfile {
   readonly mistakeProbability:number; readonly tuningQuality:number; readonly conversionBudget:number; readonly rewardMultiplier:number;
   readonly vehicleIds:readonly string[];
 }
-// Historical calibration pools for isolated fixtures only. Production does not use these IDs.
-const entry=["prototype-fwd","vector-saloon","mesa-pickup"];
-const mid=[...entry,"prototype-rwd","prototype-awd-diesel","arc-sport","iron-eight","foundry-68"];
-const high=[...mid,"flare-gt","apex-r","rail-special"];
+// Difficulty describes skill and conversion budget, not a list of vehicle models.
 function profile(level:DifficultyLevel,name:string,delay:[number,number],rpm:number,clutch:number,bias:number,error:number,
-    throttle:number,slip:number,slipThrottle:number,mistake:number,quality:number,budget:number,reward:number,ids:readonly string[]):DifficultyProfile{
+    throttle:number,slip:number,slipThrottle:number,mistake:number,quality:number,budget:number,reward:number):DifficultyProfile{
   return Object.freeze({level,name,reactionMinTicks:delay[0],reactionMaxTicks:delay[1],launchRpmFraction:rpm,clutchReleaseTicks:clutch,
     shiftBiasFraction:bias,shiftErrorFraction:error,throttle,slipThreshold:slip,slipThrottle,mistakeProbability:mistake,tuningQuality:quality,
-    conversionBudget:budget,rewardMultiplier:reward,vehicleIds:Object.freeze([...ids])});
+    conversionBudget:budget,rewardMultiplier:reward,get vehicleIds(){return Object.freeze(playableCatalog.listVehicles().map(v=>v.id));}});
 }
 // Provisional game calibration. Settlement applies a square-root curve to these weights.
 export const difficulties=Object.freeze([
-  profile(1,"Rookie",[24,48],.45,15,-.16,.065,.78,.95,.75,.04,.20,0,1,entry),
-  profile(2,"Easy",[18,36],.49,12,-.13,.05,.83,.88,.78,.03,.33,1000,2,entry),
-  profile(3,"Normal",[14,28],.53,9,-.10,.04,.88,.80,.81,.02,.46,2500,4,mid),
-  profile(4,"Hard",[10,21],.56,7,-.07,.03,.92,.74,.84,.012,.60,5000,10,mid),
-  profile(5,"Expert",[7,15],.59,5,-.04,.02,.95,.70,.87,.007,.75,8000,20,high),
-  profile(6,"Pro",[4,10],.62,4,-.015,.01,.98,.66,.89,.003,.90,12000,40,high),
-  profile(7,"Legendary",[2,5],.64,3,0,.005,1,.62,.91,0,1,20000,100,high),
+  profile(1,"Rookie",[24,48],.45,15,-.16,.065,.78,.95,.75,.04,.20,0,1),
+  profile(2,"Easy",[18,36],.49,12,-.13,.05,.83,.88,.78,.03,.33,1000,2),
+  profile(3,"Normal",[14,28],.53,9,-.10,.04,.88,.80,.81,.02,.46,2500,4),
+  profile(4,"Hard",[10,21],.56,7,-.07,.03,.92,.74,.84,.012,.60,5000,10),
+  profile(5,"Expert",[7,15],.59,5,-.04,.02,.95,.70,.87,.007,.75,8000,20),
+  profile(6,"Pro",[4,10],.62,4,-.015,.01,.98,.66,.89,.003,.90,12000,40),
+  profile(7,"Legendary",[2,5],.64,3,0,.005,1,.62,.91,0,1,20000,100),
 ]);
 export function resolveDifficulty(level:DifficultyLevel):DifficultyProfile {
   const result=difficulties.find(p=>p.level===level);
@@ -54,7 +51,7 @@ export function difficultyConstraints(level:DifficultyLevel,c:OpponentConstraint
   // Preserve invalid supplied IDs for the authoritative validator; do not silently sanitize.
   if(c.vehicleIds!==undefined&&(!Array.isArray(c.vehicleIds)||!Array.from(c.vehicleIds).every(id=>vehicleRegistry.listVehicles().some(v=>v.id===id))))throw new RangeError("Invalid opponent vehicle IDs");
   if(c.maxConversionCost!==undefined&&(!Number.isSafeInteger(c.maxConversionCost)||c.maxConversionCost<0))throw new RangeError("Invalid opponent conversion limit");
-  const ids=availability.fixtures?p.vehicleIds:availability.listVehicles().map(v=>v.id);
+  const ids=availability.listVehicles().map(v=>v.id);
   return Object.freeze({...c,vehicleIds:Object.freeze(ids.filter(id=>availability.has(id)&&(c.vehicleIds===undefined||c.vehicleIds.includes(id)))),
     maxConversionCost:Math.min(p.conversionBudget,c.maxConversionCost??Infinity)});
 }

@@ -79,8 +79,9 @@ export function eligibleOpponentVehicles(constraints:OpponentConstraints={},conf
   const eligible=new Map<string,OpponentVehicle>();
   for(const config of source){
     if(!config)throw new RangeError("Invalid opponent configuration");
+    // Unavailable models are not mechanically resolved during active selection.
+    if(!availability.has(config.vehicleId))continue;
     const v=candidate(config);
-    if(!availability.has(v.configuration.vehicleId))continue;
     if(matches(constraints.vehicleIds,v.configuration.vehicleId)&&matches(constraints.drivetrains,v.drivetrain)&&
       matches(constraints.categories,v.category)&&matches(constraints.fuels,v.fuel)&&
       v.massKg<=(constraints.maxMassKg??Infinity)&&v.conversionCost<=(constraints.maxConversionCost??Infinity))
