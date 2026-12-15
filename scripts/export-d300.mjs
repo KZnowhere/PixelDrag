@@ -1,5 +1,5 @@
 // From the repository root with Node 22, run CHROMIUM_PATH=/usr/bin/chromium node scripts/export-d300.mjs.
-// This exports the same integer raster and part recipes as the live garage.
+// This exports the factory raster and historical documentation samples, not selectable builds.
 // It never approves a package or edits its reviews.
 import { chromium } from "@playwright/test";
 import { buildSync } from "esbuild";
@@ -18,9 +18,9 @@ const bundle = buildSync({
     import { acquire, appearance } from "./src/game/domain/store";
     import { createCatalogAvailability } from "./src/game/domain/vehicles/availability";
     import { emptyProgression } from "./src/game/domain/progression";
-    import { kairoBuilds, planKairoBuild } from "./src/game/domain/vehicles/kairoBuilds";
+    import { historicalLoadouts, materializeHistoricalLoadout } from "./src/game/domain/vehicles/historicalLoadouts.testSupport";
     const m = manifests[kairoId], garage = acquire(emptyProgression(), "sample", kairoId, createCatalogAvailability([kairoId]));
-    const looks = kairoBuilds.map(recipe => appearance(planKairoBuild(garage, "sample", recipe).car));
+    const looks = historicalLoadouts.map(recipe => appearance(materializeHistoricalLoadout(garage, "sample", recipe).car));
     const master = () => surface(384, 160);
     const x = 66, y = 39;
     const bodyLayer = look => {

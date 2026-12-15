@@ -10,12 +10,12 @@ export function shopTabFromQuery(value: string | null): ShopTab {
   }
 }
 export const workshopTabs = ["Overview", "Performance", "Appearance"] as const;
-export type WorkshopTab = (typeof workshopTabs)[number] | "Presets";
+export type WorkshopTab = (typeof workshopTabs)[number];
 export function workshopTabFromQuery(value: string | null): WorkshopTab {
   switch (value?.toLowerCase()) {
     case "build": case "performance": return "Performance";
     case "style": case "appearance": return "Appearance";
-    case "presets": return "Presets";
+    case "presets": return "Overview"; // Retired complete-build route.
     default: return "Overview";
   }
 }

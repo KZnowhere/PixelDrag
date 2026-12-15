@@ -13,7 +13,7 @@ describe("CP05 storefront navigation", () => {
     expect(workshopTabFromQuery("build")).toBe("Performance");
     expect(workshopTabFromQuery("style")).toBe("Appearance");
     expect(workshopTabFromQuery(null)).toBe("Overview");
-    expect(workshopTabFromQuery("presets")).toBe("Presets");
+    expect(workshopTabFromQuery("presets")).toBe("Overview");
   });
   it("keeps all 47 real catalog parts in disjoint shop sections", () => {
     const cosmetic = rowsForTab(rows,"Cosmetics"), mechanical = rowsForTab(rows,"Performance");

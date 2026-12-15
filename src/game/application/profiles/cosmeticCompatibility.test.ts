@@ -1,3 +1,5 @@
+import { historicalLoadouts, materializeHistoricalLoadout } from "../../domain/vehicles/historicalLoadouts.testSupport";
+import { conversionPreview } from "../../domain/workshop";
 import { rimSelection, wheelCatalog } from "../../domain/parts/wheels";
 import { describe,it,expect,vi } from "vitest";
 import { createProfileRepository,parseProfileSnapshot,type ProfileStore } from "./repository";
@@ -166,4 +168,36 @@ describe("axle cosmetics with the shared profile ledger",()=>{
     expect(appearance(fitted.vehicles[0])).toMatchObject({wheel:2,pipe:1,rims:{front:choice,rear:choice}});
     expect(parseProgression(equipRims(fitted,car,"both",null,availability))).toEqual(parseProgression(base));
   });
+});
+
+
+it("FR03 rejects retired bundled service inventory grants without charging the wallet", async () => {
+  const {repo,store}=fixture();
+  await repo.create(0,doc());
+  const before=await repo.read();
+  const bundle={id:"retired-build",kind:"service" as const,reference:"truck",amount:header.price+tip.price};
+  await expect(repo.transact(1,id,bundle,time,p=>stock(stock(p,header,1),tip,1))).rejects.toThrow("Inventory changes require a valid parts transaction");
+  expect(await repo.read()).toEqual(before);
+  expect(store.commit).toHaveBeenCalledTimes(1);
+  const purchase={id:"individual-header",kind:"partPurchase" as const,reference:header.id,amount:header.price};
+  await repo.transact(1,id,purchase,time,p=>toggle(stock(p,header,1),p.vehicles[0],header,availability));
+  const saved=(await repo.get(id))!.current.progress.player!;
+  expect(saved.credits).toBe(doc().progress.player!.credits-header.price);
+  expect(saved.progression?.vehicles[0].installed).toEqual([header.id]);
+});
+
+
+it("FR03 rejects even the previously canonical Street Diesel service quote", async () => {
+  const {repo,store}=fixture();
+  await repo.create(0,doc());
+  const before=await repo.read();
+  const p=before.profiles[0].current.progress.player!.progression!;
+  const loadout=historicalLoadouts[1];
+  const candidate=materializeHistoricalLoadout(p,"truck",loadout);
+  const conversion=conversionPreview(p.vehicles[0],{transmissionId:loadout.transmissionId,layout:"RWD"});
+  const amount=conversion.cost+loadout.items.reduce((sum,partId)=>sum+parts.find(part=>part.id===partId)!.price,0);
+  await expect(repo.transact(1,id,{id:"old-canonical-quote",kind:"service",reference:"truck",amount},time,()=>candidate.next))
+    .rejects.toThrow("Inventory changes require a valid parts transaction");
+  expect(await repo.read()).toEqual(before);
+  expect(store.commit).toHaveBeenCalledTimes(1);
 });

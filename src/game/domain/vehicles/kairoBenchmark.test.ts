@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { createCatalogAvailability } from "./availability";
 import { acquire } from "../store";
 import { emptyProgression } from "../progression";
-import { kairoBuilds, planKairoBuild } from "./kairoBuilds";
+import { historicalLoadouts, materializeHistoricalLoadout } from "./historicalLoadouts.testSupport";
 import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { conversionPreview, fitted, replace } from "../workshop";
 import { calibrate } from "../tuning";
@@ -16,7 +16,7 @@ import { advanceTelemetry, beginTelemetry } from "../racing/telemetry";
 // Use the game timing beams, 66 ft trap zones and driven-axle slip collector.
 // Like the class benchmark, start at rest in neutral with no rollout or reaction time.
 const p = acquire(emptyProgression(), "truck", kairoId, createCatalogAvailability([kairoId]));
-function measure(build: ReturnType<typeof planKairoBuild>, awd = false) {
+function measure(build: ReturnType<typeof materializeHistoricalLoadout>, awd = false) {
   const { car } = build;
   const configuration = awd ? conversionPreview(car, { layout: "AWD" }).configuration : car.configuration;
   const setup = calibrate(fitted(kairoId, replace(build.next, { ...car, configuration })), car.tune);
@@ -54,8 +54,8 @@ function measure(build: ReturnType<typeof planKairoBuild>, awd = false) {
   };
 }
 
-it("finishes all timed beams for each recipe and measures the AWD launch", () => {
-  const builds = kairoBuilds.map(r => planKairoBuild(p, "truck", r));
+it("finishes all timed beams for each historical loadout and measures the AWD launch", () => {
+  const builds = historicalLoadouts.map(r => materializeHistoricalLoadout(p, "truck", r));
   const results = [...builds.map(b => measure(b)), measure(builds[0], true)];
   for (const row of results) {
     expect(row.sixty).toBeLessThan(row.hundred);
