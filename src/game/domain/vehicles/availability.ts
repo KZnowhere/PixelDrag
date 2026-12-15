@@ -7,11 +7,12 @@ export const releasedVehicleIds = vehicleLifecycle.releasedIds();
 
 export function createCatalogAvailability(ids: readonly string[], fixtures = false,
   resolver: Pick<typeof vehicleRegistry, "getVehicle"> = vehicleRegistry) {
+  if (fixtures) throw new Error("Prototype fixture catalogs are no longer supported");
   const unique = new Set(ids);
   if (unique.size !== ids.length) throw new Error("Duplicate available vehicle");
   const vehicles = Object.freeze(ids.map(id => resolver.getVehicle(id)));
   return Object.freeze({
-    fixtures,
+    fixtures: false as const,
     listVehicles: () => vehicles,
     listByCategory: (category: VehicleCategory) => {
       categoryRegistry.get(category);
@@ -34,11 +35,6 @@ export const productionCatalog = createCatalogAvailability(releasedVehicleIds, f
 /** All normal environments, including Vitest, use the released catalog.
  * No environment variable, query parameter, or local save can select a prototype. */
 export const playableCatalog = productionCatalog;
-
-/** @deprecated Empty migration shim for unmigrated historical tests only.
- * No playable fixture definitions are registered here. Delete after migrating
- * the remaining legacy assertions; never use this as an application catalog. */
-export const fixtureCatalog = createCatalogAvailability([]);
 
 type Ownership = { readonly vehicles: readonly { readonly id: string; readonly configuration: { readonly vehicleId: string } }[] };
 /** Keep existing legacy records valid; reject newly acquired or substituted chassis. */

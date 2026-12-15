@@ -10,20 +10,11 @@ import { isRetiredPrototypeId } from "./vehicles/retiredIds";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
 
-const prices = {
-  coupe: 5200,
-  hatchback: 3100,
-  sedan: 3600,
-  sports: 7000,
-  muscle: 6400,
-  supercar: 10800,
-  hypercar: 13300,
-  "diesel-truck": 7100,
-  pickup: 4700,
-  classic: 4200,
-  drag: 9950,
-};
-export const price = (v: ChassisDefinition) => packageVehicleContent.getPackage(v.id)?.priceCredits ?? prices[v.category];
+export function price(v: ChassisDefinition) {
+  const pkg = packageVehicleContent.getPackage(v.id);
+  if (!pkg) throw new Error("Vehicle has no authored content price: " + v.id);
+  return pkg.priceCredits;
+}
 /** Original single-slot items. Independent axle selections live on the owned vehicle. */
 export const parts = [
   { id: "sport", slot: "Tires", name: "Sport", price: 360, stat: "1.09 μ" },

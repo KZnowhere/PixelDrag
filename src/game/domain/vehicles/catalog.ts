@@ -1,13 +1,11 @@
 import { resolveInstallation, validateEnginePackage, validateTransmissionFitment } from "./fitment";
 import { gearboxKinds } from "../powertrain/transmission";
 import { validateCalibration } from "../powertrain/engine";
-import { prototypeCatalog } from "./stock";
 import { assembleVehicleContent, type ContentLibrary } from "./contentPackage";
 import { vehiclePackages } from "../../content/vehicles";
 import { powertrainLibrary } from "../../content/components/library";
-export { prototypeCatalog } from "./stock";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
-import { prototypeVehicle, validateVehicle } from "../vehicle";
+import { validateVehicle } from "../vehicle";
 import type { ChassisDefinition, EngineDefinition, TransmissionDefinition, VehicleCatalog, VehicleConfiguration } from "./definitions";
 
 const fail = (message: string): never => { throw new RangeError(message); };
@@ -112,8 +110,7 @@ export function createContentVehicleRegistry(legacy: VehicleCatalog, library: Co
     listByCategory: content.listByCategory,
   });
 }
-/** Package-only registry for release-facing callers. Temporary compatibility resolver below
- * remains until historical saves and fixture-dependent consumers are migrated. */
+/** One canonical package registry. Historical save IDs are not vehicle definitions. */
 const packagedContent: ContentLibrary = { vehicles: vehiclePackages, ...powertrainLibrary };
 export const packageVehicleContent = createContentVehicleRegistry(
   { vehicles: [], engines: [], transmissions: [] },
@@ -121,17 +118,11 @@ export const packageVehicleContent = createContentVehicleRegistry(
 );
 export const packageVehicleRegistry = packageVehicleContent.registry;
 
-// Transitional chassis compatibility only. Powertrain data is no longer
-// sourced from the prototype container even for historical saves.
-export const vehicleContent = createContentVehicleRegistry(
-  { vehicles: prototypeCatalog.vehicles, engines: [], transmissions: [] },
-  packagedContent,
-);
-export const vehicleRegistry = vehicleContent.registry;
-export const DEFAULT_VEHICLE_ID = prototypeVehicle.id;
+export const vehicleContent = packageVehicleContent;
+export const vehicleRegistry = packageVehicleRegistry;
 
-/** Independently packaged models use their own registry for mechanical work.
- * The fallback is temporary until historical save and fixture migration is complete. */
+/** Retained public resolver name; no secondary registry or retired chassis fallback. */
 export function registryForVehicle(id: string) {
-  return packageVehicleContent.getPackage(id) ? packageVehicleRegistry : vehicleRegistry;
+  vehicleRegistry.getVehicle(id);
+  return vehicleRegistry;
 }

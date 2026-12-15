@@ -30,6 +30,7 @@ function run(label, script) {
   if (result.error) console.error(result.error.message);
   return passed;
 }
+run("Prototype source cleanup", "test:prototype:cleanup");
 run("Catalog smoke (isolated)", "test:catalog:smoke");
 run("Lint", "lint");
 run("TypeScript", "typecheck");

@@ -35,11 +35,9 @@ export function settleFinish(
   )
     return player;
   if (!rules || !outcome || outcome === "noContest") return recordFinish(player, pass, outcome);
-  if (!availability.fixtures) {
-    availability.require(pass.vehicleId);
-    if (!before.vehicles.some(v => v.configuration.vehicleId === pass.vehicleId) ||
-        projectVehicleOwnership(before, availability).blockedEvent) throw Error("Unavailable race vehicle or event");
-  }
+  availability.require(pass.vehicleId);
+  if (!before.vehicles.some(v => v.configuration.vehicleId === pass.vehicleId) ||
+      projectVehicleOwnership(before, availability).blockedEvent) throw Error("Unavailable race vehicle or event");
   const { difficulty, cupId, round, rival } = rules;
   const won = outcome === "player";
   const record: RaceRecord = { ...pass, difficulty, cupId, round, rival, won };
@@ -66,7 +64,7 @@ export function settleFinish(
   }
   if (rival) {
     const r = rivalById(rival);
-    if (!availability.fixtures && !available(before, r, availability)) throw Error("Rival unavailable");
+    if (!available(before, r, availability)) throw Error("Rival unavailable");
     if (difficulty !== r.difficulty || pass.distanceId !== r.distance || pass.trackId !== "professional")
       throw Error("Mismatched career event");
     if (won) {

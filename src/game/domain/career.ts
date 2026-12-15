@@ -99,7 +99,7 @@ export function rivalVehicle(r: Rival, availability = playableCatalog): string |
 }
 export function available(p: PlayerProgression, r: Rival, availability = playableCatalog) {
   return rivalVehicle(r, availability) !== null && !p.bracket &&
-    (availability.fixtures || p.vehicles.some(v => availability.has(v.configuration.vehicleId))) &&
+    p.vehicles.some(v => availability.has(v.configuration.vehicleId)) &&
     rivals.slice(0, r.difficulty - 1).every((prior) => beaten(p, prior));
 }
 export function challenge(p: PlayerProgression | undefined, r: Rival, availability = playableCatalog) {

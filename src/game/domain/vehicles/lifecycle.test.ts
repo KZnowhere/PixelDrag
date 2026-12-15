@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { createContentVehicleRegistry, prototypeCatalog } from "./catalog";
+import { createContentVehicleRegistry } from "./catalog";
 import { vehicleAssetRoot, type VehicleContentPackage } from "./contentPackage";
 import { canTransition, createVehicleLifecycleRegistry, releaseGates, releaseReportRoot,
   type ReleaseApproval, type VehicleLifecycleRecord, type VehicleStatus } from "./lifecycle";
 import { vehicleLifecycle } from "./releaseCatalog";
-import { productionCatalog, fixtureCatalog } from "./availability";
+import { productionCatalog, playableCatalog } from "./availability";
 
-const car = prototypeCatalog.vehicles.find(v => v.id === "mesa-pickup")!;
+import { componentInputs, releasedChassis } from "./registryTestInputs";
+import { retiredPrototypeIds } from "./retiredIds";
+const car = releasedChassis;
 const id = "test-lifecycle-pickup";
 const pkg: VehicleContentPackage = {
   schemaVersion: 1, identity: { manufacturer: "Fixture", model: "Pickup", variant: "Test", modelYear: 2026, tags: ["test"] },
@@ -25,13 +27,13 @@ const record = (states: readonly VehicleStatus[]): VehicleLifecycleRecord => ({
   history: states.map(status => ({ status, date: "2026-12-14", reference: "synthetic test" })),
   ...(states.includes("RELEASED") ? { approval } : {}),
 });
-const content = createContentVehicleRegistry(prototypeCatalog, { vehicles: [pkg], engines: [], transmissions: [] });
+const content = createContentVehicleRegistry(componentInputs, { vehicles: [pkg], engines: [], transmissions: [] });
 const packages = content.listPackages();
 describe("VC04 vehicle lifecycle", () => {
   it("production eligibility equals released lifecycle IDs and excludes legacy fixtures", () => {
     expect(productionCatalog.listVehicles().map(v => v.id)).toEqual(vehicleLifecycle.releasedIds());
-    expect(prototypeCatalog.vehicles.every(v => !productionCatalog.has(v.id))).toBe(true);
-    expect(fixtureCatalog.listVehicles()).toHaveLength(11);
+    expect(retiredPrototypeIds.every(id => !productionCatalog.has(id))).toBe(true);
+    expect(playableCatalog).toBe(productionCatalog);
   });
   it("only RELEASED enters production eligibility; retired content remains mechanically resolvable", () => {
     for (let i = 1; i <= sequence.length; i++) {
@@ -51,7 +53,7 @@ describe("VC04 vehicle lifecycle", () => {
     expect(canTransition("QA_REVIEW", "CALIBRATION")).toBe(true);
     expect(canTransition("RETIRED", "RELEASED")).toBe(false);
     expect(() => createVehicleLifecycleRegistry([record(["PLANNED", "RELEASED"])], packages)).toThrow("transition");
-    expect(() => createVehicleLifecycleRegistry([{ ...record(["PLANNED"]), vehicleId: car.id }], [], [car.id])).toThrow("legacy");
+    expect(() => createVehicleLifecycleRegistry([{ ...record(["PLANNED"]), vehicleId: retiredPrototypeIds[0] }], [], retiredPrototypeIds)).toThrow("legacy");
     expect(() => createVehicleLifecycleRegistry([{ ...record(["PLANNED"]), category: "coupe" }], packages)).toThrow("category mismatch");
     const r = record(sequence.slice(0, 2));
     expect(() => createVehicleLifecycleRegistry([{ ...r, history: [r.history[0], { ...r.history[1], date: "2026-12-13" }] }], packages)).toThrow("history");

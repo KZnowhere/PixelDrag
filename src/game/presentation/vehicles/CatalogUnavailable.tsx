@@ -18,9 +18,8 @@ import { manifests } from "../art/manifest";
 export function CatalogGate({ section, children }: { section: string; children: ReactNode }) {
   const selected = useOptionalSelectedVehicle();
   const player = usePlayerProfile();
-  const blockedEvent = !playableCatalog.fixtures && projectVehicleOwnership(player?.progression).blockedEvent;
-  // Old fixture selections can still be resolved during the save/test migration,
-  // but must not mount a screen that expects a removed visual model.
+  const blockedEvent = projectVehicleOwnership(player?.progression).blockedEvent;
+  // A released package must also have an authored visual model.
   const hasReleased = playableCatalog.listVehicles().some(v => !!manifests[v.id]);
   const available = section === "Shop" ? hasReleased : hasReleased && !!selected && !!manifests[selected.id];
   return available && !blockedEvent ? children : <CatalogUnavailable section={section} blockedEvent={blockedEvent} />;
@@ -33,7 +32,7 @@ export function CatalogUnavailable({ section, blockedEvent = false, archive = fa
   const session = useProfileSession();
   const [closing, setClosing] = useState(false);
   const [closeError, setCloseError] = useState("");
-  const unavailableCup = !playableCatalog.fixtures && savedEventBlocked ? player?.progression?.bracket : undefined;
+  const unavailableCup = savedEventBlocked ? player?.progression?.bracket : undefined;
   async function closeCup(id: string) {
     if (closing || !window.confirm(t("Archive this unavailable cup? Completed rounds are retained. No refund or prize will be issued."))) return;
     setClosing(true); setCloseError("");

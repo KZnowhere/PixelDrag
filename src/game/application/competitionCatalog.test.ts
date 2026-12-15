@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCatalogAvailability, fixtureCatalog } from "../domain/vehicles/availability";
+import { createCatalogAvailability, productionCatalog } from "../domain/vehicles/availability";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { emptyProgression, parseProgression, type RaceRecord } from "../domain/progression";
 import { acquire } from "../domain/store";
@@ -18,9 +18,8 @@ import { settleFinish, verifyRaceWallet } from "../domain/economy/settlement";
 import { createGameRuntime } from "./runtime";
 
 const empty = createCatalogAvailability([]);
-const model = "prototype-rwd";
-const single = createCatalogAvailability([model]); // non-fixture rules over a test-only resolved chassis
-const two = createCatalogAvailability([model, "prototype-fwd"]);
+const model = "kairo-d300-ec-2026";
+const single = productionCatalog;
 const request = { raceId: "catalog-test", slot: 0, seed: 123 };
 const garage = acquire(emptyProgression(), "owned-car", model, single);
 const playerId = "123e4567-e89b-42d3-a456-426614174000";
@@ -57,10 +56,10 @@ describe("VC07 released opponent selection", () => {
     expect(createMatchHost({ seed: 123, difficulty: 7 }, "professional", "quarter", single).initial.definition.configuration.vehicleId).toBe(model);
   });
 
-  it("filters multiple models and never silently relaxes an explicit archetype or fixed chassis", () => {
-    expect(difficultyConstraints(1, {}, two).vehicleIds).toEqual([model, "prototype-fwd"]);
-    expect(eligibleOpponentVehicles({ drivetrains: ["FWD"] }, undefined, two).map(v => v.configuration.vehicleId)).toEqual(["prototype-fwd"]);
-    expect(() => createDifficultyOpponent(request, 7, "professional", "quarter", "pro", "awd-launch", undefined, single)).toThrow("No eligible");
+  it("filters the released model and never silently relaxes an explicit archetype or fixed chassis", () => {
+    expect(difficultyConstraints(1, {}, single).vehicleIds).toEqual([model]);
+    expect(eligibleOpponentVehicles({ drivetrains: ["FWD"] }, undefined, single)).toEqual([]);
+    expect(() => createDifficultyOpponent(request, 7, "professional", "quarter", "pro", "fwd-sleeper", undefined, single)).toThrow("No eligible");
     expect(() => createDifficultyOpponent(request, 7, "professional", "quarter", "pro", undefined, "prototype-fwd", single)).toThrow("unavailable");
     const fixed = createDifficultyOpponent(request, 7, "professional", "quarter", "pro", undefined, model, single);
     expect(fixed.build).toBeNull(); // class/cup stock rules
@@ -117,7 +116,7 @@ describe("VC07 career, rewards and cups with limited content", () => {
     const locked = parseProgression({ ...garage, bracket: { version: 1, id: "old-cup", cup: "open",
       owner: car.id, lock: buildLock(car), round: 1, field, opponents: [field[0], field[2], field[3]] } });
     expect(projectVehicleOwnership(locked, single).blockedEvent).toBe(true);
-    expect(() => closeUnavailableCup(locked, "old-cup", two)).toThrow("no longer matches");
+    expect(() => closeUnavailableCup(locked, "wrong-event", single)).toThrow("no longer matches");
     const saved = { ...player, progression: locked };
     expect(() => settleFinish(saved, pass, "player", { difficulty: 1, cupId: "old-cup", round: 1 }, single)).toThrow("Unavailable");
     const runtime = createGameRuntime(console.error, "retain", single);
@@ -132,6 +131,6 @@ describe("VC07 career, rewards and cups with limited content", () => {
     expect(closed.raceHistory).toEqual(locked.raceHistory);
     expect(() => closeUnavailableCup(closed, "old-cup", single)).toThrow();
     expect(saved.credits).toBe(player.credits);
-    expect(fixtureCatalog.listVehicles()).toHaveLength(11);
+    expect(productionCatalog.listVehicles().map(v=>v.id)).toEqual([model]);
   });
 });

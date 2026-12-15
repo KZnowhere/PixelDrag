@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VEHICLE_ID, vehicleRegistry } from "../domain/vehicles/catalog";
+import { vehicleRegistry } from "../domain/vehicles/catalog";
+import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { toVisualState } from "./contracts";
 import { projectVehicle } from "./placeholderGeometry";
 describe("renderer boundary", () => {
   const snapshot = Object.freeze({ distanceM: 2, speedMps: 12 });
-  const vehicle = vehicleRegistry.getVehicle(DEFAULT_VEHICLE_ID);
+  const vehicle = vehicleRegistry.getVehicle(kairoId);
   const state = toVisualState(vehicle, snapshot);
   it("maps physical visual data without leaking engine, mass or transmission data", () => {
     expect(state).toEqual({ vehicleId: vehicle.id, visualAssetId: vehicle.visualAssetId, bodyStyle: vehicle.bodyStyle,
-      lengthM: 4.5, heightM: 1.35, wheelbaseM: 2.6, frontOverhangM: .95,
-      frontTireRadiusM: .32, rearTireRadiusM: .33, distanceM: 2, speedMps: 12 });
+      lengthM: vehicle.lengthM, heightM: vehicle.heightM, wheelbaseM: vehicle.wheelbaseM, frontOverhangM: vehicle.frontOverhangM,
+      frontTireRadiusM: vehicle.frontTireRadiusM, rearTireRadiusM: vehicle.rearTireRadiusM, distanceM: 2, speedMps: 12 });
   });
   it("preserves wheelbase and travel distance across scales", () => {
     const small = projectVehicle(state, 0, 10), large = projectVehicle(state, 0, 20);
-    expect(small.frontAxleX - small.rearAxleX).toBeCloseTo(26);
-    expect(large.frontAxleX - large.rearAxleX).toBeCloseTo(52);
+    expect(small.frontAxleX - small.rearAxleX).toBeCloseTo(vehicle.wheelbaseM * 10);
+    expect(large.frontAxleX - large.rearAxleX).toBeCloseTo(vehicle.wheelbaseM * 20);
     expect(large.x).toBe(2 * small.x);
     expect(snapshot.distanceM).toBe(2);
   });

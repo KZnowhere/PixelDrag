@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { createContentVehicleRegistry, prototypeCatalog, vehicleContent } from "./catalog";
-import { createCatalogAvailability, fixtureCatalog, productionCatalog } from "./availability";
+import { createContentVehicleRegistry, vehicleContent } from "./catalog";
+import { createCatalogAvailability, playableCatalog, productionCatalog } from "./availability";
 import { vehicleAssetRoot, type VehicleContentPackage } from "./contentPackage";
 import { createVehicleLifecycleRegistry, releaseGates, releaseReportRoot,
   type VehicleLifecycleRecord, type VehicleStatus } from "./lifecycle";
 import { vehicleLifecycle } from "./releaseCatalog";
 
+import { componentInputs, releasedChassis } from "./registryTestInputs";
+import { retiredPrototypeIds } from "./retiredIds";
 const category = "diesel-truck" as const;
-const chassis = prototypeCatalog.vehicles.find(v => v.id === "mesa-pickup")!;
+const chassis = releasedChassis;
 function model(id: string): VehicleContentPackage {
   return {
     schemaVersion: 1, identity: { manufacturer: "Test", model: id, variant: "Stock", modelYear: 2026, tags: ["test"] },
@@ -18,7 +20,7 @@ function model(id: string): VehicleContentPackage {
   };
 }
 const a = model("vc08-model-a"), b = model("vc08-model-b");
-const content = createContentVehicleRegistry(prototypeCatalog, { vehicles: [a, b], engines: [], transmissions: [] });
+const content = createContentVehicleRegistry(componentInputs, { vehicles: [a, b], engines: [], transmissions: [] });
 const steps: VehicleStatus[] = ["PLANNED", "IN_DEVELOPMENT", "CALIBRATION", "QA_REVIEW", "RELEASED", "RETIRED"];
 function history(pkg: VehicleContentPackage, status: VehicleStatus): VehicleLifecycleRecord {
   const vehicleId = pkg.chassis.id;
@@ -42,7 +44,7 @@ describe("VC08 catalog integration matrix", () => {
   it.each(cases)("handles %s and %s with %i playable models", (first, second, count) => {
     // These are synthetic metadata approvals, not vehicle release evidence.
     const lifecycle = createVehicleLifecycleRegistry([history(a, first), history(b, second)],
-      content.listPackages(), prototypeCatalog.vehicles.map(v => v.id));
+      content.listPackages(), retiredPrototypeIds);
     const availability = createCatalogAvailability(lifecycle.releasedIds(), false, content.registry);
     expect(availability.listVehicles()).toHaveLength(count);
     expect(availability.listCategories()).toHaveLength(11);
@@ -54,11 +56,11 @@ describe("VC08 catalog integration matrix", () => {
       if (status !== "RELEASED") expect(() => availability.require(id)).toThrow("unavailable");
       expect(content.registry.resolveConfiguration(content.registry.stockConfiguration(id)).chassis.id).toBe(id);
     }
-    expect(prototypeCatalog.vehicles.every(v => !availability.has(v.id))).toBe(true);
+    expect(retiredPrototypeIds.every(id => !availability.has(id))).toBe(true);
   });
   it("keeps real production and test-only content isolated", () => {
     expect(productionCatalog.listVehicles().map(v => v.id)).toEqual(vehicleLifecycle.releasedIds());
-    expect(fixtureCatalog.listVehicles().map(v => v.id)).toEqual(prototypeCatalog.vehicles.map(v => v.id));
+    expect(playableCatalog).toBe(productionCatalog);
     for (const pkg of [a, b]) {
       expect(vehicleContent.getPackage(pkg.chassis.id)).toBeUndefined();
       expect(productionCatalog.has(pkg.chassis.id)).toBe(false);

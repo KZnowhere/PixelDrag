@@ -96,7 +96,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     return () => window.removeEventListener("resize", adapt);
   }, []);
   const cosmeticCupRoute = ["cosmetics","cosmetic","appearance","inventory"].includes(search.get("tab") ?? "");
-  if (p.bracket && (!cosmeticCupRoute || projectVehicleOwnership(p).blockedEvent)) return playableCatalog.fixtures || (runtime.getSnapshot().selectedVehicleId !== null &&
+  if (p.bracket && (!cosmeticCupRoute || projectVehicleOwnership(p).blockedEvent)) return (runtime.getSnapshot().selectedVehicleId !== null &&
       !projectVehicleOwnership(p).blockedEvent) ? <Events /> :
       <CatalogUnavailable section="Shop" blockedEvent />;
   const dealer = tab === "Cars",
@@ -255,7 +255,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         {dealer ? (
           <Specs
             config={catalog.stockConfiguration(model.id)}
-            compare={owned?.configuration ?? (playableCatalog.fixtures ? catalog.stockConfiguration(v.id) : undefined)}
+            compare={owned?.configuration}
           />
         ) : item ? (
           <>

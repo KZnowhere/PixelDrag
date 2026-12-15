@@ -32,8 +32,7 @@ export function choosePlayableModel(p: PlayerProgression | undefined, preferred:
   if (selected) return selected.configuration.vehicleId;
   if (preferred && playable.some(v => v.configuration.vehicleId === preferred)) return preferred;
   if (playable.length) return playable[0].configuration.vehicleId;
-  return availability.fixtures ? (preferred && availability.has(preferred) ? preferred :
-    availability.listVehicles()[0]?.id ?? null) : null;
+  return null;
 }
 
 // Parsed saves have a known schema. Compare property values independently of JSON key order.

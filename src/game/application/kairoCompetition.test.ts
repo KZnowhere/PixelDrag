@@ -7,6 +7,7 @@ import { challenge, rivals, rivalVehicle, validateInvitation } from "../domain/c
 import { difficulties, difficultyConstraints } from "../domain/ai/difficulty";
 import { eligibleOpponentVehicles, generateOpponent } from "../domain/ai/opponents";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
+import { retiredPrototypeIds } from "../domain/vehicles/retiredIds";
 import { goals, redeemBlueprint, completeGoals } from "../domain/goals";
 import { cupById } from "../domain/cup";
 import { createDifficultyOpponent } from "./ai/difficultyOpponent";
@@ -45,8 +46,7 @@ it.each(["quarter", "half", "mile"] as const)("stages and finishes a stock D300 
 
 // PVR04: active availability derives from lifecycle; retained fixture definitions cannot enter production.
 it("filters every historical model out of production competition pools", () => {
-  const retired = vehicleRegistry.listVehicles().filter(v=>!productionCatalog.has(v.id));
-  const configs = retired.map(v=>vehicleRegistry.stockConfiguration(v.id));
+  const configs = retiredPrototypeIds.map(vehicleId=>({...vehicleRegistry.stockConfiguration(kairoId),vehicleId}));
   expect(eligibleOpponentVehicles({}, configs, productionCatalog)).toEqual([]);
   for (const d of difficulties)
     expect(difficultyConstraints(d.level, {}, productionCatalog).vehicleIds).toEqual(productionCatalog.listVehicles().map(v=>v.id));

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { vehicleContent, prototypeCatalog, createContentVehicleRegistry } from "./catalog";
+import { vehicleContent, createContentVehicleRegistry } from "./catalog";
 import { vehicleLifecycle, releaseContentSnapshot } from "./releaseCatalog";
 import { releaseGates, releaseReportRoot, type ReleaseApproval } from "./lifecycle";
 import { vehicleAssetRoot, type VehicleContentPackage } from "./contentPackage";
 import { repositoryReleaseReader, sha256, validateReleaseFiles } from "./releaseFiles.node";
+
+import { componentInputs, releasedChassis } from "./registryTestInputs";
 
 describe("VC04 mandatory repository release file gate", () => {
   it("checks every actual released or retired package against reviewed files", () => {
@@ -20,14 +22,14 @@ describe("VC04 mandatory repository release file gate", () => {
 function fixture() {
   // Synthetic in-memory files prove validation behavior; they are never game assets or approval evidence.
   const id = "test-release-assets", category = "diesel-truck" as const;
-  const chassis = { ...prototypeCatalog.vehicles.find(v => v.id === "mesa-pickup")!, id, category, visualAssetId: id };
+  const chassis = { ...releasedChassis, id, category, visualAssetId: id };
   const root = vehicleAssetRoot(category, id);
   const pkg: VehicleContentPackage = {
     schemaVersion: 1, chassis, identity: { manufacturer: "Test", model: "Truck", variant: "Fixture", modelYear: 2026, tags: [] },
     priceCredits: 1, visual: { assetId: id, manifestPath: root + "/manifest.json" },
     audioProfileId: "test", evidence: [{ kind: "fictional", reference: "test", scope: "test" }], compatibleBuilds: [],
   };
-  const c = createContentVehicleRegistry(prototypeCatalog, { vehicles: [pkg], engines: [], transmissions: [] });
+  const c = createContentVehicleRegistry(componentInputs, { vehicles: [pkg], engines: [], transmissions: [] });
   const snapshot = releaseContentSnapshot(pkg, c.registry), contentSha256 = sha256(snapshot);
   const files = new Map<string, Uint8Array>();
   const put = (path: string, value: unknown) => {

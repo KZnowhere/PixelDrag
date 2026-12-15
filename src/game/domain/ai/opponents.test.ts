@@ -1,18 +1,19 @@
 import { describe,expect,it } from "vitest";
 import { eligibleOpponentVehicles,generateOpponent,type OpponentRequest,type OpponentConstraints } from "./opponents";
-import { vehicleRegistry } from "../vehicles/catalog";
-import { fixtureCatalog } from "../vehicles/availability";
-import type { VehicleConfiguration } from "../vehicles/definitions";
+import { vehicleRegistry,vehicleContent } from "../vehicles/catalog";
+import { productionCatalog } from "../vehicles/availability";
+import { retiredPrototypeIds } from "../vehicles/retiredIds";
 const request:OpponentRequest={raceId:"race-001",slot:0,seed:0};
-const stock=(id="prototype-fwd")=>vehicleRegistry.stockConfiguration(id);
-const automatic:VehicleConfiguration={...stock(),transmissionId:"automatic-6",conversionParts:["gearboxMount"]};
+const model="kairo-d300-ec-2026", stock=vehicleRegistry.stockConfiguration(model);
+const pkg=vehicleContent.getPackage(model)!;
+const configs=[stock,...pkg.compatibleBuilds.map(b=>b.configuration)];
+const auto=pkg.compatibleBuilds.find(b=>b.id==="drag-rwd")!.configuration;
+const awd=pkg.compatibleBuilds.find(b=>b.id==="manual-awd")!.configuration;
 
-describe("AI02 opponent vehicle generation",()=>{
-  it("uses every existing stock chassis and authoritative mechanical configuration",()=>{
+describe("AI02 released vehicle generation",()=>{
+  it("uses existing stock chassis and authoritative mechanical configuration",()=>{
     const pool=eligibleOpponentVehicles();
-    expect(pool).toHaveLength(fixtureCatalog.listVehicles().length);
-    expect(new Set(pool.map(v=>v.drivetrain))).toEqual(new Set(["FWD","RWD","AWD"]));
-    expect(new Set(pool.map(v=>v.fuel))).toEqual(new Set(["petrol","diesel"]));
+    expect(pool).toHaveLength(productionCatalog.listVehicles().length);
     for(const v of pool){
       const car=vehicleRegistry.resolveConfiguration(v.configuration);
       expect(v.massKg).toBe(car.massKg);expect(v.conversionCost).toBe(0);
@@ -22,7 +23,7 @@ describe("AI02 opponent vehicle generation",()=>{
     }
     expect(Object.isFrozen(pool)).toBe(true);
   });
-  it("replays generation deterministically and derives distinct identities by race and slot",()=>{
+  it("replays generation deterministically and derives independent identities and builds",()=>{
     const first=generateOpponent(request);
     expect(generateOpponent(request)).toEqual(first);
     expect(first.id).toBe("race-001:ai:0");
@@ -30,49 +31,45 @@ describe("AI02 opponent vehicle generation",()=>{
     expect(generateOpponent({...request,raceId:"race-002"}).id).not.toBe(first.id);
     expect(generateOpponent({...request,slot:1}).driverSeed).not.toBe(first.driverSeed);
     expect(generateOpponent({...request,seed:1}).driverSeed).not.toBe(first.driverSeed);
-    const choices=new Set(Array.from({length:100},(_,seed)=>generateOpponent({...request,seed}).configuration.vehicleId));
-    expect(choices.size).toBeGreaterThan(3);
+    const choices=new Set(Array.from({length:100},(_,seed)=>JSON.stringify(generateOpponent({...request,seed,configurations:configs}).configuration)));
+    expect(choices.size).toBe(configs.length);
   });
   it("uses canonical candidate ordering and deduplicates stock-equivalent entries",()=>{
-    const configs=[stock("prototype-rwd"),stock(),stock("prototype-awd-diesel")];
-    const repeated=[...configs].reverse().concat({...stock(),layout:"FWD",conversionParts:[]});
-    expect(eligibleOpponentVehicles({},repeated)).toHaveLength(3);
+    const repeated=[...configs].reverse().concat({...stock,layout:"RWD",conversionParts:[]});
+    expect(eligibleOpponentVehicles({},repeated)).toHaveLength(configs.length);
     expect(generateOpponent({...request,configurations:configs})).toEqual(generateOpponent({...request,configurations:repeated}));
   });
-  it("filters by actual layout, fuel, category, allowlist and resolved mass",()=>{
-    const constraints:OpponentConstraints={vehicleIds:["prototype-awd-diesel","prototype-rwd"],drivetrains:["AWD"],fuels:["diesel"],categories:["diesel-truck"],maxMassKg:2000};
-    expect(eligibleOpponentVehicles(constraints)).toHaveLength(1);
-    expect(generateOpponent({...request,constraints})).toMatchObject({drivetrain:"AWD",fuel:"diesel",configuration:{vehicleId:"prototype-awd-diesel"}});
-    expect(()=>generateOpponent({...request,constraints:{...constraints,maxMassKg:1000}})).toThrow(/No eligible/);
+  it("filters actual layout, fuel, category, allowlist and resolved mass",()=>{
+    const actual=vehicleRegistry.resolveConfiguration(awd);
+    const constraints:OpponentConstraints={vehicleIds:[model],drivetrains:["AWD"],fuels:["diesel"],categories:["diesel-truck"],maxMassKg:actual.massKg};
+    expect(eligibleOpponentVehicles(constraints,[stock,awd])).toHaveLength(1);
+    expect(generateOpponent({...request,constraints,configurations:[stock,awd]})).toMatchObject({drivetrain:"AWD",fuel:"diesel",configuration:{vehicleId:model}});
+    expect(()=>generateOpponent({...request,configurations:[awd],constraints:{...constraints,maxMassKg:actual.massKg-.01}})).toThrow(/No eligible/);
+    expect(eligibleOpponentVehicles({drivetrains:["FWD"]},configs)).toEqual([]);
+    expect(eligibleOpponentVehicles({fuels:["petrol"]},configs)).toEqual([]);
   });
-  it("supports explicit valid conversions and enforces only the existing kit/labor quote",()=>{
-    const pool=eligibleOpponentVehicles({maxConversionCost:600},[automatic]);
+  it("supports explicit compatible conversions and existing kit/labor quote",()=>{
+    const pool=eligibleOpponentVehicles({maxConversionCost:600},[auto]);
     expect(pool).toHaveLength(1);expect(pool[0].conversionCost).toBe(600);
-    expect(pool[0].configuration.transmissionId).toBe("automatic-6");
-    expect(eligibleOpponentVehicles({maxConversionCost:599},[automatic])).toEqual([]);
-    expect(()=>generateOpponent({...request,configurations:[automatic],constraints:{maxConversionCost:0}})).toThrow(/No eligible/);
+    expect(pool[0].configuration.transmissionId).toBe("kd4-drag");
+    expect(eligibleOpponentVehicles({maxConversionCost:599},[auto])).toEqual([]);
+    expect(()=>generateOpponent({...request,configurations:[auto],constraints:{maxConversionCost:0}})).toThrow(/No eligible/);
   });
-  it("filters converted drivetrain and mass rather than stock chassis attributes",()=>{
-    const converted:VehicleConfiguration={...stock(),layout:"AWD",conversionParts:["mounts","differential","axles","driveshaft","gearboxMount","transferCase"]};
-    const actual=vehicleRegistry.resolveConfiguration(converted);
-    const pool=eligibleOpponentVehicles({drivetrains:["AWD"],maxMassKg:actual.massKg},[converted]);
-    expect(pool[0]).toMatchObject({drivetrain:"AWD",massKg:actual.massKg});
-    expect(eligibleOpponentVehicles({drivetrains:["FWD"]},[converted])).toEqual([]);
-    expect(eligibleOpponentVehicles({maxMassKg:actual.massKg-.01},[converted])).toEqual([]);
-  });
-  it("rejects incompatible or unknown supplied builds without silently falling back",()=>{
-    for(const invalid of [{...stock(),engineId:"missing"},{...stock(),engineId:"petrol-v8-turbo"},{...automatic,conversionParts:[]},{...stock(),layout:"RWD" as const}]){
-      expect(()=>generateOpponent({...request,configurations:[stock(),invalid]})).toThrow(RangeError);
-    }
+  it("rejects incompatible builds and excludes retired IDs without a hidden fallback",()=>{
+    for(const invalid of [{...stock,engineId:"missing"},{...stock,engineId:"petrol-v8-turbo"},{...auto,conversionParts:[]},{...stock,layout:"FWD" as const}])
+      expect(()=>generateOpponent({...request,configurations:[stock,invalid]})).toThrow(RangeError);
+    const retired=retiredPrototypeIds.map(vehicleId=>({...stock,vehicleId}));
+    expect(eligibleOpponentVehicles({},retired)).toEqual([]);
+    expect(()=>generateOpponent({...request,configurations:retired})).toThrow(/No eligible/);
     expect(()=>generateOpponent({...request,configurations:[]})).toThrow(/No eligible/);
     expect(()=>generateOpponent({...request,constraints:{vehicleIds:[]}})).toThrow(/No eligible/);
   });
-  it("defensively copies configuration and components without adding caller-provided stats",()=>{
+  it("copies configuration and components without accepting caller-supplied stats",()=>{
     const parts:["gearboxMount"]=["gearboxMount"];
-    const source={...stock(),transmissionId:"automatic-6",conversionParts:parts,massKg:1};
+    const source={...stock,transmissionId:"kd4-drag",conversionParts:parts,massKg:1};
     const result=generateOpponent({...request,configurations:[source]});
     parts.pop();source.transmissionId="missing";
-    expect(result.configuration.transmissionId).toBe("automatic-6");
+    expect(result.configuration.transmissionId).toBe("kd4-drag");
     expect(result.configuration.conversionParts).toEqual(["gearboxMount"]);
     expect(result.massKg).toBeGreaterThan(1);
     expect(Object.isFrozen(result)).toBe(true);
