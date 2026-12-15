@@ -56,15 +56,33 @@ export class CarAnimation {
     const pitch = -Math.atan2(v.pitch.transferTravelM * 2, m.wheelbaseM);
     const rpm = p.engine.rpm;
     const phase = m.pickup ? Math.sin(this.crank * 2) : Math.sin((tick * rpm) / 572);
-    const bounce = details && tick && phase > (m.pickup && diesel ? .5 : .72) ? 1 : 0;
+    const bounce = details && tick ? phase*(diesel ? .28 : .15) : 0;
+    const shift = details ? Math.min(1,p.gearbox.shiftRemainingS*10) : 0;
     ctx.save();
     ctx.translate(left, ground);
     ctx.scale(ratio, ratio);
+    if(details && particles>0 && v.speedMps>22){
+      const velocity=Math.min(1,(v.speedMps-22)/45);
+      for(let j=0;j<Math.round(velocity*particles*.09);j++){
+        const t=(tick*3+j*17)%51;
+        rect(j%3?"#bdedff49":"#f0556a56",-t*2-ratio,-7-(j*13)%32,velocity*(5+t),1);
+      }
+    }
+    // Refract a few narrow bands of the scenery immediately behind a loaded exhaust.
+    if(details && particles && diesel && p.engine.throttle>.5 && p.engine.torqueNm>0 && left>40) {
+      const h=Math.max(1,Math.ceil(2*ratio)), w=Math.round(26*ratio);
+      ctx.save();ctx.resetTransform();
+      for(let i=0;i<4;i++){
+        const y=ground-Math.round((8+2*i)*ratio);
+        ctx.drawImage(ctx.canvas,left-w,y,w,h,left-w+Math.sin(.4*tick+i)*ratio,y,w,h);
+      }
+      ctx.restore();
+    }
     groundShadow(ctx,m,details);
     ctx.save();
     const pivotX = m.pickup ? m.pivot.x : m.width / 2;
     const pivotY = m.pickup ? m.pivot.y - m.height : 0;
-    ctx.translate(pivotX, pivotY + bodyOffset(m, look) + bounce + (p.gearbox.shiftRemainingS > 0 ? 1 : 0));
+    ctx.translate(pivotX, pivotY + bodyOffset(m, look) + bounce + shift);
     ctx.rotate(pitch);
     ctx.translate(-pivotX, -pivotY);
     // Dark wheel wells stay behind the wheels through pitch and ride-height travel.
@@ -124,9 +142,32 @@ export class CarAnimation {
         }
         ctx.restore();
       }
-      if (smokeAt(axle)) {
+      // Loose rubber follows a loaded contact patch at launch and during a shift.
+      const spin=smokeAt(axle);
+      if(details && particles && axle.slipPowerW && axle.slipPowerW>150 && axle.omega>0 &&
+          (spin || v.speedMps<10 || p.gearbox.shiftRemainingS>0)) {
+        const load=Math.min(1,axle.slipPowerW/4500);
+        for(let i=0;i<Math.ceil(particles*.08*load);i++){
+          const age=(tick+i*13)%19;
+          rect(i%2?"#938278ab":"#181933bd",a.center.x-7-age*1.7,-Math.sin(age/6)*load*(i+2),1+age*.08,1);
+        }
+      }
+      if (spin) {
         for (let i = 0; i < Math.round(((details ? 17 : 4) * particles) / 100); i++) {
           const t = (tick + i * 9) % 37;
+          if(details){
+            const power=Math.min(1,(axle.slipPowerW??0)/15000);
+            const dx=a.center.x-r*.52-t*(1.5+Math.min(.9,v.speedMps*.03));
+            const dy=-t*(.42+power*.38)+Math.sin(i*127)*4;
+            const size=3+t*(.34+power*.21);
+            ctx.globalAlpha=(1-t/37)*.65;
+            oval("#7083a985",dx+2,dy+2,size*1.3,size*.78);
+            oval("#e3f3ff9e",dx,dy,size,size*.84);
+            oval("#f9ffff6b",dx-size*.4,dy-size*.35,size*.76,size*.5);
+            if(t<13)rect("#1b2337",dx-t,-Math.sin(t*.23)*6,2);
+            ctx.globalAlpha=1;
+            continue;
+          }
           oval(
             "#e0efff40",
             a.center.x - r * 0.55 - t * 1.6,

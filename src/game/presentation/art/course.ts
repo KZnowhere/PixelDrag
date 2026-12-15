@@ -1,3 +1,4 @@
+import { landmarks, trackSurface } from "./trackDetails";
 import type { GameState } from "../../application/runtime";
 import type { TrackId } from "../../domain/racing/tracks";
 import { STAGE_END_M, STAGE_M, PRE_STAGE_M } from "../../domain/burnout/staging";
@@ -27,15 +28,15 @@ export function camera(s: GameState, w: number, h: number, cinematicEnabled = tr
   const scroll = pos * baseScale + w * .54 - nose;
   return { nose, scale, pos, start, finish: start + raceDistances[s.raceDistanceId] * scale, scroll, blend };
 }
-export function scenery(id: TrackId) {
+export function scenery(id: TrackId, density: 1|2 = 2) {
   const [top, bottom, far, accent] = palettes[id],
     randomInt = random(133),
     night = id === "street" || id === "industrial";
   const width = 640;
-  const sky = surface(width, 240),
-    background = surface(width, 240),
-    near = surface(width, 240),
-    road = surface(width, 240);
+  const sky = surface(width, 240,density),
+    background = surface(width, 240,density),
+    near = surface(width, 240,density),
+    road = surface(width, 240,density);
   const b = brush(sky);
   b.gradient(0, 137, top, bottom);
   b.oval(night ? "#ffe8c9" : "#fffcd2", 465, 35, 17);
@@ -124,6 +125,7 @@ export function scenery(id: TrackId) {
     for (let j = 0; j < 4; j++) a.rect("#ecfeff", x + 21 + j * 6, 18, 4, 5);
     a.glow(x + 32, 21, 36, "#a7edff89");
   }
+  if(density===2)landmarks(id,f,a,accent);
   const r = brush(road);
   r.gradient(108, 132, id === "airport" ? "#758198" : "#384259", "#171d31", "#262e45");
   for (let i = 0; i < 2200; i++)
@@ -142,6 +144,7 @@ export function scenery(id: TrackId) {
     r.rect(accent, x, 231, 40, 5);
     r.rect("#070f22", x, 236, 80, 4);
   }
+  if(density===2)trackSurface(r,accent,night);
   return { layers: [sky.canvas, background.canvas, near.canvas, road.canvas], accent };
 }
 export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: ReturnType<typeof scenery>,
@@ -155,7 +158,12 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
     const x0 = -Math.round((((scroll * factor) % length) + length) % length);
     for (let x = x0; x < w; x += length) ctx.drawImage(layer, x, 0, length, h);
   });
-  if (start >= -2 && start <= w) rect("#f7fbff", start - 1, 0.48 * h, 2, 0.48 * h);
+  const unit=Math.max(1,h/275);
+  if (start >= -4*unit && start <= w+4*unit) {
+    rect("#1a2030",start-3*unit,.48*h,6*unit,.48*h);
+    rect("#f9fbff",start-unit,.48*h,2*unit,.48*h);
+    for(let j=0;j<12;j++)rect("#f1b443",start-3*unit,h*(.48+j*.04),unit,.019*h);
+  }
   for (
     let d = Math.max(50, Math.floor(pos / 50) * 50);
     d <= pos + w / scale && d < raceDistances[s.raceDistanceId];
@@ -174,7 +182,14 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
       for (let j = 0; j < 2; j++)
         rect((i + j) % 2 ? "#f4f8ff" : "#101222", finish + (j - 1) * size, 0.48 * h + size * i, size, size);
     rect("#12142d", finish - 3, 0.25 * h, 6, 0.22 * h);
-    rect("#fff45b", finish - 8, 0.25 * h, 16, 10);
+    // The official crossing time is immutable throughout the shutdown area.
+    const result=s.race.phase==="finished" ? (s.race.finish.etMs/1000).toFixed(3) : "FINISH";
+    const top=h*.24;
+    rect("#080e1d",finish-36*unit,top,72*unit,24*unit);
+    rect("#84bdd9",finish-36*unit,top,72*unit,unit);
+    rect("#ed5a49",finish-35*unit,top+22*unit,70*unit,unit);
+    ctx.fillStyle="#ffdc68";ctx.font="bold "+Math.round(13*unit)+"px monospace";
+    ctx.textAlign="center";ctx.fillText(result,finish,top+16*unit,65*unit);
   }
   // The road atlas already scrolls without a hard boundary. Mark the dynamically
   // provisioned shutdown area in world metres, after (not instead of) the timing beam.
@@ -220,7 +235,7 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
           otherLights.red,
         ]
       : null;
-  const unit = Math.max(1, Math.round(h / 230));
+
   rect("#0a1226", x - 3 * unit, h * 0.39, 6 * unit, h * 0.33);
   rect("#8c9bb3", x - unit, h * 0.39, 2 * unit, h * 0.33);
   rect("#131829", x - 11 * unit, h * 0.71, 22 * unit, 4 * unit);
@@ -228,10 +243,14 @@ export function drawCourse(ctx: CanvasRenderingContext2D, s: GameState, atlas: R
     const y = Math.round(h * 0.36 + i * 11 * unit),
       color = i < 2 ? "#fffbc9" : i < 5 ? "#ffae24" : i === 5 ? "#56ff68" : "#ff1945";
     rect("#101427", x - 13 * unit, y - 6 * unit, 26 * unit, 11 * unit);
+    rect("#596988", x - 13 * unit, y - 6 * unit, 26 * unit, unit);
+    rect("#05091a",x-unit,y-5*unit,2*unit,10*unit);
     for (const side of [-7, 7]) {
       const px = x + unit * side,
         lit = side < 0 && rival ? rival[i] : on;
+      oval("#030819",px,y,4.9*unit);
       oval(lit ? color : "#30394e", px, y, 4 * unit);
+      oval(lit ? "#ffffdf" : "#54627b",px-unit,y-1.6*unit,1.9*unit,.65*unit);
       if (lit) {
         glow(px, y, 13 * unit, color + "9a");
         rect("white", px - unit, y - unit, 2 * unit, 2 * unit);

@@ -21,3 +21,6 @@ Completed. Added directional environment lighting, soft contact shading, reflect
 ### GR07 · garage and dealership graphics
 
 Completed. Generated the two workshop compositions and the sunset showroom, updated the harbor and added zoom and preset comparisons. Inspected the rendered bay and dealer. Production build, nine asset comparisons, 36 art and vehicle tests and 11 targeted browser checks passed, including archive recovery and converted AWD. No errors in the driving capture. Performance is remeasured in isolation in GR10.
+### GR08 · racing environment and VFX
+
+Completed. Added two levels of four parallax planes for each of six tracks, launch debris, heat refraction, smoke, shift cues, exposure and timing boards. Inspected strips.png, a renderer contact sheet using explicit sample poses. TypeScript, 187 art and racing tests and all source checks passed. Actual timed driving is tested separately.
