@@ -4,7 +4,7 @@
   "git": {
     "deploymentEnabled": {
       "feat/cosmetic-mechanical-parts-separation": true,
-      "feat/unbranded-cosmetic-wheels": false
+      "feat/unbranded-cosmetic-wheels": true
     }
   }
 }
