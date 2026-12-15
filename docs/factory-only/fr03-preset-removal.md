@@ -9,3 +9,5 @@ Historical loadout definitions are test-only and reconstructed with individual s
 A minimal Garage navigation change was necessary in FR03 to eliminate the runtime dependency; broader UI cleanup and documentation updates belong to FR04. No new cosmetic parts, changes to prices, tuning, physics, models, or actual save schema.
 
 Static audit included known production references, the tests from FR01 and sharedPreservation.test.ts discovered during FR03, and targeted scans of recent PR files/scripts. Local Git clone remains unavailable (DNS), GitHub code index returned no matches; complete tree search and runtime verification are pending. All added/changed tests are unexecuted. [skip ci]; no manual Actions, preview or production deployment. Draft PR #18.
+
+Follow-up scan found the offline `scripts/export-d300.mjs` consumer; it now uses historical test-only loadouts for documentation exports, with no generated assets changed. Added a specific rejection regression for the previously canonical Street Diesel service quote (in addition to arbitrary inventory grants).
