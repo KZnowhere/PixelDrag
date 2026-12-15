@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { manifests } from "./manifest";
 import { appearance } from "../../domain/store";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
-import { backingSize, bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
+import { graphicsPlan, backingSize, bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
 const id="kairo-d300-ec-2026",m=manifests[id], config=vehicleRegistry.stockConfiguration(id);
 describe("CP06 modular visual projection",()=>{
   it("preserves model defaults and isolated cosmetic layers",()=>{
@@ -68,4 +68,23 @@ it("samples high DPI once and bounds the two backing canvases",()=>{
   expect(rasterSize(500,300,1,2)).toEqual({width:1000,height:600});
   expect(rasterSize(500,300,1,4)).toEqual(rasterSize(500,300,1,2));
   expect(()=>rasterSize(640,360,1,NaN)).toThrow();
+});
+it("separates static quality from the motion and resolution preferences",()=>{
+  const standard={graphics:"standard" as const,resolution:100,reducedMotion:false};
+  expect(graphicsPlan(standard)).toEqual({bay:3,strip:2,effects:true});
+  expect(graphicsPlan({...standard,resolution:60})).toEqual({bay:2,strip:2,effects:true});
+  expect(graphicsPlan({...standard,graphics:"simple"})).toEqual({bay:1,strip:1,effects:false});
+  for(const plan of [graphicsPlan(standard,true),graphicsPlan({...standard,reducedMotion:true})])
+    expect(plan).toEqual({bay:3,strip:2,effects:false});
+});
+
+it("preserves backing aspect and caps pixel area on portrait and wide displays",()=>{
+  for(const [w,h] of [[320,568],[844,390],[1280,720],[1920,1080],[390,844],[2560,1440]]){
+    for(const d of [1,1.5,2,3]){
+      const backing=backingSize(w,h,d);
+      expect(backing.width).toBeLessThanOrEqual(1920);
+      expect(backing.height).toBeLessThanOrEqual(1200);
+      expect(Math.abs(backing.width-backing.height*w/h)).toBeLessThanOrEqual(.5+.5*w/h);
+    }
+  }
 });

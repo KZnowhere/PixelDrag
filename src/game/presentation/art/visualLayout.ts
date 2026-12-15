@@ -64,3 +64,13 @@ export function backingSize(width:number, height:number, dpr:number) {
   const scale=Math.min(Math.max(1,dpr),2,1920/width,1200/height);
   return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
 }
+/** Static detail is independent of motion preferences. Never feed these
+ * projection choices back into the setup, fixed clock or tire model. */
+export function graphicsPlan(settings: {graphics:"standard"|"simple";resolution:number;reducedMotion:boolean}, systemMotionReduced=false){
+  const simple=settings.graphics==="simple";
+  return {
+    bay:simple?1:settings.resolution<85?2:3,
+    strip:simple?1:2,
+    effects:!simple&&!settings.reducedMotion&&!systemMotionReduced,
+  } as const;
+}

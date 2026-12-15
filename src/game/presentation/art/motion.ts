@@ -43,12 +43,12 @@ export class CarAnimation {
     braking = false,
     diesel = false,
     light:LightRig="professional",
+    density:1|2=details?2:1,
   ) {
     const m = manifests[id];
     if (!m) return;
     look = resolveLook(m,look);
     const ratio = scale / ppm;
-    const density = details ? 2 : 1;
     const left = Math.round(x - m.width * ratio),
       ground = Math.round(y);
     if (x < -40 || left > ctx.canvas.width + 40) return;
@@ -127,7 +127,7 @@ export class CarAnimation {
         phase = wheelFrame(this.angles[name]);
       const compression = Math.max(0, v.pitch.transferTravelM * (name === "rear" ? 1 : -1) * 14);
       const placement = wheelPlacement(m,name,compression);
-      const grid=ratio<1.1?1:density;
+      const grid=ratio<.88?1:density;
       const drawPhase=(index:number)=>ctx.drawImage(vehicleWheel(m,name,index,look,grid),
         placement.x,placement.y,placement.width,placement.height);
       drawPhase(phase);

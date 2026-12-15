@@ -7,7 +7,7 @@ import { appearance } from "../../domain/store";
 import { active } from "../../domain/workshop";
 import { STAGE_END_M } from "../../domain/burnout/staging";
 import { STEP_MS } from "../../application/clock";
-import { opponentTrim, rasterSize, resolveLook, showcaseKey } from "../art/visualLayout";
+import { graphicsPlan, opponentTrim, rasterSize, resolveLook, showcaseKey } from "../art/visualLayout";
 import { manifests } from "../art/manifest";
 
 const environments = cache<ReturnType<typeof scenery>>(2);
@@ -63,11 +63,12 @@ export class StripScene extends Phaser.Scene {
       )
         return;
     }
-    if (!this.track || s.trackId !== this.last?.trackId)
-      this.track = environments(s.trackId, () => scenery(s.trackId));
+    const {strip,effects:details}=graphicsPlan(s.settings,this.motion.matches);
+    if (!this.track || s.trackId !== this.last?.trackId || s.settings.graphics !== this.last?.settings.graphics)
+      this.track = environments(s.trackId+strip, () => scenery(s.trackId,strip));
     this.last = s;
     this.lastCinematic = cinematic;
-    const {width:w,height:h} = rasterSize(width,height,s.settings.resolution / 100);
+    const {width:w,height:h} = rasterSize(width,height,s.settings.resolution / 100 * (strip === 1 ? .65 : 1));
     const ctx = this.target.context;
     if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
       this.target.setSize(w, h);
@@ -75,8 +76,7 @@ export class StripScene extends Phaser.Scene {
     }
     this.image.setDisplaySize(width, height);
     ctx.imageSmoothingEnabled = s.settings.graphics === "standard";
-    const details = s.settings.graphics === "standard" && !s.settings.reducedMotion && !this.motion.matches,
-      c = camera(s, w, h, cinematic);
+    const c = camera(s, w, h, cinematic);
     drawCourse(ctx, s, this.track, c);
     const m = s.aiMatch;
     if (m && manifests[m.definition.configuration.vehicleId]) {
@@ -97,7 +97,7 @@ export class StripScene extends Phaser.Scene {
         s.settings.particles,
         (m.launch.participant.lastInput?.brake ?? 0) > 0,
         m.definition.fuel === "diesel",
-        s.trackId,
+        s.trackId, strip,
       );
     }
     const playerManifest = s.selectedVehicleId === null ? undefined : manifests[s.selectedVehicleId];
@@ -118,7 +118,7 @@ export class StripScene extends Phaser.Scene {
       s.settings.particles,
       s.tick > 0 && this.runtime.getPedals().brake > 0,
       this.runtime.getSetup().powertrain.engine.fuel === "diesel",
-        s.trackId,
+        s.trackId, strip,
       );
     } else delete this.game.canvas.dataset.playerVisualKey;
     this.image.setPosition(

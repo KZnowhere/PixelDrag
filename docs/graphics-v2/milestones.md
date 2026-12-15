@@ -24,3 +24,6 @@ Completed. Generated the two workshop compositions and the sunset showroom, upda
 ### GR08 · racing environment and VFX
 
 Completed. Added two levels of four parallax planes for each of six tracks, launch debris, heat refraction, smoke, shift cues, exposure and timing boards. Inspected strips.png, a renderer contact sheet using explicit sample poses. TypeScript, 187 art and racing tests and all source checks passed. Actual timed driving is tested separately.
+### GR09 · responsive rendering and optimization
+
+Completed. The bounded backing canvas follows screen density and viewport aspect. Separated standard and simple budgets from motion preferences. Production build and 35 art tests passed. Inspected the production capture at 1280×720, 390×844 and 844×390. No browser errors. Chromium averaged 58.05 FPS and 17.23 ms per race paint with a 16.54 MiB JS heap. Static build output measured 2,492,765 bytes.
