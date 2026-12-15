@@ -1,4 +1,4 @@
-import { prototypeCatalog, vehicleRegistry } from "./catalog";
+import { prototypeCatalog, vehicleRegistry, packageVehicleRegistry } from "./catalog";
 import { categoryRegistry, type VehicleCategory } from "./categories";
 import { vehicleLifecycle } from "./releaseCatalog";
 
@@ -29,7 +29,7 @@ export function createCatalogAvailability(ids: readonly string[], fixtures = fal
   });
 }
 export type CatalogAvailability = ReturnType<typeof createCatalogAvailability>;
-export const productionCatalog = createCatalogAvailability(releasedVehicleIds);
+export const productionCatalog = createCatalogAvailability(releasedVehicleIds, false, packageVehicleRegistry);
 
 /** Only the explicitly separate fixture build and Vitest may play prototype content.
  * No query parameter, local storage setting, or profile can activate fixture mode.

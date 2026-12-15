@@ -29,7 +29,7 @@ describe("V01 vehicle catalog", () => {
   it("rejects duplicate identifiers and dangling references", () => {
     expect(() => createVehicleRegistry({ ...prototypeCatalog, engines: [...prototypeCatalog.engines, prototypeCatalog.engines[0]] })).toThrow(/Duplicate/);
     expect(() => createVehicleRegistry({ ...prototypeCatalog, transmissions: [] })).toThrow(/Missing stock/);
-    expect(() => createVehicleRegistry({ ...prototypeCatalog, vehicles: [] })).toThrow(/Empty/);
+    expect(createVehicleRegistry({ ...prototypeCatalog, vehicles: [] }).listVehicles()).toEqual([]);
   });
   it("copies registry values and nested ratios", () => {
     const ratios = [3, 2, 1];

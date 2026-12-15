@@ -5,6 +5,7 @@ import { prototypeCatalog } from "./stock";
 import { assembleVehicleContent, type ContentLibrary } from "./contentPackage";
 import { vehiclePackages } from "../../content/vehicles";
 import { contentEngines, contentTransmissions } from "../../content/components";
+import { sharedEngines, sharedTransmissions } from "../../content/components/shared";
 export { prototypeCatalog } from "./stock";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
 import { prototypeVehicle, validateVehicle } from "../vehicle";
@@ -67,7 +68,6 @@ export function createVehicleRegistry(data: VehicleCatalog) {
     ...(v.factoryTire && { factoryTire: Object.freeze({ ...v.factoryTire }) }),
     ...(v.suspension && { suspension: Object.freeze({ ...v.suspension }) }),
   }));
-  if (!vehicles.size) fail("Empty vehicle registry");
   for (const v of vehicles.values()) {
     if (!engines.has(v.stockEngineId) || !transmissions.has(v.stockTransmissionId)) fail("Missing stock powertrain: " + v.id);
   }
@@ -113,6 +113,14 @@ export function createContentVehicleRegistry(legacy: VehicleCatalog, library: Co
     listByCategory: content.listByCategory,
   });
 }
+/** Package-only registry for release-facing callers. Temporary compatibility resolver below
+ * remains until historical saves and fixture-dependent consumers are migrated. */
+export const packageVehicleContent = createContentVehicleRegistry(
+  { vehicles: [], engines: sharedEngines, transmissions: sharedTransmissions },
+  { vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions },
+);
+export const packageVehicleRegistry = packageVehicleContent.registry;
+
 export const vehicleContent = createContentVehicleRegistry(prototypeCatalog, {
   vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions,
 });
