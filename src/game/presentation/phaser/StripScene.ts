@@ -14,6 +14,8 @@ const environments = cache<ReturnType<typeof scenery>>(2);
 export class StripScene extends Phaser.Scene {
   private last?: GameState;
   private lastCinematic?: boolean;
+  private paintedWidth = 0;
+  private paintedHeight = 0;
   private readonly motion = matchMedia("(prefers-reduced-motion: reduce)");
   private track?: ReturnType<typeof scenery>;
   private player = new CarAnimation();
@@ -46,7 +48,9 @@ export class StripScene extends Phaser.Scene {
       height = this.scale.height;
     if (!width || !height) return;
     const cinematic = this.cinematicEnabled() && !this.motion.matches;
-    if (this.last && this.lastCinematic === cinematic && this.image.displayWidth === width && this.image.displayHeight === height) {
+    // Phaser reconstructs displayHeight as frameHeight * scaleY. A fractional
+    // roundoff there must not turn every frame into a resize (e.g. 306 -> 470).
+    if (this.last && this.lastCinematic === cinematic && this.paintedWidth === width && this.paintedHeight === height) {
       if (this.last === s) return;
       // Paint every other physics tick at 30 fps. A resize, pause, or change
       // to the tree must always be visible on the next browser frame.
@@ -75,6 +79,8 @@ export class StripScene extends Phaser.Scene {
       this.image.setTexture("strip-frame");
     }
     this.image.setDisplaySize(width, height);
+    this.paintedWidth = width;
+    this.paintedHeight = height;
     ctx.imageSmoothingEnabled = s.settings.graphics === "standard";
     const c = camera(s, w, h, cinematic);
     drawCourse(ctx, s, this.track, c);

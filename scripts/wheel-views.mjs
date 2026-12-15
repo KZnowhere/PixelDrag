@@ -35,7 +35,7 @@ const result = await withWheelArt(`
     silver.drawImage(face(64),x-32,224);
     silver.drawImage(face(19),x-64,322);
     silver.drawImage(face(19),x-23,297,76,76);
-    const sprite = showcase(pickup,look,false);
+    const sprite = showcase(pickup,look,false,1);
     const col = i%2, row = Math.floor(i/2);
     cars.drawImage(sprite, col*650+120,48+row*274);
     cars.fillText("0"+(i+1)+"    "+w.defaultFinish.toUpperCase(),i%2*650+30,255+Math.floor(i/2)*274);
@@ -73,5 +73,5 @@ const result = await withWheelArt(`
   return {files,checked};
 }));
 for (const [id,b64] of Object.entries(result.files))
-  writeFileSync("docs/wheels/"+id+".png",Buffer.from(b64,"base64"));
+  writeFileSync((process.argv[2]??"docs/wheels")+"/"+id+".png",Buffer.from(b64,"base64"));
 console.log("Verified",result.checked,"axle sprites");

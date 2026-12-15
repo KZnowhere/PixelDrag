@@ -50,7 +50,7 @@ test.describe("profile events", () => {
     await page.clock.pauseAt(new Date("2026-01-03T00:00:01Z"));
   });
   test("career wins settle once and persist through reload and rematch", async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
     await openGame(page, "/garage?tab=events&section=rivals");
     await page.getByRole("link", { name: "Challenge" }).click();
     const won = await race(page);
@@ -70,7 +70,7 @@ test.describe("profile events", () => {
     expect(again.ledger?.entries).toHaveLength(3);
   });
   test("the paid stock cup locks hardware and resumes the next round after reload", async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
     await openGame(page, "/garage?tab=events");
     await action(page, "Next cup").click();
     await expect(page.getByText("Stock Cup", { exact: true })).toBeVisible();

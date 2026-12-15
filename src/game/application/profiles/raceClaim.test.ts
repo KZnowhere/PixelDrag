@@ -90,3 +90,11 @@ describe("FL06 durable claim",()=>{
    await expect(repo.transact(2,a,{id:"buy",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:100},now)).rejects.toThrow("Claim pending");
  });
 });
+
+it("rejects a newly queued retired pass through the live save path without changing the profile",async()=>{
+  const {repo}=fixture(), initial=doc(), before=await repo.create(0,initial);
+  const forged={...pending(),pass:{...pending().pass,vehicleId:"prototype-rwd"}};
+  const next=makeSave({...initial.progress,player:{...initial.progress.player!,pendingRace:forged}},now);
+  await expect(repo.save(1,a,next)).rejects.toThrow("historical pending race");
+  expect(await repo.read()).toEqual(before);
+});

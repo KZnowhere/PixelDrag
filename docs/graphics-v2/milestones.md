@@ -27,3 +27,7 @@ Completed. Added two levels of four parallax planes for each of six tracks, laun
 ### GR09 · responsive rendering and optimization
 
 Completed. The bounded backing canvas follows screen density and viewport aspect. Separated standard and simple budgets from motion preferences. Production build and 35 art tests passed. Inspected the production capture at 1280×720, 390×844 and 844×390. No browser errors. Chromium averaged 58.05 FPS and 17.23 ms per race paint with a 16.54 MiB JS heap. Static build output measured 2,492,765 bytes.
+
+### GR10 · full migration and regression verification
+
+Completed locally. Regenerated and reviewed 104 screenshots of the released D300 and four comparison sheets. Confirmed the preserved inventory, archive handling and delivery of all 59 public files. An isolated high-DPI run revealed a floating-point resize comparison overriding the 30 FPS setting. Fixed it and added a landscape timing and paint-count regression. The final stock runs measured 56.95, 57.42 and 29.64 FPS. The production build, 842 unit and integration tests, 54 catalog cases, 46 applicable gameplay cases and 7 visual cases passed including documented reruns. Three WebKit CDP cases are skipped by design. See [verification](verification.md) for limitations and sampling methods.

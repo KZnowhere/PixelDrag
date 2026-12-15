@@ -104,8 +104,10 @@ test("keeps the wheel controls and the vehicle in view",async({page})=>{
   }
 });
 
-test("equipped rims stay on the D300 through burnout, staging, both cameras and runoff",async({page})=>{
-  test.setTimeout(150000);
+test("equipped rims stay on the D300 through burnout, staging, both cameras and runoff",async({page,browserName})=>{
+  // Under software WebKit the high-DPI race draws every virtual frame in both orientations.
+  // Only the runner wall time varies. Keep the same simulation windows and braking checks.
+  test.setTimeout(browserName === "webkit" ? 420000 : 150000);
   await start(page);
   await btn(page,"Wheel 05").click();
   await btn(page,"Racing Silver").click();
