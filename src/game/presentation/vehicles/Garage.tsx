@@ -31,8 +31,7 @@ const trimLabels: Record<StyleField, string> = {
   flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
 };
 import { workshopTabs, workshopTabFromQuery, type WorkshopTab } from "./customizationView";
-const cars = playableCatalog.listVehicles(),
-  tabs = workshopTabs;
+const   tabs = workshopTabs;
 const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
@@ -60,10 +59,8 @@ export function Garage() {
     [part, choose] = useState<StyleField>("paint");
   const [target, swap] = useState<Partial<VehicleConfiguration>>({});
   const [category, section] = useState<(typeof categories)[number]>("Engine");
-  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId)) ?? [];
-  const options = !playableCatalog.fixtures || (onlyOwned && playableOwned.length)
-    ? playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId))
-    : cars;
+  const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId) && !!manifests[v.configuration.vehicleId]) ?? [];
+  const options = playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId));
   const pickup = manifests[vehicle.id].pickup;
   const tab = p?.bracket ? "Appearance" : requestedTab === "Presets" && (!pickup || !owned) ? "Overview" : requestedTab;
   const preview = pickup && owned && p && tab === "Presets"
@@ -78,7 +75,7 @@ export function Garage() {
   const trimField = part === "wheel" ? "wheelOverride" : part === "pipe" ? "pipeOverride" : part;
   const select = (i: number) => {
     if (!options[i]) return;
-    const car = !playableCatalog.fixtures || onlyOwned ? playableOwned[i] : active(p, options[i].id);
+    const car = playableOwned[i];
     if (car && p) runtime.updateGarage({ ...p, activeVehicleId: car.id });
     else runtime.selectVehicle(options[i].id);
     edit({});

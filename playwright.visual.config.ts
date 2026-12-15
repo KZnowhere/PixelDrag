@@ -16,7 +16,7 @@ export default defineConfig({
   },
   webServer: process.env.VISUAL_URL
     ? undefined
-    : { command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3102", env: { PIXELDRAG_FIXTURE_BUILD: "1" }, url: baseURL, reuseExistingServer: false, timeout: 240000 },
+    : { command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3102", url: baseURL, reuseExistingServer: false, timeout: 240000 },
   snapshotPathTemplate: "{testDir}/art-baselines/{arg}{ext}",
   expect: {
     toHaveScreenshot: { scale: "css", animations: "disabled", maxDiffPixelRatio: 0.002, threshold: 0.12 },

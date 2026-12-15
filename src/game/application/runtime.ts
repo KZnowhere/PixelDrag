@@ -152,7 +152,7 @@ const stockPowertrain = (id: string) =>
   vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
 export function initialGameState(
-  selectedVehicleId: string | null = playableCatalog.fixtures ? playableCatalog.listVehicles()[0]?.id ?? null : null,
+  selectedVehicleId: string | null = null,
   raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE,
   trackId: TrackId = DEFAULT_TRACK_ID,
 ): GameState {
@@ -217,8 +217,8 @@ export function createGameRuntime(
     choosePlayableModel(p, preferred, availability);
   let state = initialGameState(chooseVehicle());
   const canDrive = () => !state.player?.pendingRace && state.selectedVehicleId !== null && availability.has(state.selectedVehicleId) &&
-    (availability.fixtures || (!!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
-      !projectVehicleOwnership(state.player.progression, availability).blockedEvent));
+    !!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === state.selectedVehicleId) &&
+    !projectVehicleOwnership(state.player?.progression, availability).blockedEvent;
   const setupKey = (id: string | null, garage?: PlayerProgression) => {
     if (id === null) return null;
     const car = active(garage, id);
@@ -756,7 +756,7 @@ export function createGameRuntime(
       exclusive(() => {
         vehicleRegistry.getVehicle(id);
         availability.require(id);
-        if (!availability.fixtures && !state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === id))
+        if (!state.player?.progression?.vehicles.some(car => car.configuration.vehicleId === id))
           throw new Error("Select an owned vehicle");
         if (state.status !== "paused") throw new Error("Pause simulation before selecting a vehicle");
         if (state.selectedVehicleId === id || state.player?.progression?.bracket) return;

@@ -15,14 +15,15 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run src",
-    "test:e2e": "playwright test -c playwright.catalog.config.ts && playwright test",
+    "test:e2e": "playwright test -c playwright.catalog.config.ts && npm run test:e2e:gameplay",
     "test:e2e:catalog": "playwright test -c playwright.catalog.config.ts",
-    "test:e2e:fixtures": "playwright test",
     "test:visual": "playwright test -c playwright.visual.config.ts",
     "test:catalog:smoke": "node --test scripts/catalog-smoke.mjs",
     "test:catalog:full": "node scripts/verify-catalog.mjs",
     "test:cosmetics": "vitest run src/game/domain/parts src/game/presentation/art/visualLayout.test.ts src/game/presentation/vehicles/customizationView.test.ts src/game/application/profiles/cosmeticCompatibility.test.ts src/game/application/profiles/transactions.test.ts src/game/application/profiles/vehicleMigration.test.ts src/game/application/bracket.test.ts src/game/domain/economy/settlement.test.ts",
-    "test:cosmetics:full": "node scripts/verify-catalog.mjs"
+    "test:cosmetics:full": "node scripts/verify-catalog.mjs",
+    "test:e2e:gameplay": "playwright test",
+    "test:prototype:cleanup": "node --test scripts/prototype-cleanup.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",

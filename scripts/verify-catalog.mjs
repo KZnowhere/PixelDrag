@@ -17,8 +17,8 @@ if (!existsSync(new URL("../node_modules/typescript/package.json", import.meta.u
   console.error("Install locked dependencies first: npm ci");
   process.exit(1);
 }
-const env = { ...process.env, PIXELDRAG_FIXTURE_BUILD: "0", NEXT_PUBLIC_PIXELDRAG_TEST_FIXTURES: "0" };
-// Don't inherit a fixture environment or redirect verification to an external server.
+const env = { ...process.env };
+// Verify only the normal released catalog; never redirect to an external server.
 for (const key of ["NODE_ENV", "CATALOG_URL", "E2E_URL", "VISUAL_URL"]) delete env[key];
 const results = [];
 function run(label, script) {
@@ -30,6 +30,7 @@ function run(label, script) {
   if (result.error) console.error(result.error.message);
   return passed;
 }
+run("Prototype source cleanup", "test:prototype:cleanup");
 run("Catalog smoke (isolated)", "test:catalog:smoke");
 run("Lint", "lint");
 run("TypeScript", "typecheck");
@@ -41,9 +42,9 @@ if (built) {
 } else {
   results.push({ check: "Production catalog browser tests", status: "BLOCKED by production build", seconds: "-" });
 }
-// Fixture servers build independently in .next-fixtures on their own ports.
-run("Fixture gameplay browser tests", "test:e2e:fixtures");
-run("Fixture visual regression", "test:visual");
+// All browser projects now use the same normal production build.
+run("Released gameplay browser tests", "test:e2e:gameplay");
+run("Released visual regression", "test:visual");
 console.table(results);
 if (results.some(r => r.status !== "PASS")) {
   console.error("Full catalog regression is NOT verified. Do not merge or release.");

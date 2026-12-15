@@ -6,9 +6,9 @@ import {createAiParticipant} from "./participant";
 import {createShiftStrategy} from "../../domain/ai/shifting";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
 import {raceDistances} from "../../domain/racing/distances";
-const configuration=vehicleRegistry.stockConfiguration("prototype-fwd");
+const configuration=vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const car=vehicleRegistry.resolveConfiguration(configuration);
-const request={raceId:"difficulty-test",slot:0,seed:42,constraints:{vehicleIds:["prototype-fwd"]}};
+const request={raceId:"difficulty-test",slot:0,seed:42,constraints:{vehicleIds:["kairo-d300-ec-2026"]}};
 describe("AI05 seven difficulty levels",()=>{
   it("matches the seven canonical labels and ordered skill knobs",()=>{
     expect(difficulties.map(p=>p.name)).toEqual(["Rookie","Easy","Normal","Hard","Expert","Pro","Legendary"]);
@@ -24,7 +24,7 @@ describe("AI05 seven difficulty levels",()=>{
     expect(Object.isFrozen(difficulties)).toBe(true);
   });
   it.each(difficulties.map(p=>p.level))("reproducible level %s uses actual launch and reaches the quarter-mile beam",level=>{
-    const a=createDifficultyOpponent(request,level,"professional","quarter","pro");
+    const a=createDifficultyOpponent(request,level,"professional","quarter","pro",undefined,configuration.vehicleId);
     expect(a.plan).toEqual(difficultyPlan(level,a.definition.driverSeed,car.engine.redlineRpm));
     expect(a.plan.launch.reactionDelayTicks).toBeGreaterThanOrEqual(a.plan.profile.reactionMinTicks);
     expect(a.plan.launch.reactionDelayTicks).toBeLessThanOrEqual(a.plan.profile.reactionMaxTicks);
@@ -53,10 +53,11 @@ describe("AI05 seven difficulty levels",()=>{
     expect(mistake.shifts).toEqual([]);
   });
   it("intersects vehicle constraints and preserves stricter conversion caps",()=>{
-    expect(difficultyConstraints(2,{vehicleIds:["prototype-fwd","rail-special"],maxConversionCost:500})).toMatchObject({vehicleIds:["prototype-fwd"],maxConversionCost:500});
+    expect(difficultyConstraints(2,{vehicleIds:["kairo-d300-ec-2026"],maxConversionCost:500})).toMatchObject({vehicleIds:["kairo-d300-ec-2026","rail-special"],maxConversionCost:500});
     expect(()=>difficultyConstraints(1,{maxConversionCost:-1})).toThrow(RangeError);
     expect(()=>difficultyConstraints(1,{vehicleIds:["unknown"]})).toThrow(RangeError);
+    expect(()=>difficultyConstraints(1,{vehicleIds:["rail-special"]})).toThrow(RangeError);
     expect(()=>resolveDifficulty(8 as DifficultyLevel)).toThrow(RangeError);
-    expect(()=>createDifficultyOpponent({...request,constraints:{vehicleIds:["rail-special"]}},1,"professional","quarter","pro")).toThrow(/No eligible/);
+    expect(()=>createDifficultyOpponent({...request,constraints:{vehicleIds:[]}},1,"professional","quarter","pro")).toThrow(/No eligible/);
   });
 });

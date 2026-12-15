@@ -56,7 +56,7 @@ it("grants first-win bonuses only once and credits a full ladder", () => {
   expect(goals(p.progression!, new Date(slip.completedAt))).toMatchObject({
     dailyDone: true,
     monthlyDone: true,
-    blueprint: true,
+    blueprint: false,
   });
   verifyRaceWallet(driver, JSON.parse(JSON.stringify(p)));
 });

@@ -4,14 +4,13 @@ import { vehicleRegistry } from "./vehicles/catalog";
 import type { DifficultyLevel } from "./ai/difficulty";
 import type { RaceDistanceId } from "./racing/distances";
 
-// Preserve rival IDs, story, rewards and fixture chassis for old saves/tests.
-// Production invitations resolve current released models; vehicle is a fixture-only field.
+// Rival identities, story, progression and rewards are independent of vehicle content.
+// Resolve a model from the supplied eligible catalog at invitation time.
 export const rivals = [
   {
     id: "quay",
     name: "Mika Vale",
     role: "Street Rookie",
-    vehicle: "vector-saloon",
     difficulty: 1,
     distance: "quarter",
     seed: 125,
@@ -21,7 +20,6 @@ export const rivals = [
     id: "front",
     name: "Ren Soto",
     role: "Frontline",
-    vehicle: "prototype-fwd",
     difficulty: 2,
     distance: "quarter",
     seed: 201,
@@ -31,7 +29,6 @@ export const rivals = [
     id: "freight",
     name: "Dao In",
     role: "Diesel King",
-    vehicle: "prototype-awd-diesel",
     difficulty: 3,
     distance: "half",
     seed: 331,
@@ -41,7 +38,6 @@ export const rivals = [
     id: "forge",
     name: "Joss Ward",
     role: "Muscle Master",
-    vehicle: "iron-eight",
     difficulty: 4,
     distance: "quarter",
     seed: 412,
@@ -51,7 +47,6 @@ export const rivals = [
     id: "grip",
     name: "Kai Tor",
     role: "AWD Specialist",
-    vehicle: "apex-r",
     difficulty: 5,
     distance: "half",
     seed: 522,
@@ -61,7 +56,6 @@ export const rivals = [
     id: "pressure",
     name: "Nia Skye",
     role: "Boost Monster",
-    vehicle: "flare-gt",
     difficulty: 6,
     distance: "mile",
     seed: 616,
@@ -71,7 +65,6 @@ export const rivals = [
     id: "signal",
     name: "Ash Venn",
     role: "Drag Legend",
-    vehicle: "rail-special",
     difficulty: 7,
     distance: "quarter",
     seed: 788,
@@ -88,7 +81,6 @@ export function beaten(p: PlayerProgression, r: Rival) {
   return p.unlocks.includes("rival-v1-" + r.id);
 }
 export function rivalVehicle(r: Rival, availability = playableCatalog): string | null {
-  if (availability.fixtures) return availability.has(r.vehicle) ? r.vehicle : null;
   const all = [...availability.listVehicles()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   const preferred = all.filter(v => {
     const engine = vehicleRegistry.getEngine(v.stockEngineId);
@@ -107,7 +99,7 @@ export function rivalVehicle(r: Rival, availability = playableCatalog): string |
 }
 export function available(p: PlayerProgression, r: Rival, availability = playableCatalog) {
   return rivalVehicle(r, availability) !== null && !p.bracket &&
-    (availability.fixtures || p.vehicles.some(v => availability.has(v.configuration.vehicleId))) &&
+    p.vehicles.some(v => availability.has(v.configuration.vehicleId)) &&
     rivals.slice(0, r.difficulty - 1).every((prior) => beaten(p, prior));
 }
 export function challenge(p: PlayerProgression | undefined, r: Rival, availability = playableCatalog) {

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createGameRuntime, initialGameState, reduceGameState } from "./runtime";
-import { createCatalogAvailability, fixtureCatalog } from "../domain/vehicles/availability";
-import { emptyProgression } from "../domain/progression";
+import { createCatalogAvailability, productionCatalog } from "../domain/vehicles/availability";
+import { emptyProgression, parseProgression } from "../domain/progression";
 import { acquire } from "../domain/store";
 import { createPlayerProfile } from "../domain/player";
 
 const playerId = "123e4567-e89b-42d3-a456-426614174000";
-const legacy = acquire(emptyProgression(), "old-car", "prototype-rwd", fixtureCatalog);
-const selected = "prototype-fwd";
-// Non-fixture policy with an injected test-only model, never registered for production.
-const simulatedRelease = createCatalogAvailability([selected]);
+const legacy = parseProgression({...emptyProgression(),vehicles:[{id:"old-car",configuration:{
+  vehicleId:"prototype-rwd",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"}}],activeVehicleId:"old-car"});
+const selected = "kairo-d300-ec-2026";
+const simulatedRelease = productionCatalog;
 const runtime = (availability = createCatalogAvailability([])) => createGameRuntime(console.error, "retain", availability);
 
 describe("VC05 empty and owned vehicle runtime", () => {

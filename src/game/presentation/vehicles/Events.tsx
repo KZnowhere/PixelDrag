@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { dailyPrize, monthlyPrize, goals, redeemBlueprint } from "../../domain/goals";
+import { dailyPrize, monthlyPrize, goals } from "../../domain/goals";
 import { available, beaten, rivals, rivalBest, rivalVehicle } from "../../domain/career";
 import { raceDistanceLabels } from "../../domain/racing/distances";
 import { resolveDifficulty } from "../../domain/ai/difficulty";
@@ -123,17 +123,7 @@ export function Events() {
                   <strong>
                     Collection · {g.collection}/{g.target}
                   </strong>
-                  {!g.blueprintAvailable ? (
-                    <small>{g.blueprint && !p.unlocks.includes("claimed-arc") ? "Legacy blueprint retained · Reward unavailable" : "Vehicle blueprint rewards unavailable"}</small>
-                  ) : g.owned ? (
-                    <span>Arc RS · Owned</span>
-                  ) : g.blueprint && !p.unlocks.includes("claimed-arc") ? (
-                    <button className="primary" onClick={() => runtime.updateGarage(redeemBlueprint(p))}>
-                      Claim Arc RS
-                    </button>
-                  ) : (
-                    <small>Arc RS blueprint · {Math.min(3, player!.stats.wins)}/3 wins</small>
-                  )}
+                  <small>{g.blueprint && !p.unlocks.includes("claimed-arc") ? "Legacy blueprint retained · Reward unavailable" : "Vehicle blueprint rewards unavailable"}</small>
                   <Link className="button" href="/play?mode=quick" onClick={() => runtime.reset()}>
                     Quick race
                   </Link>

@@ -38,7 +38,7 @@ Each design costs 300 credits once per local profile, using the provisional pric
 | --- | --- |
 | [Common silver](silver.png) | Compare all six at 128, 64 and 19 px with an additional 4× native sample. On 02 the slim spokes straddle the vertical axis. On 03 a vertical spoke, raised ridges and a wider hub fill more of the face. The open bore and narrow 06 spokes leave more space. |
 | [All 72 finish combinations](finishes.png) | The nine-step paint ramps retain highlights on the darker finishes and shadow on the brighter finishes. |
-| [Vehicle fitment](vehicles.png) | Each default finish on the released D300 and a legacy RWD fixture. The fixture is excluded from the public dealership. |
+| Vehicle fitment (regeneration pending) | The old mixed D300/prototype sheet was removed in PVR03. Run `node scripts/wheel-views.mjs` to generate a D300-only sheet; visually verify before committing it. |
 | [Stationary and rotating samples](motion.png) | Native D300 wheel frames 0 through 8 enlarged three times without smoothing. |
 | [Wheel shop](shop.png) | Portrait and two short landscape layouts with the same preview. |
 | [Preview and garage](garage.png) | Gold twin spokes on both axles, then a separately saved blue front and bronze rear. |

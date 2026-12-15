@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPlayerProfile } from "../../domain/player";
 import { emptyProgression, parseProgression } from "../../domain/progression";
-import { vehicleRegistry } from "../../domain/vehicles/catalog";
+// Historical data only; no live prototype registry is needed to construct the save.
 import { createCatalogAvailability, productionCatalog } from "../../domain/vehicles/availability";
 import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { planTransaction, type TransactionRequest } from "../../domain/economy/ledger";
@@ -22,7 +22,7 @@ const id = "123e4567-e89b-42d3-a456-426614174000";
 const otherId = "123e4567-e89b-42d3-a456-426614174001";
 const time = new Date("2026-01-02T00:00:00.000Z");
 const model = "prototype-rwd";
-const configuration = vehicleRegistry.stockConfiguration(model);
+const configuration = { vehicleId: model, engineId: "petrol-i6-turbo", transmissionId: "manual-6-sport" };
 const purchase: TransactionRequest = { id: "legacy-purchase", kind: "vehiclePurchase", reference: model, amount: 2000 };
 const payment = planTransaction(15000, undefined, purchase, time.toISOString());
 const archivedCar = { id: "legacy-owned", configuration, installed: ["sport"], style: { paint: 2 }, tune: { final: 3.5 } };
@@ -63,7 +63,7 @@ describe("VC06 versioned legacy vehicle migration", () => {
     const raw = version === 0 ? { version, savedAt: doc.savedAt, ...doc.progress } : { ...doc, version };
     const original = JSON.stringify(raw);
     const migrated = migrateVehicleSave(raw);
-    expect(migrated.policyVersion).toBe(1);
+    expect(migrated.policyVersion).toBe(2);
     expect(migrated.document).toEqual(doc);
     expect(migrated.ownership.archived).toEqual(progression.vehicles);
     expect(migrated.ownership.archivedBuilds).toEqual(progression.builds);

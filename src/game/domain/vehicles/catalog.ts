@@ -1,13 +1,11 @@
 import { resolveInstallation, validateEnginePackage, validateTransmissionFitment } from "./fitment";
 import { gearboxKinds } from "../powertrain/transmission";
 import { validateCalibration } from "../powertrain/engine";
-import { prototypeCatalog } from "./stock";
 import { assembleVehicleContent, type ContentLibrary } from "./contentPackage";
 import { vehiclePackages } from "../../content/vehicles";
-import { contentEngines, contentTransmissions } from "../../content/components";
-export { prototypeCatalog } from "./stock";
+import { powertrainLibrary } from "../../content/components/library";
 import { categories, vehiclePlatforms, type Platform } from "./platform";
-import { prototypeVehicle, validateVehicle } from "../vehicle";
+import { validateVehicle } from "../vehicle";
 import type { ChassisDefinition, EngineDefinition, TransmissionDefinition, VehicleCatalog, VehicleConfiguration } from "./definitions";
 
 const fail = (message: string): never => { throw new RangeError(message); };
@@ -67,7 +65,6 @@ export function createVehicleRegistry(data: VehicleCatalog) {
     ...(v.factoryTire && { factoryTire: Object.freeze({ ...v.factoryTire }) }),
     ...(v.suspension && { suspension: Object.freeze({ ...v.suspension }) }),
   }));
-  if (!vehicles.size) fail("Empty vehicle registry");
   for (const v of vehicles.values()) {
     if (!engines.has(v.stockEngineId) || !transmissions.has(v.stockTransmissionId)) fail("Missing stock powertrain: " + v.id);
   }
@@ -113,8 +110,19 @@ export function createContentVehicleRegistry(legacy: VehicleCatalog, library: Co
     listByCategory: content.listByCategory,
   });
 }
-export const vehicleContent = createContentVehicleRegistry(prototypeCatalog, {
-  vehicles: vehiclePackages, engines: contentEngines, transmissions: contentTransmissions,
-});
-export const vehicleRegistry = vehicleContent.registry;
-export const DEFAULT_VEHICLE_ID = prototypeVehicle.id;
+/** One canonical package registry. Historical save IDs are not vehicle definitions. */
+const packagedContent: ContentLibrary = { vehicles: vehiclePackages, ...powertrainLibrary };
+export const packageVehicleContent = createContentVehicleRegistry(
+  { vehicles: [], engines: [], transmissions: [] },
+  packagedContent,
+);
+export const packageVehicleRegistry = packageVehicleContent.registry;
+
+export const vehicleContent = packageVehicleContent;
+export const vehicleRegistry = packageVehicleRegistry;
+
+/** Retained public resolver name; no secondary registry or retired chassis fallback. */
+export function registryForVehicle(id: string) {
+  vehicleRegistry.getVehicle(id);
+  return vehicleRegistry;
+}

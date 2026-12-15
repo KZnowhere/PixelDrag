@@ -21,8 +21,8 @@ const result = await withWheelArt(`
   };
   const save = (id,ctx) => { files[id]=ctx.canvas.toDataURL().split(",")[1]; };
   const pickup = Object.values(manifests).find(m=>m.pickup);
-  const legacy = manifests["prototype-rwd"];
-  const cars = panel(1300,880,"D300    +    LEGACY RWD FIXTURE     /     DEFAULT FINISHES");
+  if (!pickup) throw Error("No released D300 visual model available");
+  const cars = panel(1300,880,"D300    /    DEFAULT FINISHES");
   const motion = panel(1090,820,"D300    /    STILL     +     AXLE FRAME SAMPLES");
   const silver = panel(1200,385,"RACING SILVER     /     128    64    19 PX   +   4× NATIVE");
   const colors = panel(1090,880,"FINISH MATRIX    /    FIXED BRAKE HARDWARE");
@@ -35,11 +35,9 @@ const result = await withWheelArt(`
     silver.drawImage(face(64),x-32,224);
     silver.drawImage(face(19),x-64,322);
     silver.drawImage(face(19),x-23,297,76,76);
-    for (const [j,m] of [pickup,legacy].entries()) {
-      const sprite = showcase(m,look,false);
-      const col = i%2, row = Math.floor(i/2);
-      cars.drawImage(sprite, col*650+(j===0?0:356),48+row*274+(j===0?0:112));
-    }
+    const sprite = showcase(pickup,look,false);
+    const col = i%2, row = Math.floor(i/2);
+    cars.drawImage(sprite, col*650+120,48+row*274);
     cars.fillText("0"+(i+1)+"    "+w.defaultFinish.toUpperCase(),i%2*650+30,255+Math.floor(i/2)*274);
     motion.fillText("0"+(i+1),26,145+i*117);
     for (let j=0;j<9;j++) {
@@ -54,7 +52,7 @@ const result = await withWheelArt(`
     colors.fillText("0"+(i+1),240+146*i,67);
   }
   save("silver",silver); save("finishes",colors); save("vehicles",cars); save("motion",motion);
-  // Exercise both render paths, all original axle anchors and actual 48-frame native output.
+  // Exercise released vehicle axle anchors and actual 48-frame native output.
   let checked = 0;
   for (const m of Object.values(manifests)) for (const axle of ["front","rear"]) {
     const d = m[axle].radius*2+1;

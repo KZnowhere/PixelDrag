@@ -19,8 +19,10 @@ export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number,
   )
     throw Error("Ineligible entry");
   availability.require(car.configuration.vehicleId);
-  const pool = cupOpponentPool(c, availability);
+  const pool = [...cupOpponentPool(c, availability)].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   if (!pool.length) throw Error("No eligible released opponent");
+  // Seven independent driver seeds, not seven unique vehicle models.
+  // Keep persisted V2 fields stock: the same chassis and skill are used for heats and live races.
   const field = Array.from({ length: 7 }, (_, i) => ({
     seed: 1 + (((seed + i * 311) >>> 0) % 4294967294),
     vehicle: pool[(seed + i) % pool.length].id,

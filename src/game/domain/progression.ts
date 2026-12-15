@@ -6,7 +6,9 @@ import { parseTune, type Tune } from "./tuning";
 import { validateInstalled } from "./store";
 import { parseStyle, type Style } from "./workshop";
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { vehicleRegistry } from "./vehicles/catalog";
+import { packageVehicleRegistry } from "./vehicles/catalog";
+import { isRetiredPrototypeId } from "./vehicles/retiredIds";
+import { conversionComponents } from "./vehicles/fitment";
 import type { VehicleConfiguration } from "./vehicles/definitions";
 import { resolveRaceDistance, type RaceDistanceId } from "./racing/distances";
 import { resolveTrack, type TrackId } from "./racing/tracks";
@@ -113,8 +115,28 @@ function configuration(x: unknown): VehicleConfiguration {
       ? {}
       : { conversionParts: Object.freeze(list(v.conversionParts, id, (s) => s, 32)) }),
   } as VehicleConfiguration;
-  vehicleRegistry.resolveConfiguration(c);
+  if (isRetiredPrototypeId(c.vehicleId)) {
+    // Archived configurations are historical records, not runnable mechanical builds.
+    // Verify IDs and shape without resolving a deleted chassis or recalibrating it.
+    packageVehicleRegistry.getEngine(c.engineId);
+    packageVehicleRegistry.getTransmission(c.transmissionId);
+    if (c.layout !== undefined && !["FWD","RWD","AWD"].includes(c.layout))
+      throw new Error("Invalid archived drive layout");
+    if (c.conversionParts?.some(part => !Object.hasOwn(conversionComponents, part)))
+      throw new Error("Invalid archived conversion component");
+  } else packageVehicleRegistry.resolveConfiguration(c);
   return Object.freeze(c);
+}
+/** Historical tuning is retained as bounded finite data. No chassis-dependent
+ * ranges can be reconstructed after retirement; archived tunes are never applied. */
+function archivedTune(value: unknown): Tune {
+  const fields = Object.entries(obj(value));
+  if (fields.length > 64) throw new Error("Invalid archived tune");
+  return Object.freeze(Object.fromEntries(fields.map(([key, value]) => {
+    id(key);
+    if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Invalid archived tune");
+    return [key, value];
+  })));
 }
 export function emptyProgression(): PlayerProgression {
   return Object.freeze({
@@ -148,7 +170,7 @@ export function parseProgression(value: unknown): PlayerProgression {
         ...(v.tune === undefined
           ? {}
           : {
-              tune: parseTune(
+              tune: isRetiredPrototypeId(config.vehicleId) ? archivedTune(v.tune) : parseTune(
                 config,
                 v.tune,
                 Array.isArray(v.installed) && v.installed.includes("n2o"),
