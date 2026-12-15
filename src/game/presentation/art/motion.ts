@@ -2,10 +2,10 @@ import type { PhysicsState } from "../../domain/physics/vehicle";
 import type { AxleState } from "../../domain/physics/tire";
 import type { PowertrainState } from "../../domain/powertrain/assembly";
 import { WHEELSPIN_THRESHOLD } from "../../domain/racing/telemetry";
-import { type Look, body, axleWheel, bodyOffset } from "./car";
+import { type Look, vehicleBody, vehicleWheel, bodyOffset } from "./car";
 import { manifests, ppm } from "./manifest";
 import { brush } from "./pixels";
-import { resolveLook, bodyTextureKey, wheelTextureKey, wheelPlacement, wheelFrame } from "./visualLayout";
+import { resolveLook, wheelPlacement, wheelFrame } from "./visualLayout";
 
 export const wheelStep = (angle: number, omega: number, seconds: number) =>
   (angle + omega * seconds) % (2 * Math.PI);
@@ -20,10 +20,6 @@ export function rimStep(angle: number, omega: number, seconds: number) {
 export const smokeAt = (axle: AxleState) =>
   axle.slip > WHEELSPIN_THRESHOLD && axle.omega > 4 && (axle.slipPowerW ?? 0) > 100;
 export class CarAnimation {
-  private lastKey = "";
-  private shell?: HTMLCanvasElement;
-  private wheels = new Map<string, HTMLCanvasElement>();
-  private wheelKeys = {front:"",rear:""};
   private angles = { front: 0, rear: 0 };
   private rimAngles = { front: 0, rear: 0 };
   private crank = 0;
@@ -53,11 +49,7 @@ export class CarAnimation {
     if (!m) return;
     look = resolveLook(m,look);
     const ratio = scale / ppm;
-    const key = bodyTextureKey(m,look);
-    if (this.lastKey !== key) {
-      this.shell = body(m, look);
-      this.lastKey = key;
-    }
+    const density = details ? 2 : 1;
     const left = Math.round(x - m.width * ratio),
       ground = Math.round(y);
     if (x < -40 || left > ctx.canvas.width + 40) return;
@@ -78,7 +70,7 @@ export class CarAnimation {
     ctx.translate(-pivotX, -pivotY);
     // Dark wheel wells stay behind the wheels through pitch and ride-height travel.
     if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius, a.radius);
-    ctx.drawImage(this.shell!, -32, -m.height - 12);
+    ctx.drawImage(vehicleBody(m,look,density), -32, -m.height - 12, m.width+48,m.height+16);
     if (m.pickup) {
       const { headlight, taillight, exhaust, sideExit } = m.attachments;
       const pipe = look.pipe === 2 && sideExit ? sideExit : exhaust;
@@ -116,16 +108,9 @@ export class CarAnimation {
         r = a.radius,
         axle = v[name],
         phase = wheelFrame(look.rims?.[name] ? this.rimAngles[name] : this.angles[name]);
-      const key = wheelTextureKey(m,name,look);
-      if (this.wheelKeys[name] !== key) {
-        for (const k of this.wheels.keys()) if (k.startsWith(name+":")) this.wheels.delete(k);
-        this.wheelKeys[name] = key;
-      }
-      const k = name + ":" + phase;
-      if (!this.wheels.has(k)) this.wheels.set(k, axleWheel(m, name, phase, look));
       const compression = Math.max(0, v.pitch.transferTravelM * (name === "rear" ? 1 : -1) * 14);
       const placement = wheelPlacement(m,name,compression);
-      ctx.drawImage(this.wheels.get(k)!, placement.x, placement.y, placement.width, placement.height);
+      ctx.drawImage(vehicleWheel(m,name,phase,look,density), placement.x, placement.y, placement.width, placement.height);
       if (smokeAt(axle)) {
         for (let i = 0; i < Math.round(((details ? 17 : 4) * particles) / 100); i++) {
           const t = (tick + i * 9) % 37;

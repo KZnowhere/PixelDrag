@@ -1,6 +1,6 @@
 import type { Look } from "./car";
 import type { Manifest } from "./manifest";
-import { brush, surface } from "./pixels";
+import { brush, surface, type Density } from "./pixels";
 
 type Brush = ReturnType<typeof brush>;
 const ink = "#080e1b", iron = "#2a3448", steel = "#55647c";
@@ -394,8 +394,8 @@ function sillAndPipe({ rect, poly, line }: Brush, m: Manifest, look: Look, c: Pa
   }
 }
 
-export function pickupBody(m: Manifest, look: Look, colors: string[]) {
-  const ctx = surface(m.width + 48, m.height + 16);
+export function pickupBody(m: Manifest, look: Look, colors: string[], density: Density = 1) {
+  const ctx = surface(m.width + 48, m.height + 16, density);
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
   shell(pen, paint);

@@ -6,3 +6,6 @@ Completed. Captured the single release build and inspected its garage. The inven
 ### GR02 · HD rendering engine
 
 Completed. Added bounded DPI-aware Phaser backing surfaces, smooth HD sampling and 1× to 3× authoring grids. Supplied the missing app icon and raised the pending claim above the header. Inspected grid.png from Chromium. All 31 art tests, type checking and 97 preservation comparisons passed.
+### GR03 · modular vehicle rendering
+
+Completed. Shared independently keyed shell and axle textures between the showcase and the race. The first Chromium render exposed a missing reflection helper import. Restored it and inspected all six variants. The renderer exercised all three densities and checked cache independence. All 31 art tests and TypeScript passed.
