@@ -1,10 +1,11 @@
-import { prototypeCatalog, packageVehicleContent } from "./catalog";
+import { packageVehicleContent } from "./catalog";
+import { retiredPrototypeIds } from "./retiredIds";
 import { vehicleLifecycleRecords } from "../../content/vehicles/lifecycle";
 import { createVehicleLifecycleRegistry } from "./lifecycle";
 import type { VehicleContentPackage } from "./contentPackage";
 
 export const vehicleLifecycle = createVehicleLifecycleRegistry(
-  vehicleLifecycleRecords, packageVehicleContent.listPackages(), prototypeCatalog.vehicles.map(v => v.id),
+  vehicleLifecycleRecords, packageVehicleContent.listPackages(), retiredPrototypeIds,
 );
 
 /** Deterministic snapshot of package and directly referenced shared components.

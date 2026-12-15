@@ -4,7 +4,8 @@ import type { MatchOutcome } from "../ai/matchResult";
 import { resolveDifficulty, type DifficultyLevel } from "../ai/difficulty";
 import { resolveRaceDistance, type RaceDistanceId } from "../racing/distances";
 import { resolveTrack, type TrackId } from "../racing/tracks";
-import { vehicleRegistry } from "../vehicles/catalog";
+import { packageVehicleRegistry } from "../vehicles/catalog";
+import { isRetiredPrototypeId } from "../vehicles/retiredIds";
 
 export interface PendingRace {
   readonly playerId: string;
@@ -32,7 +33,8 @@ export function parsePendingRace(value: unknown, playerId: string): PendingRace 
   if (raw.outcome !== "player" && raw.outcome !== "opponent" && raw.outcome !== "tie") throw new Error("Invalid pending race outcome");
   const distanceId = id(p.distanceId) as RaceDistanceId, trackId = id(p.trackId) as TrackId;
   resolveRaceDistance(distanceId); resolveTrack(trackId);
-  const vehicleId = id(p.vehicleId); vehicleRegistry.getVehicle(vehicleId);
+  const vehicleId = id(p.vehicleId);
+  if (!isRetiredPrototypeId(vehicleId)) packageVehicleRegistry.getVehicle(vehicleId);
   const difficulty = r.difficulty as DifficultyLevel; resolveDifficulty(difficulty);
   const completedAt = p.completedAt;
   if (typeof completedAt !== "string" || !Number.isFinite(Date.parse(completedAt)) || new Date(completedAt).toISOString() !== completedAt)

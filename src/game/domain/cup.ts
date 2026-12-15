@@ -5,6 +5,7 @@ import type { DifficultyLevel } from "./ai/difficulty";
 import { fitted, active } from "./workshop";
 import { performancePartIds } from "./parts/mechanical";
 import { encodeCupLock, migrateCupLock } from "./parts/cupLock";
+import { isRetiredPrototypeId } from "./vehicles/retiredIds";
 
 export const rounds = ["Quarter-final", "Semi-final", "Final"];
 export const cups = [
@@ -110,7 +111,7 @@ export function parseBracket(raw: unknown, p: PlayerProgression): Bracket {
   if (v.version === 1 && ((cup.id === "stock" && car.installed?.length) ||
       (car.installed?.includes("header") && car.installed.includes("titanium")))) throw Error("Invalid legacy bracket installation");
   if (
-    !qualifies(cup, car.configuration.vehicleId, p) ||
+    (!isRetiredPrototypeId(car.configuration.vehicleId) && !qualifies(cup, car.configuration.vehicleId, p)) ||
     !Array.isArray(v.field) ||
     v.field.length !== 7 ||
     !Array.isArray(v.opponents) ||
@@ -119,7 +120,7 @@ export function parseBracket(raw: unknown, p: PlayerProgression): Bracket {
     throw Error("Invalid bracket");
   const field = v.field.map(({ vehicle, seed, difficulty }) => {
     if (
-      !qualifies(cup, vehicle) ||
+      (typeof vehicle !== "string" || (!isRetiredPrototypeId(vehicle) && !qualifies(cup, vehicle))) ||
       !Number.isSafeInteger(seed) ||
       seed < 1 ||
       seed > 4294967295 ||

@@ -6,6 +6,7 @@ import { wheelCatalog, wheelParts, wheelSlot, selectRims, type WheelTarget, type
 import { kairoId } from "../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { packageVehicleContent, registryForVehicle } from "./vehicles/catalog";
 import { playableCatalog } from "./vehicles/availability";
+import { isRetiredPrototypeId } from "./vehicles/retiredIds";
 import type { OwnedVehicle, PlayerProgression } from "./progression";
 import type { ChassisDefinition } from "./vehicles/definitions";
 
@@ -281,7 +282,8 @@ export function validateInstalled(garage: PlayerProgression) {
       if (
         !item ||
         slots.has(equipmentSlot(item)) ||
-        !compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car)
+        (!isRetiredPrototypeId(car.configuration.vehicleId) &&
+          !compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car))
       )
         throw new Error("Invalid installation");
       slots.add(equipmentSlot(item));

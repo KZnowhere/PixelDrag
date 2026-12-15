@@ -1,0 +1,13 @@
+# PVR06 — Legacy save migration (implemented, verification pending)
+
+Baseline: 49ce2455ebbce127bb0598571683edefd655779f.
+
+- Introduced an identifier-only historical allowlist (11 retired models). No chassis dimensions, graphics, prices or vehicle-specific calibration are copied into it. Release lifecycle uses these reserved IDs instead of reading prototype chassis.
+- Progression parsing validates known historical component IDs, supported layout values, conversion component IDs, finite bounded tune maps, inventory ownership/slot constraints and visual schema without requiring a prototype chassis. Registered vehicles retain full mechanical validation via package registry; unknown IDs fail closed. Historical chassis-specific mechanical ranges and cup eligibility cannot be revalidated from a deleted model and are intentionally not treated as live playable data.
+- Cup parser preserves owner, lock, field, opponents, round and existing history, skipping physical eligibility only for known retired chassis. V1 to V2 lock migration still verifies the original encoded lock. Existing explicit unavailable-cup closure retains completed rounds without payment or refund.
+- Historical pending-race record can be parsed without resolving deleted chassis. Unavailable pending claims remain retained and blocked; no new compensation or automatic discard policy was introduced. This may block further edits to affected profiles until a separate settlement/recovery decision. UI warns in catalog unavailable screen. Ordinary pending rewards for available events are unchanged.
+- No serialized save schema/version bump: save formats 0/1/2 still parse through existing version migration; derived vehicle save policy is version 2. No automatic storage writes, deletion, refunds, grants, or replacement vehicles. Saved active ownership ID remains intact for historical bracket locks; runtime selection uses eligible owned vehicle or null.
+- Archived vehicle name uses ID when a package is absent; no chassis lookup. Existing compare-and-replace storage, backup, and read-only archive protections remain.
+- Added tests for all retired IDs, round trips, no grants, strict live validation, historical lock and pending claim preservation. Existing fixture-dependent test suite still needs migration in PVR07 (archive structural validation deliberately does not enforce retired chassis fitment). No local tests executed. No CI/PR/preview or deployment requested.
+
+Remaining: full removal of prototype chassis and fixture paths in PVR07/PVR08. Pending unavailable reward recovery and test verification remain open; do not mark PVR06 fully complete.

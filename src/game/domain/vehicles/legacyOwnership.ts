@@ -5,7 +5,7 @@ import { assertNewOwnership, playableCatalog, type CatalogAvailability } from ".
  * An archive is existing ownership whose model cannot be played in this catalog.
  * Never change persisted model IDs, active ownership IDs, builds or event records here.
  */
-export const VEHICLE_SAVE_POLICY_VERSION = 1 as const;
+export const VEHICLE_SAVE_POLICY_VERSION = 2 as const;
 export function projectVehicleOwnership(p?: PlayerProgression, availability = playableCatalog) {
   const vehicles = p?.vehicles ?? [];
   const playable = Object.freeze(vehicles.filter(v => availability.has(v.configuration.vehicleId)));

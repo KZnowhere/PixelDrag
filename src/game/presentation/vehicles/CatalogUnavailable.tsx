@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { playableCatalog } from "../../domain/vehicles/availability";
-import { vehicleRegistry } from "../../domain/vehicles/catalog";
+import { packageVehicleContent } from "../../domain/vehicles/catalog";
 import { projectVehicleOwnership } from "../../domain/vehicles/legacyOwnership";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
@@ -58,15 +58,18 @@ export function CatalogUnavailable({ section, blockedEvent = false, archive = fa
         {section === "Garage" && saved && (
           <section className="catalog-legacy" aria-label={t("Saved vehicle archive")}>
             <Pager index={index % legacy.length} count={legacy.length} change={choose} label="saved vehicle">
-              <strong>{vehicleRegistry.getVehicle(saved.configuration.vehicleId).name}</strong>
+              <strong>{packageVehicleContent.getPackage(saved.configuration.vehicleId)?.chassis.name ?? saved.configuration.vehicleId}</strong>
             </Pager>
             <small>{t("Archived vehicle — read only")}</small>
           </section>
         )}
         {section === "Shop" && player && <small>{t("Saved inventory")}: {player.progression?.parts.reduce((sum, part) => sum + part.quantity, 0) ?? 0}</small>}
+        {player?.pendingRace && (!playableCatalog.has(player.pendingRace.pass.vehicleId) || savedEventBlocked) && (
+          <p role="status">Historical race reward retained in save. Settlement is unavailable; export a backup before making changes.</p>
+        )}
         {unavailableCup && <>
           <small>{t("Your saved event is retained. It cannot be resumed with unavailable vehicles.")}</small>
-          <button disabled={closing} onClick={() => void closeCup(unavailableCup.id)}>{t("Archive unavailable cup")}</button>
+          <button disabled={closing || !!player?.pendingRace} onClick={() => void closeCup(unavailableCup.id)}>{t("Archive unavailable cup")}</button>
         </>}
         {closeError && <small role="alert">{closeError}</small>}
         <nav aria-label={t("Main Menu")} className="catalog-actions">

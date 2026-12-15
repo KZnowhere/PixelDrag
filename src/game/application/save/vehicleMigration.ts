@@ -7,7 +7,9 @@ import { parseSave } from "./schema";
  * No balance, ownership, timestamps or active-vehicle fields are rewritten.
  * CP07: parseBracket verifies the complete legacy V1 lock before projecting V2;
  * the event ID, owner, paid round, field and opponents are preserved.
- * Unknown/invalid mechanical definitions still reject rather than substituting a car.
+ * Retired prototype IDs are parsed as non-playable archival records without chassis
+ * resolution. Registered models still receive strict mechanical validation.
+ * Pending race entitlements remain intact; unavailable ones are not automatically paid.
  */
 export function migrateVehicleSave(value: unknown, availability: CatalogAvailability = productionCatalog) {
   const document = parseSave(value);
