@@ -25,7 +25,7 @@ function wheel<Id extends `wheel_${string}`>(
     name: `Wheel ${id.slice(6)}`,
     stat: spokesPerGroup === 2 ? `${groups} × 2 spokes` : `${groups} spokes`,
     availableFinishes: wheelFinishIds, defaultFinish,
-    // Logical asset keys. These are not URLs and do not imply that images are available.
+    // Paths relative to /assets/wheels, without the PNG extension.
     sprites: Object.freeze({
       master: `${id}/master`, preview: `${id}/preview`, garage: `${id}/garage`,
       gameplay: `${id}/gameplay`, animation: `${id}/animation`,
@@ -52,3 +52,27 @@ export type WheelId = CosmeticWheel["id"];
 // Keep the shared registry's strict five-field part schema. Rendering data stays here.
 export const wheelParts = Object.freeze(wheelCatalog.map(({ id, slot, name, price, stat }) =>
   Object.freeze({ id, slot, name, price, stat })));
+
+export type Rim = { readonly id: WheelId; readonly finish: WheelFinishId; readonly size: "standard" | "plus" };
+export type Axle = "front" | "rear";
+export type WheelTarget = Axle | "both";
+export type WheelSetup = Readonly<Partial<Record<Axle, Rim>>>;
+
+export function rimSelection(id: WheelId, finish?: WheelFinishId, size: Rim["size"] = "standard"): Rim {
+  const wheel = wheelCatalog.find(w => w.id === id);
+  if (!wheel || (finish !== undefined && !wheel.availableFinishes.includes(finish)) ||
+      (size !== "standard" && size !== "plus")) throw Error("Invalid wheel selection");
+  return Object.freeze({ id, finish: finish ?? wheel.defaultFinish, size });
+}
+
+/** Pure preview edit. An absent axle falls back to existing hardware and free trim. */
+export function selectRims(current: WheelSetup = {}, target: WheelTarget, selection: Rim | null): WheelSetup {
+  if (!["front","rear","both"].includes(target)) throw Error("Invalid wheel target");
+  const result = { ...current };
+  for (const axle of ["front","rear"] as const) {
+    if (target !== "both" && target !== axle) continue;
+    if (selection) result[axle] = rimSelection(selection.id, selection.finish, selection.size);
+    else delete result[axle];
+  }
+  return Object.freeze(result);
+}
