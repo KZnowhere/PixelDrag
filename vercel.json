@@ -3,6 +3,7 @@
   "buildCommand": "node scripts/verify-post-race.mjs",
   "git": {
     "deploymentEnabled": {
+      "feat/graphics-overhaul-v2": true,
       "feat/cosmetic-mechanical-parts-separation": true,
       "feat/unbranded-cosmetic-wheels": true,
       "refactor/complete-prototype-removal": false

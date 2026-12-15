@@ -20,7 +20,7 @@ Run `node scripts/graphics-preservation.mjs` to compare the catalog, paths, dime
 
 ## Reviewing the change
 
-Start with the [milestone log](milestones.md), [local verification report](verification.md) and [PVR08 corrections](../pvr08-integration.md). These pairs show the released vehicle on the production build before the new renderer and on the integrated build. Both sides use real profiles and the same dealership, appearance and driving actions. The race captures use wall time, so their instrument readings can differ by a few ticks. The deterministic browser test compares actual slips separately.
+Start with the [milestone log](milestones.md), [commits and files](changes.md), [local verification report](verification.md) and [PVR08 corrections](../pvr08-integration.md). These pairs show the released vehicle on the production build before the new renderer and on the integrated build. Both sides use real profiles and the same dealership, appearance and driving actions. The race captures use wall time, so their instrument readings can differ by a few ticks. The deterministic browser test compares actual slips separately.
 
 | Before and after | What to look for |
 |---|---|
