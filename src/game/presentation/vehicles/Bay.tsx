@@ -1,10 +1,9 @@
 "use client";
-import { imageUrl } from "../art/assets";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {useSettings, useTranslation} from "../settings/useSettings";
+import { useState, type ReactNode } from "react";
 import type { VehicleConfiguration } from "../../domain/vehicles/definitions";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
-import { workshop } from "../art/workshop";
 import { Car } from "../art/Car";
 import type { Look } from "../art/car";
 import type { EcuMap } from "../../domain/powertrain/induction";
@@ -21,17 +20,22 @@ export function Bay({
   showroom?: boolean;
   children?: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    ref.current!.style.backgroundImage =
-      "url(" + imageUrl("shop-" + showroom, () => workshop(showroom).toDataURL()) + ")";
-  }, [showroom]);
+  const [zoom, setZoom]=useState(false);
+  const t=useTranslation();
+  const {reducedMotion}=useSettings();
   return (
-    <div ref={ref} className="bay">
+    <div className="bay" data-zoom={zoom} data-motion={!reducedMotion} data-scene={showroom ? "showroom" : "garage"}>
       <div className="platform">
         <Car id={id} look={look} light={showroom?"showroom":"garage"} />
       </div>
       {children}
+      <button type="button" className="bay-zoom" aria-label={t("Vehicle zoom")}
+        aria-pressed={zoom} onClick={()=>setZoom(z=>!z)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="M15 15L22 22 M6 10H14"/>
+          {!zoom && <path d="M10 6V14"/>}
+        </svg>
+      </button>
     </div>
   );
 }

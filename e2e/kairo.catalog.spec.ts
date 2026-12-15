@@ -277,3 +277,23 @@ test("CP06 shares modular trim across garage, cosmetic shop and race orientation
   expect(after.progression?.vehicles).toEqual(before.progression?.vehicles);
   expect(after.credits).toBe(before.credits);
 });
+
+test("vehicle zoom and appearance comparison leave the saved build untouched",async({page})=>{
+  await buy(page);
+  await button(page,"Appearance").click();
+  const before=await profile(page);
+  const car=page.locator(".bay .sprite-car");
+  const key=await car.getAttribute("data-visual-key");
+  const width=await car.evaluate(el=>el.getBoundingClientRect().width);
+  await button(page,"Vehicle zoom").click();
+  await expect.poll(()=>car.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(width*1.15);
+  await button(page,"Ocean").click();
+  await expect(car).not.toHaveAttribute("data-visual-key",key!);
+  await button(page,"Preview").click();
+  await expect(car).toHaveAttribute("data-visual-key",key!);
+  await button(page,"Current").click();
+  await expect(car).not.toHaveAttribute("data-visual-key",key!);
+  await button(page,"Vehicle zoom").click();
+  await expect.poll(()=>car.evaluate(el=>el.getBoundingClientRect().width)).toBeCloseTo(width,1);
+  expect(await profile(page)).toEqual(before);
+});

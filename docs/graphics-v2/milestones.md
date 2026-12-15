@@ -18,3 +18,6 @@ Completed. Reconstructed steel wheels, sidewalls, tread, visible hardware and th
 ### GR06 · materials lighting and shadows
 
 Completed. Added directional environment lighting, soft contact shading, reflection falloff and finish-aware highlights. Type checking caught missing track presets. Added all three, repeated the check and inspected nine lighting samples. The art suite passed 31 cases and the original inventory matched.
+### GR07 · garage and dealership graphics
+
+Completed. Generated the two workshop compositions and the sunset showroom, updated the harbor and added zoom and preset comparisons. Inspected the rendered bay and dealer. Production build, nine asset comparisons, 36 art and vehicle tests and 11 targeted browser checks passed, including archive recovery and converted AWD. No errors in the driving capture. Performance is remeasured in isolation in GR10.

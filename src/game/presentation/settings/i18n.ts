@@ -1,6 +1,7 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  "Vehicle zoom":"ขยายภาพรถ",
   Wheel:"ล้อ", Wheels:"ล้อแต่ง", Front:"หน้า", Rear:"หลัง", Both:"ทั้งคู่", Axles:"เพลา", Size:"ขนาด", Finish:"สีผิว",
   "Cosmetic wheels":"ล้อแต่ง", "Cosmetic":"ของแต่ง",
   "Enlarge rim":"ขยายขอบล้อ", "Reset to stock":"คืนล้อเดิม", "Select car":"เลือกรถ", Preview:"ดูตัวอย่าง", Current:"ปัจจุบัน",
