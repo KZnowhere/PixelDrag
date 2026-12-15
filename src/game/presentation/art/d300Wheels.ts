@@ -1,3 +1,4 @@
+import { drawRim, rimRadius } from "./rims";
 import { brush, surface } from "./pixels";
 import type { Look } from "./car";
 import { pickupRimRadius } from "./visualLayout";
@@ -86,9 +87,12 @@ export function pickupWheel(frame: number, look: Look, front: boolean) {
   ctx.translate(16,16);
   const pen = brush(ctx), phase = frame * Math.PI / 24;
   const compound = (front ? look.frontCompound : look.compound) ?? 0;
-  const rim = pickupRimRadius(look, front ? "front" : "rear");
+  const axle = front ? "front" : "rear";
+  const selected = look.rims?.[axle], original = pickupRimRadius(look, axle);
+  const rim = selected ? rimRadius(selected, 16, original) : original;
   tire(pen, compound, phase, rim);
-  if (look.wheel) forged(pen, look.wheel, phase, rim);
+  if (selected) drawRim(ctx, selected, rim, frame);
+  else if (look.wheel) forged(pen, look.wheel, phase, rim);
   else if (rim === 9) stampedSteel(pen, phase);
   else {
     // Rasterize the stamped design on its native grid, then resize only that layer.
