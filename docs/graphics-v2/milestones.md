@@ -9,3 +9,6 @@ Completed. Added bounded DPI-aware Phaser backing surfaces, smooth HD sampling a
 ### GR03 · modular vehicle rendering
 
 Completed. Shared independently keyed shell and axle textures between the showcase and the race. The first Chromium render exposed a missing reflection helper import. Restored it and inspected all six variants. The renderer exercised all three densities and checked cache independence. All 31 art tests and TypeScript passed.
+### GR04 · HD vehicle remaster
+
+Completed. Rebuilt the D300 crown, glazing, door stampings, lamps, recessed wells, metalwork, hood and running gear using authored paths, gradients and micro-details at master density. Inspected the stock truck and six variations in Chromium. All 36 art and release tests passed, with the native source inventory unchanged.
