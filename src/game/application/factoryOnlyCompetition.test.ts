@@ -89,7 +89,7 @@ describe("FR06 factory-only competition contracts", () => {
   it("keeps rating, eligibility and mechanical lock independent of cosmetics but not hardware or tuning", () => {
     const base = factory();
     const tip = item("titanium"), turbo = item("kd-vgt");
-    let cosmetic = toggle(stock(base, tip, 1), base.vehicles[0], tip, productionCatalog);
+    let cosmetic: PlayerProgression = toggle(stock(base, tip, 1), base.vehicles[0], tip, productionCatalog);
     cosmetic = stock(cosmetic, wheelCatalog[0], 1);
     cosmetic = equipRims(cosmetic, cosmetic.vehicles[0], "both", rimSelection("wheel_01"), productionCatalog);
     cosmetic = reload(applyAppearance(cosmetic, cosmetic.vehicles[0], { hood: 1, kit: 2, chute: 1 }, productionCatalog));

@@ -143,7 +143,7 @@ describe("FR07 legacy complete-build saves", () => {
     expect(replay.receipt).toEqual(receipt);
     expect((await repo.get(id))!.current).toEqual(doc);
     expect(f.data.get(PROFILE_STORAGE_KEY)).toBe(bytes);
-    await expect(repo.transact(1, id, { ...command, id: "new-bundle" }, later,
+    await expect(repo.transact(1, id, { ...command, id: "new-bundle", amount: 1 }, later,
       p => stock(p, parts.find(part => part.id === "ecu")!, 1))).rejects.toThrow("Inventory changes require a valid parts transaction");
     expect(f.data.get(PROFILE_STORAGE_KEY)).toBe(bytes);
   });

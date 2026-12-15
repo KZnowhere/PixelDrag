@@ -47,7 +47,7 @@ export function materializeHistoricalLoadout(p: PlayerProgression, vehicleId: st
   const old = p.vehicles.find(v => v.id === vehicleId);
   if (!old || old.configuration.vehicleId !== kairoId || p.bracket) throw Error("Invalid fixture");
   const conversion = conversionPreview(old, { transmissionId: recipe.transmissionId, layout: "RWD" });
-  let next = replace(p, { ...old, configuration: conversion.configuration });
+  let next: PlayerProgression = replace(p, { ...old, configuration: conversion.configuration });
   for (const id of recipe.items) {
     const item = parts.find(t => t.id === id)!;
     if (!item) throw Error("Missing fixture part: " + id);
