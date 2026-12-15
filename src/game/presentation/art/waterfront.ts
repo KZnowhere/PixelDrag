@@ -1,7 +1,7 @@
 import { brush, random, surface } from "./pixels";
 
-export function waterfront(w: number, h: number) {
-  const ctx = surface(w, h),
+export function waterfront(w: number, h: number, density:1|2=2) {
+  const ctx = surface(w, h, density),
     { rect, line, glow, gradient, poly } = brush(ctx),
     rng = random(1998);
   const water = Math.round(h * 0.478),
@@ -103,6 +103,12 @@ export function waterfront(w: number, h: number) {
   glow(tx, water - h * 0.255, 9, "#ff558ca0");
   rect("#fff8db", tx, water - h * 0.255, 2, 2);
   const bridge = water - 6;
+  for(let j=1;j<8;j++){
+    const y=water-j*6, dx=(water-y)*-.11+7;
+    line("#709cc1",tx-dx,y,tx+dx,y-6,.5);
+    line("#5388bb",tx+dx,y,tx-dx,y-6,.5);
+    rect("#faa586",tx+dx,y,1,.5);
+  }
   for (const x of [0.56 * w, 0.88 * w]) {
     rect("#192752", x - 2, bridge - 24, 4, 31);
     rect("#77b4ed", x - 2, bridge - 25, 1, 28);
@@ -154,6 +160,8 @@ export function waterfront(w: number, h: number) {
     line(dark, x - 1, y + 7, x + side * 6, y, 2);
     line("#829ecc", x, y + 7, x + side * 6, y);
     const bulb = x + side * 11;
+    for(let k=0;k<5;k++)rect("#719dcd",x-2,rail-12-k*2,5,.5);
+    line("#b5d8ff",x,y+9,x,rail-24,.5);
     rect("#0d152a", bulb - 6, y - 1, 13, 3);
     poly("#8fe3ff12", bulb - 5, y + 2, bulb + 5, y + 2, bulb + 26, rail + 10, bulb - 26, rail + 10);
     glow(bulb, y + 10, 25, "#5dcaff85", 46);
@@ -163,6 +171,11 @@ export function waterfront(w: number, h: number) {
     glow(bulb, rail + 6, 50, "#71dfff48", 11);
     for (let i = 0; i < 160; i++)
       rect("#54befb46", bulb + Math.floor(rng(34) - 17), rail + 4 + rng(h * 0.24), 1 + rng(6));
+  }
+  for(let i=0;i<190;i++){
+    const depth=rng(h*.18);
+    rect("#77d5ff40",sunX+rng(60)-30,rail+4+depth,rng(12),.5);
+    rect("#d179c648",tx+rng(38)-18,rail+4+depth,rng(12),.5);
   }
   for (let i = 0; i < 650; i++) {
     const x = rng(w),

@@ -5,12 +5,12 @@ import { vehicleRegistry } from "./vehicles/catalog";
 import { parkedVehicle, stepVehicle } from "./physics/vehicle";
 import { parkedPowertrain } from "./powertrain/assembly";
 import { dryStrip } from "./physics/resistance";
-const id = "prototype-rwd",
+const id = "kairo-d300-ec-2026",
   config = vehicleRegistry.stockConfiguration(id);
 it("resolves gearing and height and validates spray availability", () => {
-  const setup = calibrate(fitted(id), parseTune(config, { gear0: 3.2, height: -30, shift: 5500 }));
-  expect(setup.powertrain.transmission.forwardRatios[0]).toBe(3.2);
-  expect(setup.powertrain.chassis.centerOfGravityHeightM).toBeCloseTo(0.45);
+  const setup = calibrate(fitted(id), parseTune(config, { gear0: 4.2, height: -30, shift: 3800 }));
+  expect(setup.powertrain.transmission.forwardRatios[0]).toBe(4.2);
+  expect(setup.powertrain.chassis.centerOfGravityHeightM).toBeCloseTo(0.65);
   expect(() => parseTune(config, { spray: 3400 })).toThrow();
   expect(() => parseTune(config, { shift: 6000, rpm: 4000 })).toThrow();
   expect(() => parseTune(config, { gear0: 200 })).toThrow();

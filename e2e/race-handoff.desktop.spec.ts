@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
-import {openGame,nav} from "./helpers";
+import {openOwnedGame,nav} from "./helpers";
 test("B08 race preview selection, handoff guards and reset",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const tree=page.getByRole("region",{name:"Christmas tree timing"});
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
   await expect(handoff.getByLabel("Selected race length",{exact:true})).toHaveText("402.336 m");
@@ -31,7 +31,7 @@ test("B08 race preview selection, handoff guards and reset",async({page})=>{
 });
 
 test("R03 selects exact distances and locks selection before burnout until reset",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const handoff=page.getByRole("region",{name:"Race handoff preview"});
   const selection=handoff.getByLabel("Race distance selection",{exact:true});
   const length=handoff.getByLabel("Selected race length",{exact:true});
@@ -59,7 +59,7 @@ test("R03 selects exact distances and locks selection before burnout until reset
 });
 
 test("R04 track selector shows actual surface values and locks independently of distance",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Race handoff preview"});
   const track=panel.getByLabel("Race track selection",{exact:true});
   const distance=panel.getByLabel("Race distance selection",{exact:true});
@@ -78,7 +78,7 @@ test("R04 track selector shows actual surface values and locks independently of 
 });
 
 test("R05 applicable checkpoint rows and empty timing before a valid launch",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Race handoff preview"});
   const table=panel.getByRole("table",{name:"Race checkpoint timings",exact:true});
   const selection=panel.getByLabel("Race distance selection",{exact:true});

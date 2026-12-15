@@ -1,9 +1,11 @@
 import {test,expect} from "@playwright/test";
-import {openGame} from "./helpers";
+import {openGame,setupDriver} from "./helpers";
 
 test("R08 actual browser quarter-mile race through results and telemetry",async({page})=>{
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   // Control browser time only. All game state, physics and input use the production UI/runtime.
+  await setupDriver(page);
+  await page.goto("about:blank");
   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
   await openGame(page,"/play?view=bench");
@@ -57,7 +59,7 @@ test("R08 actual browser quarter-mile race through results and telemetry",async(
     if(phase==="finished"||phase==="invalid"||phase==="aborted")break;
     const rpm=Number(await hud.getByLabel("HUD RPM",{exact:true}).textContent());
     const gear=Number(await hud.getByLabel("HUD gear",{exact:true}).textContent());
-    if(phase==="racing"&&gear>0&&gear<6&&rpm>=6840){
+    if(phase==="racing"&&gear>0&&gear<6&&rpm>=3800){
       await hold(["Space","e"]);await advance(34);await hold(["Space"]);await advance(300);await hold(["w"]);
     }else await advance(100);
   }

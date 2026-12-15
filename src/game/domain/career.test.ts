@@ -7,7 +7,7 @@ import { createMatchHost } from "../application/ai/match";
 import { emptyProgression, parseProgression } from "./progression";
 
 it("unlocks seven independent rival identities using released vehicles and permits rematches", () => {
-  let p = acquire(emptyProgression(), "career-truck", kairoId, productionCatalog);
+  let p: ReturnType<typeof emptyProgression> = acquire(emptyProgression(), "career-truck", kairoId, productionCatalog);
   expect(new Set(rivals.map(r => r.id)).size).toBe(7);
   expect(rivals.every(r => rivalVehicle(r, productionCatalog) === kairoId)).toBe(true);
   for (const r of rivals) {

@@ -11,7 +11,7 @@ import { dryStrip } from "../physics/resistance";
 
 const waiting = beginRaceHandoff(idleRaceHandoff);
 const ready = synchronizeRace(idleRace, waiting);
-const configuration = vehicleRegistry.stockConfiguration("prototype-rwd");
+const configuration = vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const snapshot = {
   configuration, road: dryStrip,
   burnout: transitionBurnout(transitionBurnout(idleBurnout, "prepare"), "skip"),

@@ -1,3 +1,4 @@
+import { conversionPreview } from "../domain/workshop";
 import { it, expect } from "vitest";
 import { createGameRuntime } from "./runtime";
 import { emptyProgression } from "../domain/progression";
@@ -6,7 +7,10 @@ import { canReady } from "../domain/burnout/staging";
 function run(armed: boolean, installed: boolean) {
   const r = createGameRuntime(),
     item = parts.find((p) => p.id === "n2o")!;
-  const garage = stock(acquire(emptyProgression(), "one", "prototype-rwd"), item, 1);
+  const initial = stock(acquire(emptyProgression(), "one", "kairo-d300-ec-2026"), item, 1);
+  const car = initial.vehicles[0];
+  const configuration=conversionPreview(car,{engineId:"petrol-i6-turbo"}).configuration;
+  const garage={...initial,vehicles:[{...car,configuration}]};
   r.createPlayer("123e4567-e89b-42d3-a456-426614174000", "Test");
   r.updateGarage(installed ? toggle(garage, garage.vehicles[0], item) : garage);
   r.setAssists({ stage: true, automatic: true });

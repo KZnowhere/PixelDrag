@@ -2,7 +2,7 @@ import {describe,expect,it} from "vitest";
 import { createCatalogAvailability } from "../../domain/vehicles/availability";
 import {createOpponent} from "./opponent";
 import {createAiParticipant} from "./participant";
-import {createGameRuntime} from "../runtime";
+import { ownedRuntime as createGameRuntime } from "../ownedRuntime.testSupport";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
 import type {DriverPolicy} from "../../domain/ai/driver";
 const request={raceId:"integration-1",slot:0,seed:42};
@@ -10,7 +10,7 @@ const policy:DriverPolicy=({tick},random)=>({throttle:tick>=60?random:0,brake:0,
 
 describe("AI02 opponent instance",()=>{
   it.each(vehicleRegistry.listVehicles().map(v=>v.id))("creates and steps stock %s with the same AI01 physics adapter",vehicleId=>{
-    const a=createOpponent({...request,constraints:{vehicleIds:[vehicleId]}},"desert","half",createCatalogAvailability([vehicleId],true));
+    const a=createOpponent({...request,constraints:{vehicleIds:[vehicleId]}},"desert","half",createCatalogAvailability([vehicleId]));
     const direct=createAiParticipant(a.definition.configuration,"desert","half",a.definition.driverSeed);
     expect(a.participant.initial).toEqual(direct.initial);
     let state=a.participant.initial,expected=direct.initial;
@@ -21,7 +21,7 @@ describe("AI02 opponent instance",()=>{
   });
   it("keeps opponent instances independent and never mutates player progress or configuration",()=>{
     const game=createGameRuntime(),progress=game.getProgress(),player=game.getSnapshot();
-    const constraints={vehicleIds:["prototype-rwd"]};
+    const constraints={vehicleIds:["kairo-d300-ec-2026"]};
     const a=createOpponent({...request,constraints},"airport","quarter");
     const b=createOpponent({...request,slot:1,constraints},"airport","quarter");
     expect(a.definition.id).not.toBe(b.definition.id);
@@ -31,9 +31,9 @@ describe("AI02 opponent instance",()=>{
     expect(game.getSnapshot()).toBe(player);expect(game.getProgress()).toEqual(progress);
   });
   it("uses a supplied valid conversion in actual participant observations",()=>{
-    const a=createOpponent({...request,configurations:[{...vehicleRegistry.stockConfiguration("prototype-fwd"),transmissionId:"automatic-6",conversionParts:["gearboxMount"]}]},"professional","mile");
+    const a=createOpponent({...request,configurations:[{...vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"),transmissionId:"kd4-drag",conversionParts:["gearboxMount"]}]},"professional","mile");
     expect(a.definition.conversionCost).toBe(600);
-    expect(a.participant.observe(a.participant.initial)).toMatchObject({forwardGears:6,frontDriveFraction:1,distanceId:"mile"});
+    expect(a.participant.observe(a.participant.initial)).toMatchObject({forwardGears:4,frontDriveFraction:0,distanceId:"mile"});
     expect(()=>createOpponent(request,"bad" as "professional","mile")).toThrow(RangeError);
   });
 });

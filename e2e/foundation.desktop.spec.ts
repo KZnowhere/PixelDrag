@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createProfile, nav, openGame, renameProfile, waitSaved, seedBeforeBoot, readSlot, readProfiles, v1, fixtureId } from "./helpers";
+import { createProfile, nav, openOwnedGame, openGame,buyReleasedKairo, renameProfile, waitSaved, seedBeforeBoot, readSlot, readProfiles, v1, fixtureId } from "./helpers";
 
 test("navigation, invalid routes, canvas lifecycle and no runtime reset", async ({ page }) => {
   const errors: string[] = [];
@@ -10,6 +10,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
     await expect(page.locator(".game-nav a[aria-current=page]")).toHaveAttribute("href", route);
     await expect(page.locator("canvas")).toHaveCount(0);
   }
+  await createProfile(page);await buyReleasedKairo(page);
   await nav(page, "/play?view=bench");
   const canvas = page.locator(".game-host canvas");
   await expect(canvas).toHaveCount(1);
@@ -38,7 +39,7 @@ test("navigation, invalid routes, canvas lifecycle and no runtime reset", async 
 });
 
 test("keyboard hold, release, repeat, blur and remap", async ({ page }) => {
-  await openGame(page, "/play?view=bench");
+  await openOwnedGame(page, "/play?view=bench");
   const panel = page.getByRole("region", { name: "Driving controls" });
   const throttle = panel.getByRole("button", { name: /Throttle/ });
   const brake = panel.getByRole("button", { name: /Brake/ });
@@ -67,7 +68,7 @@ test("profile, settings and remapped controls survive reload", async ({ page }) 
   await openGame(page);
   await createProfile(page, "นักแข่ง 73");
   const id = await page.locator(".player-id code").innerText();
-  await renameProfile(page, "Racer 73");
+  await renameProfile(page, "Racer 73");await waitSaved(page);await buyReleasedKairo(page);
   await nav(page, "/settings");
   await page.getByLabel("Settings category").selectOption("Keyboard");
   await page.getByLabel("Throttle", { exact: true }).selectOption("ArrowUp");
@@ -193,7 +194,7 @@ test("storage denial exposes recovery and never silently starts a writable save"
 test("pause-on-blur preference, keyboard focus and audio preview smoke", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await openGame(page, "/play?view=bench");
+  await openOwnedGame(page, "/play?view=bench");
   const diagnostics = page.getByRole("region", { name: "Game runtime diagnostics" });
   await page.getByRole("button", { name: "Start clock" }).click();
   await expect(diagnostics).toContainText("Status: running");

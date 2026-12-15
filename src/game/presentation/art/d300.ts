@@ -1,6 +1,6 @@
 import type { Look } from "./car";
 import type { Manifest } from "./manifest";
-import { brush, surface } from "./pixels";
+import { brush, surface, type Density } from "./pixels";
 
 type Brush = ReturnType<typeof brush>;
 const ink = "#080e1b", iron = "#2a3448", steel = "#55647c";
@@ -394,19 +394,221 @@ function sillAndPipe({ rect, poly, line }: Brush, m: Manifest, look: Look, c: Pa
   }
 }
 
-export function pickupBody(m: Manifest, look: Look, colors: string[]) {
-  const ctx = surface(m.width + 48, m.height + 16);
+export function pickupBody(m: Manifest, look: Look, colors: string[], density: Density = 1) {
+  const ctx = surface(m.width + 48, m.height + 16, density);
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
   shell(pen, paint);
   pickupGlass(pen, !!look.cage);
   hood(pen, paint, !!look.hood);
+  if (density>1) { coachwork(ctx,paint,look); cabDetails(pen, paint); }
   livery(pen, look, paint);
   bumpers(pen, paint, look.kit ?? 0);
   sillAndPipe(pen, m, look, paint);
   for (const { center } of [m.rear, m.front])
-    fender(ctx, center.x, center.y, paint, !!look.flares);
+    if (density>1 && !look.flares) rolledArch(ctx,center.x,center.y,paint);
+    else fender(ctx, center.x, center.y, paint, !!look.flares);
   lamps(pen);
+  if (density>1) optics(pen);
   bedEquipment(ctx, m, look, paint);
+  if (density>1) hardware(pen,look,m,paint);
   return ctx.canvas;
+}
+
+// Extra stamping, glass seals and cabin hardware sampled on the HD grid.
+// Paint and livery stay separate so stripes wrap over the recesses.
+function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
+  const fine = 1/3;
+  line(c.seam, 5,24.7,93,25.4,0.5);
+  line(c.hi, 12,25.4,92,26.1,0.5);
+  line(c.bright,14,29,91,32,0.5);
+  line(c.mid,16,50,90,53,0.5);
+  poly(c.shade,12,46,16,48,89,49,93,48,93,51,15,49);
+  line(c.satin, 12,46,15,48,0.5);
+  // Flush filler door and hinge.
+  rect(c.deep,80,34,9,8);
+  rect(c.satin,80.5,34.5,8,7);
+  rect(c.base,80.5,34.5,8,2);
+  line(c.lit,80.5,42,88.5,42,0.5);
+  rect(c.low,87,37,1,2);
+  for(const x of [16,87]){
+    rect(ink,x,21.4,5,1.6);rect(alloy,x+1,21.4,3,0.5);
+  }
+  // Curved roof gutter and black rubber seal.
+  line(c.seam,106,3,150,3.6,0.5);
+  line(c.lit,150,3.8,160,5,0.5);
+  line(chrome,104,7,102.5,18,0.5);
+  line(steel,108,5.6,121,5.6,fine);
+  line(chrome,106,20.4,123,23.2,0.5);
+  line(ink,129,22.8,164,24.6,0.5);
+  line("#7898b9",131,7.7,155,8.7,fine);
+  line("#8cabcf",157,9,162,11,fine);
+  line("#51759d",159,10,151,22,0.5);
+  line("#3a5478",119,7,112,18,fine);
+  line("#344864",135,11,139,11,0.6);
+  line("#283d58",139.5,11.4,139.5,15,0.5);
+  line(ink,157,22,165,21,0.5);
+  line(iron,125.5,5,125.5,62,0.5);
+  // Mirror cap, repeater lens, handle with a lock barrel.
+  poly(iron,168.6,18,170,16.6,175,17,177.6,18.7,177.6,21,169,21);
+  line(alloy,169.5,17.3,174,17.6,0.6);
+  line(steel,174,17.6,176.5,18.6,0.5);
+  line("#91c5e3",170,20,177,20.4,0.5);
+  rect("#ffc067",176,20.4,1.6,0.5);
+  oval(c.deep,135,31,4.8,2);
+  oval(c.mid,135,31.7,4,1.2);
+  line(ink,129,30.6,140,30.8,1.5);
+  line(alloy,129.3,30,139.8,30.3,1);
+  line(white,131,30,138,30.3,0.5);
+  rect(ink,130,30.5,0.7,0.7);
+  line(c.bright,128,33.4,141,34,0.5);
+  line(c.lit,100,29,121,30,0.5);
+  line(c.lit,145,31,166,32,0.5);
+  line(c.shade,104,49,165,52.3,0.5);
+  line(c.base,109,52,122,55.3,0.5);
+  line(c.satin,128,58,176,60.4,0.5);
+  line(c.deep,101,61.6,177,62.5,0.5);
+  line(c.hi,104,63,178,64,0.5);
+}
+function optics({oval,rect,line,poly}:Brush){
+  for(const y of [27,39]){
+    for(let i=0;i<4;i++) {
+      const width=(y===27?5.3:3.5)-i*0.6;
+      rect("#cc2137",5.7,y+1.1+i*1.3,width,0.9);
+      rect("#ff846d",5.7,y+1.1+i*1.3,width,0.4);
+    }
+    line("#ffdfa3",4.4,y,4.4,y+5.8,0.5);
+  }
+  for(let x=5;x<=8;x++)rect(white,x,35,0.5,1);
+  poly("#102137",233,35,239,35,245.5,36,247,40.7,237,40.7);
+  for(const x of [238.5,243.5]){
+    oval(steel,x,38.4,2.2,2.1);oval(ink,x,38.4,1.8,1.8);
+    oval("#b9eaff",x,38.4,1.3,1.3);oval(white,x-0.3,38,0.8,0.8);
+    line("#669abe",x-1,39,x+1,39,0.5);
+  }
+  line(white,232,34.6,237.7,41,0.7);
+  line(white,237.7,41,245.7,41,0.7);
+  rect("#ffad50",233.8,35.5,1.8,1.3);
+  for(let y=51;y<57;y+=1.4)line(iron,238+y-51, y,245.6,y,0.5);
+  oval(steel,242,54,1.8,1.5);oval(chrome,242,53.6,1,0.8);
+  line("#647089",246,44,249,45,0.5);
+}
+
+// Curves in the package's 48-unit/metre coordinate system. Draw on the master
+// grid before the pinstripes, equipment and replaceable fenders.
+function coachwork(ctx:CanvasRenderingContext2D, c:Paint, look:Look) {
+  ctx.save();
+  const ramp=(y:number,h:number,...colors:string[])=>{
+    const g=ctx.createLinearGradient(0,y,-h*.05,y+h);
+    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+    return g;
+  };
+  const fill=(d:string,paint:string|CanvasGradient)=>{
+    ctx.fillStyle=paint;ctx.fill(new Path2D(d));
+  };
+  const seam=(d:string,paint:string,w=.45)=>{
+    ctx.strokeStyle=paint;ctx.lineWidth=w;ctx.stroke(new Path2D(d));
+  };
+  ctx.lineCap="round";ctx.lineJoin="round";
+  // Crown and A-pillar. Trim the old stair steps with an authored contour.
+  ctx.clearRect(96,-1,96,22);
+  const roof="M96 26 L98 7 Q98.7 .4 105 .15 C123 -.15 147 .25 156 1.45 C166 2.9 174 11 190 22.4 L196 24 L193 32 L96 29 Z";
+  fill(roof,ramp(-4,26,c.hi,c.base,c.mid,c.lit,c.hi));
+  seam(roof,ink,.85);
+  seam("M99 6 Q100 1.2 106 1.15 C136 .9 154 1.4 161 3.9 Q169 7 186 21",c.hi,.8);
+  seam("M162 5 Q174 12 188 22.5",iron,1.2);
+  // Double skin of load box, rocker recess and folded door edges.
+  const enamel=(y:number)=>ramp(y,39,c.hi,c.bright,c.base,c.satin,c.satin,c.mid,c.shade,c.low,c.deep);
+  fill("M5 24.4 L93.8 24.9 L94.6 65.7 H38 L7 60 L5 55Z",enamel(24));
+  fill("M97.4 23.4 Q148 26.5 188 28 Q211 29 229 33 L234 51 L190 64 L100 65 Q97.5 63 97.4 54Z",enamel(19));
+  fill("M98 24.1 Q172 27.7 211 30.5 Q178 31 164 30 L98 27.4Z",c.lit);
+  fill("M101 49 Q135 51 163 52 Q171 52 178 60 Q164 57 131 57 Q112 56 101 49",ramp(44,8,c.mid,c.low,c.base,c.satin));
+  seam("M102 49 Q149 52 164 52.3 Q171 53 178 60",c.shade,.6);
+  seam("M97.2 24.5 L98 60 Q98 62 101 62 L176 62.8 Q181 63 181.5 55 L183 31 Q183 24 177 19",c.seam,.55);
+  seam("M125 4.5 L125.8 62 M96.2 26 L97 66",c.seam,.6);
+  seam("M98 28 L99 60 M126.2 26.4 L126.5 61.3",c.bright);
+  // Quarter light, recessed glass, seats and the steering column.
+  const panes=new Path2D("M104 16 Q105 5 109 5.3 L123 5.6 L123.4 22 Q104 20 104 16Z M129 5.7 C152 5.4 159 6 166 11 L181 22 V25 L129 22Z");
+  ctx.fillStyle=ramp(-1,19,"#0b1222","#263750","#405675","#172844");ctx.fill(panes);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.35;ctx.stroke(panes);
+  ctx.save();ctx.clip(panes);
+  fill("M130 24 L132 16 L135 15 Q133 10 136 10 H140 Q142 10 141 15 L140 16 L146 25 M158 24 Q166 20 178 21 V27",ink);
+  seam("M134 16 L138 16 L142 24 M163 23 L166 18",steel,.85);
+  seam("M109 14 H110",ink,1.65);
+  if(look.cage)seam("M106 7 L122 21 M121 6 L108 20 M132 7 L140 22 M151 8 L137 21",alloy,1.4);
+  fill("M113 5 H120 L112 20 H103Z M151 6 H170 L153 23 H138 Z","#a8d6ff30");
+  seam("M153 4 L139 24 M156 4 L142 24 M119 5 L111 20","#d0eeff77",.5);
+  ctx.restore();
+  // Power mirror and hood edge. Leave the carbon insert exposed.
+  fill("M168 24 L168.2 19 Q168 16 171 16 L176 17 Q179 18 178 22 L176 24 L172 28 L166 28Z",ink);
+  if(!look.hood) {
+    fill("M190 23 Q225 26 239 31 L246 34.5 L228 32 L203 28Z",ramp(12,11,c.hi,c.satin,c.base,c.shade));
+    seam("M191 23.2 Q224 26.5 238 31",c.hi,.6);
+    seam("M191 24 Q196 28 204 28 Q230 31 241 34",c.seam);
+  }
+  seam("M75 70 Q86 72 99 68 M150 68 Q163 70 185 69",iron,1.1);
+  seam("M78 68.6 L90 68.7 M154 68 L181 68.3",alloy,.35);
+  ctx.restore();
+}
+
+function rolledArch(ctx:CanvasRenderingContext2D,x:number,y:number,c:Paint){
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.rect(-27,-28,54,30);ctx.clip();
+  const g=ctx.createLinearGradient(-12,-25,-8,3);
+  [c.shade,c.lit,c.bright,c.satin,c.mid,c.shade,c.low].forEach((v,i)=>g.addColorStop(i/6,v));
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(0,0,25.6,24.8,0,Math.PI,2*Math.PI);ctx.lineTo(25.6,2);ctx.lineTo(-25.6,2);ctx.fill();
+  ctx.lineWidth=.65;ctx.strokeStyle=c.shade;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,0,24,23.6,0,3.65,5.75);ctx.strokeStyle=c.hi;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,20.6,0,2*Math.PI);ctx.fillStyle=ink;ctx.fill();
+  ctx.lineWidth=1.1;ctx.strokeStyle=c.deep;ctx.stroke();
+  ctx.globalCompositeOperation="destination-out";
+  ctx.beginPath();ctx.arc(0,0,16.2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function hardware({rect,oval,line,poly}:Brush,look:Look,m:Manifest,c:Paint){
+  if(look.hood) {
+    for(let i=0;i<34;i++) {
+      const y=25.7+i*.146;
+      line(i%2?steel:iron,202+i,y,201+i,y+1.5,.5);
+      line(i%2?iron:steel,203+i,y+1.6,202+i,y+2.7,.5);
+    }
+  }
+  if(look.cover)for(let x=9;x<90;x+=3.5)line(alloy,x,19,x-.7,20.6,.5);
+  if(look.kit) {
+    rect(ink,98,64.5,78,1.6);
+    line(c.shade,98,65.5,168,65.5,.5);
+    for(let x=99;x<177;x+=9)rect(chrome,x,65,.6,.5);
+    poly(ink,234,62,248,60,246,62,238,64);
+    line(steel,237,63.6,246,62,.5);
+    for(const x of [232,240,248])rect(alloy,x,66.5,.7,.6);
+    for(let i=0;i<5;i++)line(iron,15+i*3,62+i*.42,16+i*3,64+i*.42,.7);
+  }
+  if(look.pipe===2)for(const x of [85,91]){
+    oval(steel,x,66.5,2.6,2.7);oval(chrome,x,66.3,2.2);
+    oval(ink,x,66.7,1.8);line("#91cfff",x-1,67.7,x+1,67.7,.5);
+  }
+  if(look.wing===1){
+    line(iron,-1,10,20,9,.5);
+    for(const x of [0,7,18])rect(chrome,x,9,.6,.6);
+    line(alloy,11,12,16,20,.5);
+  }
+  if(look.chute)for(const x of [-12,-3]){
+    line(alloy,x,40,x,50,.5);
+    rect(chrome,x,44,1,1);
+  }
+  if(look.bar) {
+    oval(alloy,-25,75,1.6);oval(ink,-25,75,1);
+    for(const x of [-15,-9,-3])rect(chrome,x,70-(x+15)/5,1,1);
+  }
+  if(look.flares)for(const {center} of [m.front,m.rear]){
+    for(let j=0;j<72;j++){
+      const a=(j+1)*Math.PI/73;
+      rect(j<40?steel:alloy,center.x-24*Math.cos(a),center.y-23*Math.sin(a),1,.5);
+      if(j%9===4){
+        const x=center.x-22.8*Math.cos(a), y=center.y-22*Math.sin(a);
+        oval(ink,x,y,1);rect(chrome,x-.4,y-.6,.8,.8);
+      }
+    }
+  }
 }

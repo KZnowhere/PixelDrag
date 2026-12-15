@@ -5,7 +5,7 @@ import {createPlayerProfile} from "./player";
 import {makeSave,parseSave} from "../application/save/schema";
 import {defaultSettings} from "../application/settings";
 import {defaultBindings} from "../application/input/bindings";
-const config=vehicleRegistry.stockConfiguration("prototype-rwd");
+const config=vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const base={...emptyProgression(),vehicles:[{id:"car-1",configuration:config}],activeVehicleId:"car-1",parts:[{id:"part-1",partId:"future-part",quantity:2}],builds:[{id:"build-1",vehicleId:"car-1",configuration:config}],tuningPresets:[{id:"preset-1",vehicleId:"car-1",name:"Strip",values:{boost:1.2}}],achievements:["first-race"],unlocks:["garage"]};
 describe("F13 progression schema",()=>{
  it("defaults legacy progression without changing balance or granting ownership",()=>{

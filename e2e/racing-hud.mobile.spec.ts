@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
-import {openGame} from "./helpers";
+import {openOwnedGame} from "./helpers";
 test("R06 mobile cockpit fits viewport and touch shift releases input",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const hud=page.getByRole("region",{name:"Racing HUD",exact:true});
   const controls=page.getByRole("region",{name:"Driving controls",exact:true});
   await expect(hud).toBeVisible();await expect(controls).toBeVisible();

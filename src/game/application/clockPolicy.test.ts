@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { FixedStepClock, MAX_STEPS, STEP_MS } from "./clock";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 
 describe("I03 retained simulation clock", () => {
   it("retains long frames without unbounded work in a single advance", () => {
@@ -85,11 +85,11 @@ describe("I03 retained simulation clock", () => {
 
   it("resets outstanding debt on reset, vehicle selection and save restore without changing progress", () => {
     const game = createGameRuntime();
-    game.createPlayer("123e4567-e89b-42d3-a456-426614174000", "Driver");
+    game.renamePlayer("Test driver");
     const progress = game.getProgress();
     game.start(); game.advance(1000); game.reset();
     expect(game.getClockStatus().pendingSteps).toBe(0);
-    game.selectVehicle("prototype-fwd");
+    game.selectVehicle("kairo-d300-ec-2026");
     game.start(); game.advance(1000); game.restoreProgress(progress);
     expect(game.getClockStatus().pendingSteps).toBe(0);
     expect(game.getSnapshot()).toMatchObject({ status: "paused", tick: 0 });
@@ -110,7 +110,7 @@ describe("I03 retained simulation clock", () => {
     const game = createGameRuntime();
     game.start(); game.advance(1000);
     const before = game.getClockStatus();
-    game.createPlayer("123e4567-e89b-42d3-a456-426614174000", "Driver");
+    game.renamePlayer("Test driver");
     game.updateSettings({ fpsLimit: 30 });
     expect(game.getClockStatus()).toEqual(before);
   });

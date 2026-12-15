@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { manifests } from "./manifest";
 import { appearance } from "../../domain/store";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
-import { bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
+import { graphicsPlan, backingSize, bodyTextureKey, opponentTrim, pickupRimRadius, rasterSize, resolveLook, showcaseKey, wheelFrame, wheelLook, wheelPlacement, wheelTextureKey } from "./visualLayout";
 const id="kairo-d300-ec-2026",m=manifests[id], config=vehicleRegistry.stockConfiguration(id);
 describe("CP06 modular visual projection",()=>{
   it("preserves model defaults and isolated cosmetic layers",()=>{
@@ -28,8 +28,8 @@ describe("CP06 modular visual projection",()=>{
     }
     expect(appearance({...car,installed:car.installed.filter(i=>i!=="titanium"),style:{pipeOverride:2}}).pipe).toBe(2);
   });
-  it("renders paired tire compounds on both generic axles",()=>{
-    const car={id:"test",configuration:vehicleRegistry.stockConfiguration("prototype-rwd"),installed:["sport"]};
+  it("renders separately equipped tire compounds on the two axles",()=>{
+    const car={id:"test",configuration:vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"),installed:["sport","front-sport"]};
     expect(appearance(car)).toMatchObject({compound:3,frontCompound:3});
   });
   it("aligns all axle sprites to the model-specific anchors in both scenes",()=>{
@@ -56,4 +56,35 @@ describe("CP06 modular visual projection",()=>{
       }
     expect(()=>rasterSize(0,100,1)).toThrow("Invalid viewport");
   });
+});
+
+it("retains HD strip detail inside the texture budget",()=>{
+  expect(rasterSize(1920,720,1)).toEqual({width:1200,height:450});
+  expect(rasterSize(390,500,1)).toEqual({width:374,height:480});
+  expect(rasterSize(960,480,.5)).toEqual({width:480,height:240});
+});
+it("samples high DPI once and bounds the two backing canvases",()=>{
+  expect(backingSize(390,844,3)).toEqual({width:555,height:1200});
+  expect(rasterSize(500,300,1,2)).toEqual({width:1000,height:600});
+  expect(rasterSize(500,300,1,4)).toEqual(rasterSize(500,300,1,2));
+  expect(()=>rasterSize(640,360,1,NaN)).toThrow();
+});
+it("separates static quality from the motion and resolution preferences",()=>{
+  const standard={graphics:"standard" as const,resolution:100,reducedMotion:false};
+  expect(graphicsPlan(standard)).toEqual({bay:3,strip:2,effects:true});
+  expect(graphicsPlan({...standard,resolution:60})).toEqual({bay:2,strip:2,effects:true});
+  expect(graphicsPlan({...standard,graphics:"simple"})).toEqual({bay:1,strip:1,effects:false});
+  for(const plan of [graphicsPlan(standard,true),graphicsPlan({...standard,reducedMotion:true})])
+    expect(plan).toEqual({bay:3,strip:2,effects:false});
+});
+
+it("preserves backing aspect and caps pixel area on portrait and wide displays",()=>{
+  for(const [w,h] of [[320,568],[844,390],[1280,720],[1920,1080],[390,844],[2560,1440]]){
+    for(const d of [1,1.5,2,3]){
+      const backing=backingSize(w,h,d);
+      expect(backing.width).toBeLessThanOrEqual(1920);
+      expect(backing.height).toBeLessThanOrEqual(1200);
+      expect(Math.abs(backing.width-backing.height*w/h)).toBeLessThanOrEqual(.5+.5*w/h);
+    }
+  }
 });

@@ -1,5 +1,6 @@
+import { builds, ownedGarage } from "./ownedRuntime.testSupport";
 import { describe, expect, it, vi } from "vitest";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import { STEP_MS } from "./clock";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { stockPhysics, stepVehicle } from "../domain/physics/vehicle";
@@ -66,9 +67,9 @@ describe("B01 runtime integration", () => {
   });
   it("reset, selection and restore clear transient lifecycle without mutating profile", () => {
     const game = start();
-    game.createPlayer("123e4567-e89b-42d3-a456-426614174000","Driver");
+    game.renamePlayer("Test driver");
     const progress = game.getProgress();
-    game.cancelBurnout(); game.selectVehicle("prototype-fwd");
+    game.cancelBurnout(); game.updateGarage(ownedGarage());
     expect(game.getSnapshot().burnout.phase).toBe("idle");
     game.prepareBurnout();game.beginBurnout();game.reset();
     expect(game.getSnapshot().burnout.phase).toBe("idle");
@@ -79,14 +80,14 @@ describe("B01 runtime integration", () => {
 });
 
 describe("B02–B04 runtime routing", () => {
-  it.each(["prototype-fwd","prototype-rwd","prototype-awd-diesel"])("uses the correct active brake route for %s and preserves actual physics on completion", id => {
+  it.each(builds)("uses the correct active brake route for %s and preserves actual physics on completion", configuration=> {
     const game=createGameRuntime();
-    game.selectVehicle(id);game.prepareBurnout();game.beginBurnout();
+    game.updateGarage(ownedGarage(configuration));game.prepareBurnout();game.beginBurnout();
     game.input.keyDown("Space");game.input.keyDown("KeyE");game.advance(STEP_MS);
     game.input.keyUp("KeyE");
     for(let i=0;i<60;i++)game.advance(STEP_MS);
     game.input.keyUp("Space");game.input.keyDown("KeyS");game.input.keyDown("KeyW");
-    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
+    const car=vehicleRegistry.resolveConfiguration(configuration);
     const before=game.getSnapshot();
     const expected=stepVehicle(stockPhysics(car),before.vehicle,before.powertrain,burnoutDriverInput(car.drive,{throttle:1,brake:1,clutch:0,shifts:[],automatic:false}),dryStrip,STEP_MS/1000);
     game.advance(STEP_MS);

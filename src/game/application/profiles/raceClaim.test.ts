@@ -1,3 +1,4 @@
+import {ownedGarage} from "../ownedRuntime.testSupport";
 import {describe,it,expect,vi} from "vitest";
 import {createProfileRepository,parseProfileSnapshot,type ProfileStore,type ProfileSnapshot} from "./repository";
 import {createProfileSession} from "./session";
@@ -10,9 +11,9 @@ import {SaveConflictError} from "../save/storage";
 import {parsePendingRace} from "../../domain/economy/pendingRace";
 const a="123e4567-e89b-42d3-a456-426614174000",b="123e4567-e89b-42d3-a456-426614174001";
 const now=new Date("2026-12-15T00:00:00.000Z");
-const doc=(id=a)=>makeSave({player:createPlayerProfile(id,"Driver"),bindings:defaultBindings,settings:defaultSettings},now);
+const doc=(id=a)=>makeSave({player:{...createPlayerProfile(id,"Driver"),progression:ownedGarage()},bindings:defaultBindings,settings:defaultSettings},now);
 const pending=(id=a,outcome:"player"|"opponent"|"tie"="player")=>parsePendingRace({playerId:id,
-  pass:{id:"finish-one",completedAt:now.toISOString(),vehicleId:"apex-r",trackId:"professional",distanceId:"quarter",rtMs:100,etMs:11000,trapMps:60},
+  pass:{id:"finish-one",completedAt:now.toISOString(),vehicleId:"kairo-d300-ec-2026",trackId:"professional",distanceId:"quarter",rtMs:100,etMs:11000,trapMps:60},
   outcome,rules:{difficulty:1}},id)!;
 function fixture(){
  let stored:unknown=null;
@@ -86,6 +87,14 @@ describe("FL06 durable claim",()=>{
    const {repo}=fixture();const queued=await stage(repo);
    await expect(repo.save(2,a,doc())).rejects.toThrow("Claim pending");
    await expect(repo.save(2,a,makeSave({...queued.progress,player:{...queued.progress.player!,pendingRace:{...pending(),pass:{...pending().pass,id:"another"}}}},now))).rejects.toThrow("Claim pending");
-   await expect(repo.transact(2,a,{id:"buy",kind:"vehiclePurchase",reference:"apex-r",amount:100},now)).rejects.toThrow("Claim pending");
+   await expect(repo.transact(2,a,{id:"buy",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:100},now)).rejects.toThrow("Claim pending");
  });
+});
+
+it("rejects a newly queued retired pass through the live save path without changing the profile",async()=>{
+  const {repo}=fixture(), initial=doc(), before=await repo.create(0,initial);
+  const forged={...pending(),pass:{...pending().pass,vehicleId:"prototype-rwd"}};
+  const next=makeSave({...initial.progress,player:{...initial.progress.player!,pendingRace:forged}},now);
+  await expect(repo.save(1,a,next)).rejects.toThrow("historical pending race");
+  expect(await repo.read()).toEqual(before);
 });

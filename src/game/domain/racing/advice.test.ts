@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { review } from "./advice";
 import { fitted } from "../workshop";
-const car = { ...fitted("prototype-rwd"), revLimit: 7000, topGear: 6 };
+const car = { ...fitted("kairo-d300-ec-2026"), revLimit: 7000, topGear: 6 };
 const sample = {
   rpm: 7200,
   gear: 6,

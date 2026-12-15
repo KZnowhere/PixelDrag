@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { vehicleRegistry } from "../vehicles/catalog";
 import { axleGripLimitNm, splitAxleTorque, stockDrive } from "./drivetrain";
 
-const chassis = vehicleRegistry.getVehicle("prototype-rwd");
+const chassis = vehicleRegistry.getVehicle("kairo-d300-ec-2026");
 it.each(["FWD", "RWD", "AWD"] as const)("allocates signed torque only to %s driven axles", layout => {
   const drive = stockDrive(chassis, layout);
   for (const torque of [-1000, 0, 1000]) {

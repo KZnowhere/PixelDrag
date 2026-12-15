@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixtureId, openGame, createProfile, waitSaved, readProfiles } from "./helpers";
+import { buyReleasedKairo, setupDriver, fixtureId, openGame, createProfile, waitSaved, readProfiles } from "./helpers";
 
 const sizes = [
   [320, 568],
@@ -102,6 +102,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await shot("inventory");
   await click(page, "Install");
   await waitSaved(page);
+  await openGame(page);await shot("owned");
   await openGame(page, "/garage");
   await expect(page.getByText(/Drag radial/)).toBeVisible();
   await shot("garage");
@@ -132,8 +133,9 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await click(page, "Performance");
   await shot("build");
   await openGame(page, "/garage?tab=events");
+  await click(page,"Next cup");
   await expect(page.getByRole("button", { name: "Ineligible build" })).toBeDisabled();
-  for (let i = 0; i < 3; i++) await click(page, "Next cup");
+  for (let i = 0; i < 2; i++) await click(page, "Next cup");
   await expect(page.getByRole("button", { name: "Enter cup" })).toBeEnabled();
   await shot("events");
   await click(page, "Rivals");
@@ -223,26 +225,27 @@ for (const [title, width, height, dpr] of [
       await openGame(page, "/play");
       await page.waitForSelector(".game-host canvas");
       await click(page, "Race · Solo");
-      await page.clock.runFor(630);
+      // Whole 16 ms Playwright frames keep input at the same physical tick on all displays.
+      await page.clock.runFor(624);
       await click(page, "Burnout");
       await page.keyboard.down("w");
-      await page.clock.runFor(1250);
+      await page.clock.runFor(1248);
       await shot("burnout");
       await page.keyboard.up("w");
-      await page.clock.runFor(1300);
+      await page.clock.runFor(1312);
       await click(page, "Finish");
       await click(page, "Stage");
       await page.clock.runFor(6000);
       await expect(page.getByRole("button", { name: "Start tree" })).toBeEnabled();
       await shot("staging");
       await click(page, "Start tree");
-      await page.clock.runFor(2100);
+      await page.clock.runFor(2096);
       await expect(page.locator(".signal")).toContainText("GO");
       await page.keyboard.down("w");
       // Input can be delivered on either side of an animation frame. Capture
       // the same timed pass at the first simulation tick past 1.930 s ET.
       const elapsed = page.locator(".ribbon > span").last();
-      await page.clock.runFor(2440);
+      await page.clock.runFor(2400);
       for (let frame = 0; frame < 7 && parseFloat(await elapsed.innerText()) < 1.93; frame++)
         await page.clock.runFor(16);
       await expect(elapsed).toHaveText(/^1\.93\d s$/);
@@ -274,6 +277,7 @@ for (const [title, width, height, dpr] of [
 }
 
 test("resize through burnout, staging, active run and results across 22 dimensions", async ({ page }) => {
+  await setupDriver(page); await page.goto("about:blank");
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
   const issues: string[] = [];
@@ -309,6 +313,11 @@ test("resize through burnout, staging, active run and results across 22 dimensio
   for (let i = 0; i < 50 && !(await page.locator(".slip").count()); i++) await page.clock.runFor(1000);
   await page.keyboard.up("w");
   await expect(page.locator(".slip")).toContainText("Trap");
+  await expect(page.locator(".slip")).toHaveAttribute("data-pending-reward", "true");
+  await sweep("pending reward");
+  await click(page, "Claim reward");
+  await expect(page.locator(".slip")).toHaveAttribute("data-pending-reward", "false");
+  await waitSaved(page);
   await sweep("results");
   await click(page, "Splits");
   await sweep("splits");
@@ -323,15 +332,20 @@ test("same time slip at 60 and 30 fps with different graphics, viewport and cont
   browser,
   baseURL,
 }) => {
-  const run = async (compact: boolean) => {
+  const run = async (display: "desktop" | "portrait" | "landscape") => {
+    const compact = display !== "desktop";
+    const landscape = display === "landscape";
     const page = await browser.newPage({
       baseURL,
-      viewport: compact ? { width: 390, height: 844 } : { width: 1280, height: 720 },
+      viewport: landscape ? { width: 844, height: 390 }
+        : compact ? { width: 390, height: 844 } : { width: 1280, height: 720 },
+      deviceScaleFactor: landscape ? 2 : 1,
       reducedMotion: "no-preference",
     });
     try {
       await openGame(page);
       await createProfile(page);
+      await buyReleasedKairo(page);
       if (compact) {
         await openGame(page, "/settings");
         await page.getByLabel("Settings category").selectOption("Display");
@@ -388,6 +402,8 @@ test("same time slip at 60 and 30 fps with different graphics, viewport and cont
       await page.close();
     }
   };
-  const desktop = await run(false);
-  expect(await run(true)).toEqual(desktop);
+  const desktop = await run("desktop");
+  expect(await run("portrait")).toEqual(desktop);
+  // This DPR and aspect ratio produce a non-integer Phaser display scale.
+  expect(await run("landscape")).toEqual(desktop);
 });

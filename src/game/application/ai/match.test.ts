@@ -1,5 +1,6 @@
+import { recordFinish } from "../../domain/record";
 import {describe,expect,it,vi} from "vitest";
-import {createGameRuntime} from "../runtime";
+import { ownedRuntime as createGameRuntime } from "../ownedRuntime.testSupport";
 import {cancelMatch} from "./match";
 import {RUNOFF_MAX_TICKS,runoffAtRest} from "../../domain/racing/runoff";
 import {STEP_MS} from "../clock";
@@ -10,9 +11,9 @@ import type {TrackId} from "../../domain/racing/tracks";
 import {raceDistances,type RaceDistanceId} from "../../domain/racing/distances";
 import {matchOutcome,isTerminalRace} from "../../domain/ai/matchResult";
 import {isAnyRunoffActive} from "../../domain/racing/postRace";
-function readyGame(distanceId:RaceDistanceId="quarter",trackId:TrackId="professional",vehicleId="prototype-rwd",burnout=false){
+function readyGame(distanceId:RaceDistanceId="quarter",trackId:TrackId="professional",vehicleId="kairo-d300-ec-2026",burnout=false){
   const game=createGameRuntime();
-  game.selectVehicle(vehicleId);game.configureRaceDistance(distanceId);game.configureTrack(trackId);game.configureOpponent({difficulty:3,archetype:"fwd-sleeper",seed:42});
+  game.selectVehicle(vehicleId);game.configureRaceDistance(distanceId);game.configureTrack(trackId);game.configureOpponent({difficulty:3,archetype:"diesel-truck",seed:42});
   const advance=()=>game.advance(STEP_MS);
   game.prepareBurnout();
   if(burnout){
@@ -111,7 +112,8 @@ describe("AI07 shared clock head-to-head",()=>{
     const end=drive(game,mode),m=end.aiMatch!;
     expect(end.status).toBe("paused");expect(m.phase).toBe("complete");
     expect(end.postRace).toMatchObject({phase:"complete",resultsReady:true,completionReason:"stopped"});
-    expect(end.raceReceipt).toBeNull(); // guest run must not reuse any payout
+    expect(end.raceReceipt?.recordId).toBe(end.player!.progression!.raceHistory[0]?.id);
+    expect(end.player!.ledger).toBeUndefined();
     expect(end.race.phase).toBe("finished");expect(m.race.phase).toBe("finished");
     if(end.race.phase!=="finished"||m.race.phase!=="finished")throw Error("Missing finish");
     expect(end.race.start.greenElapsedMs).toBeCloseTo(m.race.start.greenElapsedMs,8);
@@ -129,7 +131,10 @@ describe("AI07 shared clock head-to-head",()=>{
     expect(end.raceTelemetry?.closed).toBe(true);
     expect(end.vehicle.distanceM).toBeGreaterThan(end.race.finish.finishBeamM);
     expect(runoffAtRest(end.vehicle.speedMps,end.vehicle.front.omega,end.vehicle.rear.omega)).toBe(true);
-    expect(finished).toHaveBeenCalledTimes(1);expect(game.getProgress()).toEqual(progress);
+    expect(finished).toHaveBeenCalledTimes(1);
+    const records=end.player!.progression!.raceHistory;
+    expect(records).toHaveLength(1);
+    expect(game.getProgress()).toEqual({...progress,player:recordFinish(progress.player!,records[0],m.outcome)});
     game.advance(STEP_MS*4);expect(game.getSnapshot()).toBe(end);
     game.reset();expect(game.getSnapshot().aiMatch).toBeNull();
   },30000);

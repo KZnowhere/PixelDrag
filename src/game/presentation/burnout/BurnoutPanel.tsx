@@ -1,9 +1,9 @@
 "use client";
 import { BURNOUT_MAX_TICKS, canPrepareBurnout } from "../../domain/burnout/session";
 import { tirePreparation } from "../../domain/burnout/tirePreparation";
-import { stockPhysics } from "../../domain/physics/vehicle";
+import { fitted } from "../../domain/workshop";
 import { burnoutBrakeAxles } from "../../domain/burnout/drivePolicy";
-import { vehicleRegistry } from "../../domain/vehicles/catalog";
+import { requireVehicleId } from "../../application/runtime";
 import { STEP_MS } from "../../application/clock";
 import { useGameRuntime, useGameState } from "../GameProvider";
 
@@ -11,7 +11,7 @@ export function BurnoutPanel() {
   const runtime = useGameRuntime();
   const state = useGameState();
   const { burnout, vehicle, powertrain } = state;
-  const setup = stockPhysics(vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId ?? (() => { throw new Error("No selected vehicle"); })())));
+  const setup = fitted(requireVehicleId(state.selectedVehicleId),state.player?.progression);
   const drive = setup.powertrain.drive;
   const axles = burnoutBrakeAxles(drive);
   return (

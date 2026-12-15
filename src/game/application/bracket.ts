@@ -11,6 +11,7 @@ export function cupOpponentPool(c: Cup, availability = playableCatalog) {
 export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number, availability = playableCatalog) {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 4294967295) throw Error("Invalid cup seed");
   const car = active(p);
+  if (car) availability.require(car.configuration.vehicleId);
   if (
     p.bracket ||
     p.cupHistory?.some((r) => r.id === id) ||
@@ -18,7 +19,6 @@ export function enterCup(p: PlayerProgression, c: Cup, id: string, seed: number,
     !qualifies(c, car.configuration.vehicleId, p)
   )
     throw Error("Ineligible entry");
-  availability.require(car.configuration.vehicleId);
   const pool = [...cupOpponentPool(c, availability)].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   if (!pool.length) throw Error("No eligible released opponent");
   // Seven independent driver seeds, not seven unique vehicle models.

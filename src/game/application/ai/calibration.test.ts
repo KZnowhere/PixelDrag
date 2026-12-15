@@ -4,14 +4,14 @@ import {runCalibrationTrial,summarizeCalibration,type CalibrationCase} from "./c
 import {difficulties} from "../../domain/ai/difficulty";
 import {createAiParticipant} from "./participant";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
-import {createGameRuntime} from "../runtime";
+import { ownedRuntime as createGameRuntime } from "../ownedRuntime.testSupport";
 import {STEP_MS} from "../clock";
 import type {DriverPolicy} from "../../domain/ai/driver";
 
 const scenarios:readonly CalibrationCase[]=[
-  {vehicleId:"prototype-fwd",trackId:"professional",distanceId:"quarter"},
-  {vehicleId:"prototype-rwd",trackId:"airport",distanceId:"half"},
-  {vehicleId:"prototype-awd-diesel",trackId:"desert",distanceId:"mile"},
+  {vehicleId:"kairo-d300-ec-2026",trackId:"professional",distanceId:"quarter"},
+  {vehicleId:"kairo-d300-ec-2026",trackId:"airport",distanceId:"half"},
+  {vehicleId:"kairo-d300-ec-2026",trackId:"desert",distanceId:"mile"},
 ];
 const seeds=[0,42,2026];
 describe("AI08 controlled difficulty calibration",()=>{
@@ -42,7 +42,7 @@ const policy:DriverPolicy=({tick})=>({throttle:tick>=60?1:0,brake:0,clutch:tick<
 describe("AI08 identical physical rules",()=>{
   it.each(vehicleRegistry.listVehicles().map(v=>v.id))("matches the player at each tick for %s",id=>{
     const config=vehicleRegistry.stockConfiguration(id),ai=createAiParticipant(config,"industrial","mile",0);
-    const player=createGameRuntime(console.error,"retain",createCatalogAvailability([id],true));player.selectVehicle(id);player.configureTrack("industrial");player.configureRaceDistance("mile");player.start();
+    const player=createGameRuntime(console.error,"retain",createCatalogAvailability([id]));player.selectVehicle(id);player.configureTrack("industrial");player.configureRaceDistance("mile");player.start();
     let s=ai.initial;player.input.keyDown("Space");player.input.keyDown("KeyE");
     for(let i=0;i<240;i++){
       if(i===1)player.input.keyUp("KeyE");

@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {createGameRuntime} from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import {STEP_MS} from "./clock";
 import {resolveTrack,tracks,type TrackId} from "../domain/racing/tracks";
 import {vehicleRegistry} from "../domain/vehicles/catalog";
@@ -43,7 +43,7 @@ describe("R04 runtime surface configuration",()=>{
     game.skipBurnout();game.beginStaging();const staged=game.getSnapshot();
     game.configureTrack("street");expect(game.getSnapshot()).toBe(staged);
     game.pause();game.reset();expect(game.getSnapshot()).toMatchObject({trackId:"desert",raceDistanceId:"mile"});
-    game.selectVehicle("prototype-fwd");expect(game.getSnapshot()).toMatchObject({trackId:"desert",raceDistanceId:"mile"});
+    game.selectVehicle("kairo-d300-ec-2026");expect(game.getSnapshot()).toMatchObject({trackId:"desert",raceDistanceId:"mile"});
     expect(game.getSnapshot().vehicle.front.temperatureC).toBe(38);
     game.restoreProgress(progress);expect(game.getSnapshot()).toMatchObject({trackId:"professional",raceDistanceId:"quarter"});
     expect(game.getProgress()).toEqual(progress);

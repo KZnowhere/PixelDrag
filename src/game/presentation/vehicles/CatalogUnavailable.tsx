@@ -64,7 +64,7 @@ export function CatalogUnavailable({ section, blockedEvent = false, archive = fa
         )}
         {section === "Shop" && player && <small>{t("Saved inventory")}: {player.progression?.parts.reduce((sum, part) => sum + part.quantity, 0) ?? 0}</small>}
         {player?.pendingRace && (!playableCatalog.has(player.pendingRace.pass.vehicleId) || savedEventBlocked) && (
-          <p role="status">Historical race reward retained in save. Settlement is unavailable; export a backup before making changes.</p>
+          <p role="status">Historical race reward retained in save. Use Claim reward to validate the saved result. Unverifiable claims stay in your backup.</p>
         )}
         {unavailableCup && <>
           <small>{t("Your saved event is retained. It cannot be resumed with unavailable vehicles.")}</small>

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openGame } from "./helpers";
+import { openOwnedGame } from "./helpers";
 
 test("multi-touch sources survive other touches, capture loss, layout changes and dialogs", async ({
   page,
@@ -7,7 +7,7 @@ test("multi-touch sources survive other touches, capture loss, layout changes an
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "Uses Chromium's touch injection protocol");
-  await openGame(page, "/play");
+  await openOwnedGame(page, "/play");
   await page.getByRole("button", { name: "Drive", exact: true }).click();
   await page.getByRole("button", { name: "Automatic" }).click();
   await page.getByRole("button", { name: "Race · Solo" }).click();
@@ -56,7 +56,7 @@ test("notches and gesture areas stay clear in the race cockpit", async ({ page, 
   const safe = { top: 8, right: 32, bottom: 20, left: 32 };
   await page.setViewportSize({ width: 844, height: 390 });
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: safe });
-  await openGame(page, "/play");
+  await openOwnedGame(page, "/play");
   await page.getByRole("button", { name: "Race · Solo" }).click();
   await expect(page.locator(".driving-button").first()).toBeVisible();
   for (const control of await page.locator(".race-screen button,.ribbon,.dash").all()) {

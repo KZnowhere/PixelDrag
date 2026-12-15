@@ -1,8 +1,11 @@
+import { groundShadow, illuminate, reflection, type LightRig } from "./materials";
+import { wheelHD } from "./wheelHD";
+import { cache } from "./assets";
 import { drawRim, rimRadius } from "./rims";
 import type { Rim } from "../../domain/parts/wheels";
 import { pickupWheel } from "./d300Wheels";
 import { pickupBody } from "./d300";
-import { brush, surface, random } from "./pixels";
+import { brush, surface, type Density } from "./pixels";
 import type { Manifest } from "./manifest";
 
 export const paints = [
@@ -14,15 +17,15 @@ export const paints = [
   ["#f4dcff", "#e69aff", "#ae67ff", "#8231db", "#522394", "#27154c"],
 ];
 export type { Look } from "./visualLayout";
-import { resolveLook, wheelLook, wheelPlacement, type Look } from "./visualLayout";
+import { bodyTextureKey, wheelTextureKey, resolveLook, wheelLook, wheelPlacement, type Look } from "./visualLayout";
 const ink = "#06091b",
   metal = "#4c5981",
   silver = "#adcaef",
   white = "#f6ffff";
 /** Only authored model artwork is renderable. Never draw a category placeholder. */
-export function body(m: Manifest, look: Look) {
+export function body(m: Manifest, look: Look, density:Density=1) {
   if (!m.pickup) throw new Error("Missing authored vehicle body renderer: " + m.vehicleId);
-  return pickupBody(m, look, paints[look.paint ?? 1] ?? paints[1]);
+  return pickupBody(m, look, paints[look.paint ?? 1] ?? paints[1], density);
 }
 
 export function wheel(r: number, frame: number, look: Look, selected?: Rim) {
@@ -66,26 +69,39 @@ export function axleWheel(m: Manifest, name: "front" | "rear", frame: number, lo
 export const bodyOffset = (m: Manifest, look: Look) =>
   m.pickup ? Math.round(-((look.heightMm ?? 0) * m.ppm) / 1000) : 0;
 
-export function showcase(m: Manifest, look: Look, driver: boolean) {
+// Share raster layers between the bay and the strip. Camera and suspension
+// transforms are applied to the composed layers, never baked into the cache.
+const shells = cache<HTMLCanvasElement>(10);
+const wheels = cache<HTMLCanvasElement>(192);
+export function vehicleBody(m: Manifest, look: Look, density: Density, light:LightRig="garage") {
+  return shells(light + density + bodyTextureKey(m,look), () => {
+    const canvas = body(m,look,density);
+    if(density>1) illuminate(canvas.getContext("2d")!,m,look,light);
+    return canvas;
+  });
+}
+export function vehicleWheel(m: Manifest, name: "front"|"rear", frame: number, look: Look, density: Density) {
+  return wheels([density,frame,wheelTextureKey(m,name,look)].join(":"), () => density === 1 ? axleWheel(m,name,frame,look) : wheelHD(m,name,frame,look,density));
+}
+export function showcase(m: Manifest, look: Look, driver: boolean, density: Density = 3, light:LightRig=driver?"water":"garage") {
   look = resolveLook(m, look);
   const { width: w, height: h } = m,
-    ctx = surface(w + 90, h + 78);
+    ctx = surface(w + 90, h + 78, density);
   const { rect, oval, line, glow } = brush(ctx);
   const baseline = h + 36;
   ctx.translate(40, baseline);
-  oval("#06081990", w / 2, 0, w * 0.57, 6);
-  oval("#030512", w / 2, 0, w * 0.51, 3);
+  groundShadow(ctx,m,true);
   const offset = bodyOffset(m, look);
   if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius + offset, a.radius);
-  ctx.drawImage(body(m, look), -32, -h - 12 + offset);
+  ctx.drawImage(vehicleBody(m, look, density, light), -32, -h - 12 + offset, w+48,h+16);
   for (const name of ["front", "rear"] as const) {
     const a = wheelPlacement(m,name);
-    ctx.drawImage(axleWheel(m, name, look.rims?.[name] ? 0 : 1, look), a.x, a.y, a.width, a.height);
+    ctx.drawImage(vehicleWheel(m, name, look.rims?.[name] ? 0 : 1, look, density), a.x, a.y, a.width, a.height);
   }
   const lamp = m.attachments.taillight;
-  glow(m.pickup ? lamp.x : 1, lamp.y - h + offset, 32, "#ff0954aa", 17);
-  glow(-4, lamp.y - h + offset, 37, "#ff2941ef", 4);
-  glow(m.pickup ? m.attachments.headlight.x : w - 7, m.attachments.headlight.y - h + offset, 27, "#9bffffad", 8);
+  glow(m.pickup ? lamp.x : 1, lamp.y - h + offset, 27, "#ff095486", 15);
+  glow(-4, lamp.y - h + offset, 32, "#ff2941bd", 2.5);
+  glow(m.pickup ? m.attachments.headlight.x : w - 7, m.attachments.headlight.y - h + offset, 27, "#9bffff90", 7);
   if (driver) {
     ctx.save();
     ctx.translate(w + 10, -87);
@@ -123,10 +139,6 @@ export function showcase(m: Manifest, look: Look, driver: boolean) {
     rect(white, 15, 23, 3, 10);
     ctx.restore();
   }
-  const rand = random(913);
-  for (let i = 2; i <= 38; i++) {
-    ctx.globalAlpha = 0.35 * (1 - i / 39);
-    ctx.drawImage(ctx.canvas, 0, baseline - i, w + 90, 1, -40 + rand(i * 0.3) - i * 0.15, i, w + 90, 1);
-  }
+  reflection(ctx,density,baseline);
   return ctx.canvas;
 }

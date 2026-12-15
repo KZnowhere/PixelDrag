@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { createProfile, nav, openGame, waitSaved } from "./helpers";
+import { createProfile, nav, openOwnedGame, openGame,buyReleasedKairo, waitSaved } from "./helpers";
 
 test("mobile navigation, touch controls and layout fit viewport", async ({ page }) => {
   await openGame(page);
   await createProfile(page, "Mobile Racer");
+  await buyReleasedKairo(page);
   await nav(page, "/play?view=bench");
   await expect(page.locator(".game-host canvas")).toHaveCount(1);
   const throttle = page.getByRole("button", { name: /Throttle/ });
@@ -27,7 +28,7 @@ test("mobile navigation, touch controls and layout fit viewport", async ({ page 
 
 test("chromium emulated simultaneous touch and cancellation", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "CDP touch injection is Chromium-only");
-  await openGame(page, "/play?view=bench");
+  await openOwnedGame(page, "/play?view=bench");
   const panel = page.getByRole("region", { name: "Driving controls" });
   const throttle = panel.getByRole("button", { name: /Throttle/ });
   const clutch = panel.getByRole("button", { name: /Clutch/ });

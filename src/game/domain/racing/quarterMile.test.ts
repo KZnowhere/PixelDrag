@@ -10,7 +10,7 @@ import { dryStrip } from "../physics/resistance";
 import { idleBurnout, transitionBurnout } from "../burnout/session";
 import type { RaceStart } from "../burnout/raceHandoff";
 
-const configuration=vehicleRegistry.stockConfiguration("prototype-rwd");
+const configuration=vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const start:RaceStart=Object.freeze({configuration,road:dryStrip,burnout:transitionBurnout(transitionBurnout(idleBurnout,"prepare"),"skip"),
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,snapshotTick:73,snapshotElapsedMs:73*1000/60,
   startBeamM:5,distanceAfterBeamM:.5,vehicle:{...parkedVehicle(20),distanceM:5.5},

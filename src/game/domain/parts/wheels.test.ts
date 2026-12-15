@@ -92,7 +92,7 @@ describe("CW01 cosmetic wheel catalog", () => {
   it("reads ownership from the profile and equipment from the selected car without writing either", () => {
     const p = draft({ ...upgraded, installed: [...upgraded.installed!, "wheel_05"] });
     const garage = { ...p,
-      vehicles: [{...upgraded, rims:{front:rimSelection("wheel_05")}}, { id: "other", configuration: vehicleRegistry.stockConfiguration("prototype-rwd") }],
+      vehicles: [{...upgraded, rims:{front:rimSelection("wheel_05")}}, { id: "other", configuration: {vehicleId:"prototype-rwd",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"} }],
       parts: [...p.parts, { id: "loose", partId: "wheel_03", quantity: 1 }],
     };
     const snapshot = JSON.stringify(garage);

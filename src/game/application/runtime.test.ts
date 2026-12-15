@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { FixedStepClock, STEP_MS } from "./clock";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import { EventBus } from "./events";
 
 describe("fixed clock", () => {

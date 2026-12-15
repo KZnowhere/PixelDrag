@@ -1,5 +1,6 @@
+import { builds, ownedGarage } from "./ownedRuntime.testSupport";
 import { expect, it } from "vitest";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import { STEP_MS } from "./clock";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 import { parkedPowertrain, stepPowertrain } from "../domain/powertrain/assembly";
@@ -20,7 +21,7 @@ it.each(vehicleRegistry.listVehicles())("integrates $id under load and in neutra
 it("drives the runtime from sampled inputs and resets to the selected engine's idle", () => {
   const run = (hz: number) => {
     const game = createGameRuntime();
-    game.selectVehicle("prototype-awd-diesel");
+    game.updateGarage(ownedGarage(builds[1]));
     const before = game.getProgress();
     game.start();
     game.input.press("test", "throttle");

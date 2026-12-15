@@ -23,7 +23,7 @@ describe("R04 track registry",()=>{
     expect(()=>resolveTrack("toString" as TrackId)).toThrow(RangeError);
   });
   it("preserves the original default dynamics exactly",()=>{
-    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("prototype-rwd"));
+    const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"));
     const setup=stockPhysics(car),v=parkedVehicle(20),p=parkedPowertrain(car);
     const driver={throttle:1,brake:0,clutch:0,shifts:[],automatic:false} as const;
     expect(stepVehicle(setup,v,p,driver,resolveTrack("professional").road,1/60))

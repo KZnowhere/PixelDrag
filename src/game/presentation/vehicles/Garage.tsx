@@ -131,7 +131,7 @@ export function Garage() {
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
-      <Bay id={vehicle.id} look={preview ? appearance(preview.car) : look}>
+      <Bay id={vehicle.id} look={preview && showDraft ? appearance(preview.car) : look}>
         <div className="nameplate">
           <small>
             {preview ? "PREVIEW · " + kairoBuilds[preset].name : <>
@@ -140,7 +140,7 @@ export function Garage() {
           </small>
           <h2>{vehicle.name}</h2>
         </div>
-        {tab === "Appearance" && Object.keys(draft).length ? <button className="inspect" aria-pressed={showDraft} onClick={() => showPreview(!showDraft)}>{showDraft ? "Preview" : "Current"}</button> : <button className="inspect" onClick={() => show(true)}>Specs</button>}
+        {preview || (tab === "Appearance" && Object.keys(draft).length) ? <button className="inspect" aria-pressed={showDraft} onClick={() => showPreview(!showDraft)}>{showDraft ? "Preview" : "Current"}</button> : <button className="inspect" onClick={() => show(true)}>Specs</button>}
       </Bay>
       {details && plan && (
         <PixelDialog title="Conversion" close={() => showPlan(false)}>

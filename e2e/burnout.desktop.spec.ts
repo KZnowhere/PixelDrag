@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { openGame, nav } from "./helpers";
+import { openOwnedGame, nav } from "./helpers";
 
 test("B01 prepare, skip, finish and navigation cancellation", async ({page}) => {
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const panel = page.getByRole("region",{name:"Burnout preparation"});
   const phase = panel.getByLabel("Burnout phase");
   const button = (name: string) => panel.getByRole("button",{name,exact:true});

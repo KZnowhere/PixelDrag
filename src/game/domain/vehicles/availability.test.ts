@@ -41,7 +41,7 @@ describe("VC02 production availability and legacy resolution", () => {
     expect(runtime.getSetupOrNull()).toBeNull();
     expect(runtime.getSnapshot().powertrain.engine.rpm).toBe(0);
     expect(runtime.getSnapshot().tick).toBe(0);
-    expect(() => runtime.selectVehicle("prototype-fwd")).toThrow("unavailable");
+    expect(() => runtime.selectVehicle("kairo-d300-ec-2026")).toThrow("unavailable");
     expect(() => runtime.configureOpponent({ seed: 42, difficulty: 1 })).toThrow("unavailable");
     expect(runtime.getSnapshot().aiMatch).toBeNull();
   });

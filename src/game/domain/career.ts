@@ -97,10 +97,12 @@ export function rivalVehicle(r: Rival, availability = playableCatalog): string |
   const pool = preferred.length ? preferred : all;
   return pool.length ? pool[r.seed % pool.length].id : null;
 }
+export function rivalUnlocked(p: PlayerProgression, r: Rival) {
+  return !p.bracket && rivals.slice(0, r.difficulty - 1).every(prior => beaten(p, prior));
+}
 export function available(p: PlayerProgression, r: Rival, availability = playableCatalog) {
-  return rivalVehicle(r, availability) !== null && !p.bracket &&
-    p.vehicles.some(v => availability.has(v.configuration.vehicleId)) &&
-    rivals.slice(0, r.difficulty - 1).every((prior) => beaten(p, prior));
+  return rivalVehicle(r, availability) !== null && rivalUnlocked(p,r) &&
+    p.vehicles.some(v => availability.has(v.configuration.vehicleId));
 }
 export function challenge(p: PlayerProgression | undefined, r: Rival, availability = playableCatalog) {
   const fixedVehicle = rivalVehicle(r, availability);
@@ -125,6 +127,10 @@ export function validateInvitation(
 }
 export function defeatRival(p: PlayerProgression, r: Rival, availability = playableCatalog) {
   challenge(p, r, availability);
+  return recordRivalVictory(p, r);
+}
+export function recordRivalVictory(p: PlayerProgression, r: Rival) {
+  if (!rivalUnlocked(p, r)) throw Error("Rival unavailable");
   if (beaten(p, r)) return p;
   return { ...p, unlocks: [...p.unlocks, "rival-v1-" + r.id] };
 }
