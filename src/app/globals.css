@@ -815,6 +815,7 @@ dd {
     font-size: 17px;
   }
 }
+.fitting > .tabs:has(button:nth-child(4)) button { font-size:clamp(12px,2vmin,18px); padding-inline:2px; }
 .fitting > .tabs {
   flex-wrap: nowrap;
 }
@@ -1827,6 +1828,10 @@ button[aria-pressed="true"]:not(.driving-button) {
 .game-root:has(.pending-race-recovery) { grid-template-rows:auto var(--header) minmax(0,1fr); }
 .game-root:has(.pending-race-recovery):has(.race-screen) { grid-template-rows:auto minmax(0,1fr); }
 .game-root:has(.pending-race-recovery) .race-screen { height:100%; min-height:0; }
+/* Keep the absolute home navigation below a recovered reward, including on short screens. */
+.game-root:has(.pending-race-recovery):has(.home) { grid-template-rows:auto minmax(0,1fr); height:var(--screen); }
+.game-root:has(.pending-race-recovery) .home-header { grid-row:2; }
+.game-root:has(.pending-race-recovery) .home { height:100%; min-height:0; }
 
 /* FL08: result controls and recovery remain reachable on short/mobile screens. */
 .race-screen.post-race-screen { grid-template-rows:minmax(80px,1fr) minmax(0,auto); }

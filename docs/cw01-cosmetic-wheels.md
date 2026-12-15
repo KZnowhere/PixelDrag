@@ -1,5 +1,7 @@
 # CW01 — Cosmetic wheel catalog
 
+Historical checkpoint. For the integrated collection, see the [art and usage guide](wheels/README.md) and [CW08 release review](wheels/verification.md).
+
 Base `d77ff61` on `main`, after the parts separation work in PR #14. This milestone covers catalog definitions and read-only state. Artwork, finish palettes, rendering, purchases, save changes and player controls remain outside CW01.
 
 ## Audit

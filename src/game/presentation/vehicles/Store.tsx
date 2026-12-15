@@ -78,7 +78,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     [index, select] = useState(
       Math.max(
         0,
-        cars.findIndex((c) => c.id === search.get("id")),
+        cars.findIndex((c) => c.id === (search.get("id") ?? v.id)),
       ),
     );
   const [part, pick] = useState<Part>(parts[0]),
