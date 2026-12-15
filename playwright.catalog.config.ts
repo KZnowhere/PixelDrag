@@ -14,7 +14,6 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure" },
   webServer: process.env.CATALOG_URL ? undefined : {
     command: "npm run start -- --hostname 127.0.0.1 --port 3100",
-    env: { PIXELDRAG_FIXTURE_BUILD: "0" },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120000,

@@ -27,7 +27,7 @@ if (process.env.VERCEL_ENV === "preview" &&
   const results = [];
   for (const [name,args] of cpChecks) {
     console.log("[CP08] START " + name);
-    const env = {...process.env, PIXELDRAG_FIXTURE_BUILD:"0", NEXT_PUBLIC_PIXELDRAG_TEST_FIXTURES:"0"};
+    const env = {...process.env};
     delete env.NODE_ENV;
     const result = spawnSync("npm",args,{stdio:"inherit",timeout:240000,env});
     const status = result.status === 0 && !result.error ? "PASS" : "FAIL";

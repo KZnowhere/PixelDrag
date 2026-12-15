@@ -33,7 +33,6 @@ export default defineConfig({
     ? undefined
     : {
         command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3101",
-        env: { PIXELDRAG_FIXTURE_BUILD: "1" },
         url: baseURL,
         reuseExistingServer: false,
         timeout: 240_000,

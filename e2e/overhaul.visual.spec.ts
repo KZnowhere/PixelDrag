@@ -87,7 +87,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   }, fixtureId);
   await createProfile(page, "Rin");
   await openGame(page, "/shop?tab=cars");
-  await expect(page.locator(".nameplate small")).toHaveText("Coupe · A 673");
+  await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
   await shot("dealer");
   await page.getByRole("button", { name: /^Buy/ }).click();
   await page.getByRole("button", { name: /^Confirm/ }).click();
@@ -212,7 +212,7 @@ for (const [title, width, height, dpr] of [
             )
             .toBeLessThan(2);
         expect(await inspect(page), name).toEqual([]);
-        await expect(page).toHaveScreenshot(title + "-" + name + ".png");
+        await expect(page).toHaveScreenshot("released-d300-" + title + "-" + name + ".png");
       };
       await gallery(page, shot);
       // Never replace performance.now() beneath an active simulation.
@@ -264,7 +264,7 @@ for (const [title, width, height, dpr] of [
       await waitSaved(page);
       const data = await readProfiles(page);
       expect(data.profiles[0].current.progress.player).toMatchObject({
-        credits: 9100,
+        credits: 1800,
         stats: { racesCompleted: 1 },
         progression: { vehicles: [{ style: { paint: 5 }, installed: ["radial"], tune: { boost: 20 } }] },
       });

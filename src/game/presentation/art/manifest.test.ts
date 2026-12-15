@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { manifests, ppm, makeManifest } from "./manifest";
-import { productionCatalog, fixtureCatalog } from "../../domain/vehicles/availability";
+import { productionCatalog } from "../../domain/vehicles/availability";
+import { retiredPrototypeIds } from "../../domain/vehicles/retiredIds";
 describe("Side elevation atlas", () => {
   const vehicles = productionCatalog.listVehicles();
   it("contains only released vehicle visuals and unique asset IDs", () => {
@@ -8,9 +9,12 @@ describe("Side elevation atlas", () => {
     expect(new Set(Object.values(manifests).map(m => m.assetId)).size).toBe(vehicles.length);
   });
   it("rejects historical prototype graphics rather than generating a placeholder", () => {
-    for (const legacy of fixtureCatalog.listVehicles()) {
-      expect(manifests[legacy.id]).toBeUndefined();
-      expect(() => makeManifest(legacy)).toThrow(/No released vehicle visual package/);
+    for (const id of retiredPrototypeIds) {
+      expect(manifests[id]).toBeUndefined();
+      // A synthetic ID mutation of real released content tests rejection without
+      // resurrecting the historical chassis or generating a new model.
+      for (const v of vehicles)
+        expect(() => makeManifest({...v,id})).toThrow(/No released vehicle visual package/);
     }
   });
   for (const v of vehicles)

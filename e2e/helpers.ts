@@ -81,3 +81,14 @@ export async function seedBeforeBoot(page:Page,slot:unknown){
 export async function readProfiles(page:Page){
   return page.evaluate(()=>JSON.parse(localStorage.getItem("pixeldrag-profiles-v1")!) as {revision:number;legacyMigrated?:true;profiles:{id:string;current:{version:number;progress:{player:{name:string;credits:number;progression:PlayerProgression}}}}[]});
 }
+
+/** Explicit browser test setup: own the real released D300 through the ordinary UI.
+ * No environment flag or hidden model is needed. Use only in tests that drive a car. */
+export async function buyReleasedKairo(page: Page) {
+  await openGame(page, "/shop?tab=cars&id=kairo-d300-ec-2026");
+  await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
+  await page.getByRole("button",{name:/^Buy/}).click();
+  await page.getByRole("button",{name:/^Confirm/}).click();
+  await expect(page.getByText("Owned · Drive")).toBeVisible();
+  await waitSaved(page);
+}

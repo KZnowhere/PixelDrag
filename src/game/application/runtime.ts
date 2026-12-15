@@ -152,7 +152,7 @@ const stockPowertrain = (id: string) =>
   vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(id));
 
 export function initialGameState(
-  selectedVehicleId: string | null = playableCatalog.fixtures ? playableCatalog.listVehicles()[0]?.id ?? null : null,
+  selectedVehicleId: string | null = null,
   raceDistanceId: RaceDistanceId = DEFAULT_RACE_DISTANCE,
   trackId: TrackId = DEFAULT_TRACK_ID,
 ): GameState {

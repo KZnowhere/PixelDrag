@@ -1,4 +1,4 @@
-import { prototypeCatalog, vehicleRegistry, packageVehicleRegistry } from "./catalog";
+import { vehicleRegistry, packageVehicleRegistry } from "./catalog";
 import { categoryRegistry, type VehicleCategory } from "./categories";
 import { vehicleLifecycle } from "./releaseCatalog";
 
@@ -31,15 +31,14 @@ export function createCatalogAvailability(ids: readonly string[], fixtures = fal
 export type CatalogAvailability = ReturnType<typeof createCatalogAvailability>;
 export const productionCatalog = createCatalogAvailability(releasedVehicleIds, false, packageVehicleRegistry);
 
-/** Only the explicitly separate fixture build and Vitest may play prototype content.
- * No query parameter, local storage setting, or profile can activate fixture mode.
- */
-export const fixtureCatalog = createCatalogAvailability(
-  prototypeCatalog.vehicles.map(v => v.id), true,
-);
-export const playableCatalog =
-  process.env.NODE_ENV === "test" || process.env.NEXT_PUBLIC_PIXELDRAG_TEST_FIXTURES === "1"
-    ? fixtureCatalog : productionCatalog;
+/** All normal environments, including Vitest, use the released catalog.
+ * No environment variable, query parameter, or local save can select a prototype. */
+export const playableCatalog = productionCatalog;
+
+/** @deprecated Empty migration shim for unmigrated historical tests only.
+ * No playable fixture definitions are registered here. Delete after migrating
+ * the remaining legacy assertions; never use this as an application catalog. */
+export const fixtureCatalog = createCatalogAvailability([]);
 
 type Ownership = { readonly vehicles: readonly { readonly id: string; readonly configuration: { readonly vehicleId: string } }[] };
 /** Keep existing legacy records valid; reject newly acquired or substituted chassis. */

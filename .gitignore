@@ -1,6 +1,5 @@
 node_modules/
 .next/
-.next-fixtures/
 out/
 coverage/
 *.tsbuildinfo
