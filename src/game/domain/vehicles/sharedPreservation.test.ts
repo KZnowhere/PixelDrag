@@ -9,7 +9,7 @@ import { conversionComponents } from "./fitment";
 import { acquire, appearance, catalogParts, compatible, equipRims, partCategory, partRegistry, parts, stock } from "../store";
 import { emptyProgression, parseProgression } from "../progression";
 import { fitted } from "../workshop";
-import { kairoBuilds, planKairoBuild } from "./kairoBuilds";
+import { historicalLoadouts, materializeHistoricalLoadout } from "./historicalLoadouts.testSupport";
 import { mechanicalKey } from "../parts/mechanical";
 import { rimSelection, wheelCatalog, wheelFinishIds } from "../parts/wheels";
 
@@ -46,12 +46,12 @@ describe("PVR05 independent mechanical and cosmetic content", () => {
       expect(partRegistry.get(id).kind).toBe("FUNCTIONAL");
   });
 
-  it("retains all factory and tuned Kairo recipes and actual compatibility restrictions", () => {
+  it("retains all factory and historical tuned Kairo loadouts and actual compatibility restrictions", () => {
     const garage = acquire(emptyProgression(), "truck", kairoId, productionCatalog);
-    for (const recipe of kairoBuilds) {
-      const plan = planKairoBuild(garage, "truck", recipe);
+    for (const recipe of historicalLoadouts) {
+      const plan = materializeHistoricalLoadout(garage, "truck", recipe);
       const saved = parseProgression(JSON.parse(JSON.stringify(plan.next)));
-      expect(planKairoBuild(saved, "truck", recipe).cost).toBe(0);
+      expect(fitted(kairoId, saved)).toEqual(fitted(kairoId, plan.next));
       expect(saved.vehicles[0].installed).toEqual(plan.car.installed);
       expect(plan.setup.powertrain.engine.id).toBe(packageVehicleRegistry.getVehicle(kairoId).stockEngineId);
     }

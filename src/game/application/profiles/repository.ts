@@ -8,7 +8,6 @@ import { parseProgression, type PlayerProgression } from "../../domain/progressi
 import { assertCupEdit, cupById } from "../../domain/cup";
 import { catalogParts, stock, partCategory, toggle } from "../../domain/store";
 import { wheelSlot } from "../../domain/parts/wheels";
-import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
 export type GarageChange = (garage: PlayerProgression) => PlayerProgression;
 const inventoryRows = (p: PlayerProgression) => JSON.stringify([...p.parts].sort((a,b)=>a.id.localeCompare(b.id))
   .map(row=>[row.id,row.partId,row.quantity]));
@@ -276,16 +275,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
     } else {
       progression = change ? parseProgression(change(priorGarage)) : undefined;
       if (progression && inventoryRows(priorGarage) !== inventoryRows(progression)) {
-        // Existing bundled Kairo service is allowed to purchase missing parts only
-        // for a canonical recipe, with the original price and complete garage result.
-        const candidate = progression;
-        const validRecipe = command.kind === "service" && !priorGarage.bracket && kairoBuilds.some(recipe => {
-          try {
-            const plan = planKairoBuild(priorGarage, command.reference, recipe);
-            return plan.cost === command.amount && JSON.stringify(plan.next) === JSON.stringify(candidate);
-          } catch { return false; }
-        });
-        if (!validRecipe) throw Error("Inventory changes require a valid parts transaction");
+        throw Error("Inventory changes require a valid parts transaction");
       }
     }
     if (progression) {

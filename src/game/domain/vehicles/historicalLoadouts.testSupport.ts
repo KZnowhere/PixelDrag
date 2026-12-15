@@ -1,11 +1,11 @@
-import { kd30, kd6, kdDrag } from "../../content/components/kd";
+import { kd6, kdDrag } from "../../content/components/kd";
 import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { parts, quantity, reserved, stock, type Part } from "../store";
+import { parts, quantity, reserved, stock, toggle, type Part } from "../store";
 import { parseProgression, type PlayerProgression } from "../progression";
 import { conversionPreview, dyno, fitted, replace, type Style } from "../workshop";
 import { calibrate, type Tune } from "../tuning";
 
-interface Recipe {
+interface HistoricalLoadout {
   name: string;
   transmissionId: string;
   items: readonly Part["id"][];
@@ -13,7 +13,7 @@ interface Recipe {
   style: Style;
 }
 
-export const kairoBuilds: readonly Recipe[] = [
+export const historicalLoadouts: readonly HistoricalLoadout[] = [
   {
     name: "Factory Stock", transmissionId: kd6.id, items: [], tune: {}, style: {},
   },
@@ -41,28 +41,21 @@ export const kairoBuilds: readonly Recipe[] = [
   },
 ];
 
-// Replace only this truck's loadout. Displaced hardware stays in inventory.
-// Quote from the same garage snapshot that will be submitted to the wallet.
-export function planKairoBuild(p: PlayerProgression, vehicleId: string, recipe: Recipe) {
+// Test-only reconstruction of historical loadouts through ordinary individual operations.
+// Never imported by production screens or transaction handlers.
+export function materializeHistoricalLoadout(p: PlayerProgression, vehicleId: string, recipe: HistoricalLoadout) {
   const old = p.vehicles.find(v => v.id === vehicleId);
-  if (old?.configuration.vehicleId !== kairoId || p.bracket) throw Error("Select an available D300");
-  const conversion = conversionPreview({ ...old, installed: [] }, {
-    engineId: kd30.id, transmissionId: recipe.transmissionId, layout: "RWD",
-  });
-  const car = { ...old, configuration: conversion.configuration, installed: recipe.items,
-    tune: recipe.tune, style: recipe.style };
-  let garage: PlayerProgression = replace(p, car);
-  const missing: Part[] = [];
+  if (!old || old.configuration.vehicleId !== kairoId || p.bracket) throw Error("Invalid fixture");
+  const conversion = conversionPreview(old, { transmissionId: recipe.transmissionId, layout: "RWD" });
+  let next = replace(p, { ...old, configuration: conversion.configuration });
   for (const id of recipe.items) {
     const item = parts.find(t => t.id === id)!;
-    if (quantity(garage, item) < reserved(garage, item)) {
-      missing.push(item);
-      garage = stock(garage, item, 1);
-    }
+    if (!item) throw Error("Missing fixture part: " + id);
+    if (quantity(next, item) <= reserved(next, item)) next = stock(next, item, 1);
+    next = toggle(next, next.vehicles.find(v => v.id === vehicleId)!, item);
   }
-  const cost = conversion.cost + missing.reduce((total, item) => total + item.price, 0);
-  const next = parseProgression(garage);
+  const car = { ...next.vehicles.find(v => v.id === vehicleId)!, tune: recipe.tune, style: recipe.style };
+  next = parseProgression(replace(next, car));
   const setup = calibrate(fitted(kairoId, next), car.tune);
-  const dynoRun = dyno(setup.powertrain.engine, setup.ecu);
-  return { next, cost, missing, service: conversion.cost, setup, dynoRun, car };
+  return { next, car, setup, dynoRun: dyno(setup.powertrain.engine, setup.ecu) };
 }

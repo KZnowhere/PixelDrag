@@ -26,7 +26,7 @@ async function buy(page: Page, funded = false) {
   await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
 }
 
-test("keeps the build price and controls visible on narrow and short displays", async ({ page }) => {
+test("keeps factory garage controls visible on narrow and short displays", async ({ page }) => {
   test.setTimeout(75000);
   await buy(page);
   for (const [width, height] of [[320, 568], [568, 320], [390, 844], [844, 390]]) {
@@ -35,28 +35,21 @@ test("keeps the build price and controls visible on narrow and short displays", 
     await expect.poll(() => page.locator(".nameplate").evaluate(el =>
       el.getBoundingClientRect().right <= document.querySelector(".bay .inspect")!.getBoundingClientRect().left
     )).toBe(true);
-    await button(page, "Presets").click();
-    await page.getByLabel("Reference build").selectOption({ label: "Pro Diesel Drag" });
-    await button(page, /^Review build/).click();
-    const dialog = page.getByRole("dialog", { name: "Pro Diesel Drag" });
-    await expect(dialog).toBeVisible();
-    expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)).toBe(true);
-    await expect(button(page, /^Confirm/)).toBeInViewport({ ratio: 1 });
-    await button(page, "Close").click();
+    await expect(button(page, "Presets")).toHaveCount(0);
+    await button(page, "Appearance").click();
+    await expect(page.getByLabel("Appearance")).toBeInViewport({ ratio: 1 });
+    await expect(button(page, "Apply")).toBeInViewport({ ratio: 1 });
     await button(page, "Overview").click();
   }
 });
 
-test("quotes all four D300 builds without charging a new driver and retains independent garage edits", async ({ page }) => {
+test("retires complete builds without charging a new driver and retains independent garage edits", async ({ page }) => {
   await buy(page);
-  await button(page, "Presets").click();
-  for (const name of ["Factory Stock", "Street Diesel", "Drag Street", "Pro Diesel Drag"]) {
-    await page.getByLabel("Reference build").selectOption({ label: name });
-    await expect(page.locator(".nameplate small")).toContainText(name);
-  }
-  await button(page, /^Review build/).click();
-  await expect(button(page, /^Confirm/)).toBeDisabled();
-  await button(page, "Close").click();
+  await openGame(page, "/garage?tab=presets");
+  await expect(button(page, "Overview")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Presets")).toHaveCount(0);
+  await expect(page.getByLabel("Reference build")).toHaveCount(0);
+  await expect(button(page, /^Review build/)).toHaveCount(0);
   await button(page, "Appearance").click();
   await button(page, "Violet").click();
   for (const [slot, choice] of [["finish", "Matte"], ["hood", "Carbon"], ["cover", "Tonneau"], ["pipe", "Side exit"]]) {
@@ -113,18 +106,22 @@ test("fits a turbo and front tires separately and removes the out-of-range boost
   expect(vehicle.tune?.boost).toBeUndefined();
 });
 
-test("installs and saves a Pro diesel, converts both axles and reaches the finish", async ({ page }) => {
+test("installs and saves an individual turbo, converts both axles and reaches the finish", async ({ page }) => {
   test.setTimeout(110000);
   await buy(page, true);
-  await button(page, "Presets").click();
-  await page.getByLabel("Reference build").selectOption({ label: "Pro Diesel Drag" });
-  await button(page, /^Review build/).click();
+  await openGame(page, "/shop?tab=parts");
+  await button(page, "Performance").click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Induction");
+  await button(page, "KD quick vane").click();
+  await button(page, /^Buy/).click();
   await button(page, /^Confirm/).click();
-  await expect(page.getByLabel("Preview vehicle")).toHaveValue(id);
+  await button(page, "Inventory").click();
+  await button(page, "KD quick vane").click();
+  await button(page, "Install").click();
   await waitSaved(page);
-  const pro = await profile(page);
-  expect(pro.credits).toBe(60000 - 12500 - 26210);
-  expect(pro.progression?.vehicles[0].installed).toContain("kd-compound");
+  expect((await profile(page)).credits).toBe(60000 - 12500 - 1550);
+  expect((await profile(page)).progression?.vehicles[0].installed).toEqual(["kd-vgt"]);
+  await openGame(page, "/garage");
   await button(page, "Performance").click();
   await page.getByLabel("Assembly").selectOption("Drivetrain");
   await page.getByLabel("Drivetrain", { exact: true }).selectOption("AWD");
@@ -134,8 +131,8 @@ test("installs and saves a Pro diesel, converts both axles and reaches the finis
   await page.reload();
   await expect(page.locator(".specs")).toContainText("AWD");
   expect((await profile(page)).progression?.vehicles[0]).toMatchObject({
-    configuration: { vehicleId: id, transmissionId: "kd4-drag", layout: "AWD" },
-    style: { bar: 1, chute: 1 }, tune: { height: -40 },
+    configuration: { vehicleId: id, transmissionId: "kd6-manual", layout: "AWD" },
+    installed: ["kd-vgt"],
   });
   await page.goto("about:blank");
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });

@@ -167,3 +167,19 @@ describe("axle cosmetics with the shared profile ledger",()=>{
     expect(parseProgression(equipRims(fitted,car,"both",null,availability))).toEqual(parseProgression(base));
   });
 });
+
+
+it("FR03 rejects retired bundled service inventory grants without charging the wallet", async () => {
+  const {repo,store}=fixture();
+  await repo.create(0,doc());
+  const before=await repo.read();
+  const bundle={id:"retired-build",kind:"service" as const,reference:"truck",amount:header.price+tip.price};
+  await expect(repo.transact(1,id,bundle,time,p=>stock(stock(p,header,1),tip,1))).rejects.toThrow("Inventory changes require a valid parts transaction");
+  expect(await repo.read()).toEqual(before);
+  expect(store.commit).toHaveBeenCalledTimes(1);
+  const purchase={id:"individual-header",kind:"partPurchase" as const,reference:header.id,amount:header.price};
+  await repo.transact(1,id,purchase,time,p=>toggle(stock(p,header,1),p.vehicles[0],header,availability));
+  const saved=(await repo.get(id))!.current.progress.player!;
+  expect(saved.credits).toBe(doc().progress.player!.credits-header.price);
+  expect(saved.progression?.vehicles[0].installed).toEqual([header.id]);
+});

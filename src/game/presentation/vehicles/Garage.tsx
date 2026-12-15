@@ -2,8 +2,6 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
-import { ReferenceBuilds } from "./ReferenceBuilds";
-import { kairoBuilds, planKairoBuild } from "../../domain/vehicles/kairoBuilds";
 import { d300Spec } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { appearance, installed, applyAppearance, previewAppearance, restoreFactoryAppearance, partRegistry } from "../../domain/store";
 import type { StyleField } from "../../domain/parts/style";
@@ -32,7 +30,6 @@ const trimLabels: Record<StyleField, string> = {
 };
 import { workshopTabs, workshopTabFromQuery, type WorkshopTab } from "./customizationView";
 const   tabs = workshopTabs;
-const pickupTabs = [...tabs, "Presets"] as const;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
   const t = useTranslation();
@@ -51,7 +48,6 @@ export function Garage() {
   const [inspect, show] = useState(false);
   const params = useSearchParams();
   const [requestedTab, set] = useState<WorkshopTab>(() => workshopTabFromQuery(params.get("tab")));
-  const [preset, selectPreset] = useState(1);
   const [onlyOwned, filter] = useState(false),
     [error, setError] = useState(""),
     [busy, lock] = useState(false);
@@ -62,10 +58,7 @@ export function Garage() {
   const playableOwned = p?.vehicles.filter(v => playableCatalog.has(v.configuration.vehicleId) && !!manifests[v.configuration.vehicleId]) ?? [];
   const options = playableOwned.map(v => catalog.getVehicle(v.configuration.vehicleId));
   const pickup = manifests[vehicle.id].pickup;
-  const tab = p?.bracket ? "Appearance" : requestedTab === "Presets" && (!pickup || !owned) ? "Overview" : requestedTab;
-  const preview = pickup && owned && p && tab === "Presets"
-    ? planKairoBuild(p, owned.id, kairoBuilds[preset])
-    : undefined;
+  const tab = p?.bracket ? "Appearance" : requestedTab;
   const manifest = manifests[vehicle.id];
   const locked = part === "pipe" && !!installed(owned, "Exhaust tip");
   const draftCar = owned ?? { id: "display", configuration: config };
@@ -131,16 +124,14 @@ export function Garage() {
         : ["FWD", "RWD", "AWD"].map((id) => ({ name: id, id }));
   return (
     <main id="main-content" className="game-screen shop-floor" aria-label="Vehicle catalog">
-      <Bay id={vehicle.id} look={preview && showDraft ? appearance(preview.car) : look}>
+      <Bay id={vehicle.id} look={look}>
         <div className="nameplate">
           <small>
-            {preview ? "PREVIEW · " + kairoBuilds[preset].name : <>
-              {owned ? "OWNED" : "TEST CAR"} • {categoryRegistry.get(vehicle.category).label} · {pi.grade} {pi.points}
-            </>}
+            {owned ? "OWNED" : "TEST CAR"} • {categoryRegistry.get(vehicle.category).label} · {pi.grade} {pi.points}
           </small>
           <h2>{vehicle.name}</h2>
         </div>
-        {preview || (tab === "Appearance" && Object.keys(draft).length) ? <button className="inspect" aria-pressed={showDraft} onClick={() => showPreview(!showDraft)}>{showDraft ? "Preview" : "Current"}</button> : <button className="inspect" onClick={() => show(true)}>Specs</button>}
+        {tab === "Appearance" && Object.keys(draft).length ? <button className="inspect" aria-pressed={showDraft} onClick={() => showPreview(!showDraft)}>{showDraft ? "Preview" : "Current"}</button> : <button className="inspect" onClick={() => show(true)}>Specs</button>}
       </Bay>
       {details && plan && (
         <PixelDialog title="Conversion" close={() => showPlan(false)}>
@@ -261,7 +252,7 @@ export function Garage() {
       )}
       <section className="panel fitting" aria-label="Workshop">
         <Tabs
-          items={p?.bracket ? (["Appearance"] as const) : pickup && owned ? pickupTabs : tabs}
+          items={p?.bracket ? (["Appearance"] as const) : tabs}
           active={tab}
           label="Workshop sections"
           select={(v) => {
@@ -272,10 +263,7 @@ export function Garage() {
             showPreview(true);
           }}
         />
-        {preview && player ? (
-          <ReferenceBuilds plan={preview} index={preset} select={selectPreset}
-            credits={player.credits} done={() => set("Overview")} />
-        ) : tab === "Overview" ? (
+        {tab === "Overview" ? (
           <>
             <Pager
               label="vehicle"
@@ -399,7 +387,7 @@ export function Garage() {
           </>
         )}
         {tab === "Appearance" && <small className="part-kind">Appearance only · Free trim · No performance change</small>}
-        {!preview && tab !== "Overview" && owned && (
+        {tab !== "Overview" && owned && (
           <div className="row"><button
             className="primary"
             onClick={() => void apply()}
