@@ -1,6 +1,14 @@
 import type { GameSettings } from "../../application/settings";
 
 const thai: Readonly<Record<string, string>> = Object.freeze({
+  Wheel:"ล้อ", Wheels:"ล้อแต่ง", Front:"หน้า", Rear:"หลัง", Both:"ทั้งคู่", Axles:"เพลา", Size:"ขนาด", Finish:"สีผิว",
+  "Cosmetic wheels":"ล้อแต่ง", "Cosmetic":"ของแต่ง",
+  "Enlarge rim":"ขยายขอบล้อ", "Reset to stock":"คืนล้อเดิม", "Select car":"เลือกรถ", Preview:"ดูตัวอย่าง", Current:"ปัจจุบัน",
+  Cup:"ถ้วย", Stock:"เดิม", Owned:"มีแล้ว", Buy:"ซื้อ", Equip:"ติดตั้ง", Equipped:"ติดตั้งแล้ว", Wallet:"ยอดเงิน", Confirm:"ยืนยัน",
+  "Includes all finishes for every car in this profile.":"รวมทุกสีสำหรับรถทุกคันในโปรไฟล์นี้", "Insufficient credits":"เครดิตไม่พอ",
+  "Racing Silver":"เงินเรซซิ่ง", "Titanium Silver":"เงินไทเทเนียม", Bronze:"บรอนซ์", "Dark Bronze":"บรอนซ์เข้ม",
+  Gunmetal:"เทากันเมทัล", "Matte Black":"ดำด้าน", "Gloss Black":"ดำเงา", "Satin Black":"ดำซาติน", "Racing White":"ขาวเรซซิ่ง",
+  "Champagne Gold":"ทองแชมเปญ", "Metallic Red":"แดงเมทัลลิก", "Metallic Blue":"น้ำเงินเมทัลลิก",
   Overview: "ภาพรวม", Performance: "สมรรถนะ", Cosmetics: "ของแต่ง", Appearance: "รูปลักษณ์", Inventory: "คลังอะไหล่",
   "Performance parts": "อะไหล่เพิ่มสมรรถนะ", "Cosmetic shop": "ร้านของแต่ง", "Free appearance options": "ตัวเลือกแต่งรถฟรี",
   "Appearance only · No performance change": "รูปลักษณ์เท่านั้น · สมรรถนะไม่เปลี่ยน",

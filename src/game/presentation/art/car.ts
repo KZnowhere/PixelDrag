@@ -1,3 +1,5 @@
+import { drawRim, rimRadius } from "./rims";
+import type { Rim } from "../../domain/parts/wheels";
 import { pickupWheel } from "./d300Wheels";
 import { pickupBody } from "./d300";
 import { brush, surface, random } from "./pixels";
@@ -205,7 +207,7 @@ export function body(m: Manifest, look: Look) {
   return ctx.canvas;
 }
 
-export function wheel(r: number, frame: number, look: Look) {
+export function wheel(r: number, frame: number, look: Look, selected?: Rim) {
   const ctx = surface(2 * r + 1, 2 * r + 1),
     { oval, rect, line } = brush(ctx);
   const rim = r - (look.compound === 2 ? 6 : look.compound ? 5 : 3) + (look.offset ?? 0);
@@ -213,6 +215,11 @@ export function wheel(r: number, frame: number, look: Look) {
   oval(ink, r, r, r);
   oval("#22243b", r, r, r - 1);
   oval("#111427", r, r, r - 2);
+  if (selected) {
+    ctx.translate(r,r);
+    drawRim(ctx, selected, rimRadius(selected,r,rim), frame);
+    return ctx.canvas;
+  }
   oval(color, r, r, rim);
   oval(metal, r, r, rim - 1);
   oval(ink, r, r, rim - 2);
@@ -236,7 +243,7 @@ export function wheel(r: number, frame: number, look: Look) {
 }
 
 export function axleWheel(m: Manifest, name: "front" | "rear", frame: number, look: Look) {
-  return m.pickup ? pickupWheel(frame, look, name === "front") : wheel(m[name].radius, frame, wheelLook(look, name));
+  return m.pickup ? pickupWheel(frame, look, name === "front") : wheel(m[name].radius, frame, wheelLook(look, name), look.rims?.[name]);
 }
 export const bodyOffset = (m: Manifest, look: Look) =>
   m.pickup ? Math.round(-((look.heightMm ?? 0) * m.ppm) / 1000) : 0;
@@ -255,7 +262,7 @@ export function showcase(m: Manifest, look: Look, driver: boolean) {
   ctx.drawImage(body(m, look), -32, -h - 12 + offset);
   for (const name of ["front", "rear"] as const) {
     const a = wheelPlacement(m,name);
-    ctx.drawImage(axleWheel(m, name, 1, look), a.x, a.y, a.width, a.height);
+    ctx.drawImage(axleWheel(m, name, look.rims?.[name] ? 0 : 1, look), a.x, a.y, a.width, a.height);
   }
   const lamp = m.attachments.taillight;
   glow(m.pickup ? lamp.x : 1, lamp.y - h + offset, 32, "#ff0954aa", 17);

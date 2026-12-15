@@ -1,3 +1,4 @@
+import type { WheelSetup } from "../../domain/parts/wheels";
 /** Shared pure rendering geometry, never used as mechanical hardware. */
 export interface Look {
   custom?: number; finish?: number; hood?: number; flares?: number; cover?: number;
@@ -5,6 +6,7 @@ export interface Look {
   paint?: number; wheel?: number; wing?: number; stripe?: number; kit?: number;
   pipe?: number; compound?: number; cage?: number; damage?: number; offset?: number;
   wheelHardware?: number;
+  rims?: WheelSetup;
 }
 type Axle = "front" | "rear";
 type Anchor = { center: { x: number; y: number }; radius: number };
@@ -21,12 +23,13 @@ export function bodyTextureKey(m: VisualModel, look: Look) {
   return JSON.stringify([m.vehicleId,m.assetId,...fields.map(k=>look[k]??null)]);
 }
 export function wheelLook(look: Look, axle: Axle): Look {
-  return {wheel:look.wheel??0,wheelHardware:look.wheelHardware,
+  return {wheel:look.wheel??0,...(look.rims?.[axle] && { rims: { [axle]:look.rims[axle] } }),wheelHardware:look.wheelHardware,
     compound:axle==="front"?look.frontCompound??look.compound??0:look.compound??0,offset:look.offset??0};
 }
 export function wheelTextureKey(m: VisualModel, axle: Axle, look: Look) {
-  const l=wheelLook(look,axle);
-  return JSON.stringify([m.vehicleId,m.assetId,axle,m[axle].radius,l.wheel,l.wheelHardware??null,l.compound,l.offset]);
+  const l=wheelLook(look,axle), rim=look.rims?.[axle];
+  return JSON.stringify([m.vehicleId,m.assetId,axle,m[axle].radius,l.wheel,l.wheelHardware??null,l.compound,l.offset,
+    ...(rim ? [rim.id,rim.finish,rim.size] : [])]);
 }
 export function showcaseKey(m: VisualModel, look: Look, driver: boolean) {
   return JSON.stringify([bodyTextureKey(m,look),wheelTextureKey(m,"front",look),wheelTextureKey(m,"rear",look),look.heightMm??0,driver]);

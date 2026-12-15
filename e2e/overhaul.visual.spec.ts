@@ -87,7 +87,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   }, fixtureId);
   await createProfile(page, "Rin");
   await openGame(page, "/shop?tab=cars");
-  await expect(page.locator(".nameplate small")).toHaveText("coupe · A 673");
+  await expect(page.locator(".nameplate small")).toHaveText("Coupe · A 673");
   await shot("dealer");
   await page.getByRole("button", { name: /^Buy/ }).click();
   await page.getByRole("button", { name: /^Confirm/ }).click();
@@ -373,7 +373,7 @@ test("same time slip at 60 and 30 fps with different graphics, viewport and cont
       if (compact) await page.mouse.up();
       else await page.keyboard.up("w");
       await expect(page.locator(".slip")).toContainText("Time trial");
-      const result = await page.locator(".slip h3").textContent();
+      const result = await page.locator(".slip .finish-metrics").textContent();
       await click(page, "Splits");
       const splits = await page.getByRole("table").innerText();
       await waitSaved(page);

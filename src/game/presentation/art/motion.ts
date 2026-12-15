@@ -9,6 +9,14 @@ import { resolveLook, bodyTextureKey, wheelTextureKey, wheelPlacement, wheelFram
 
 export const wheelStep = (angle: number, omega: number, seconds: number) =>
   (angle + omega * seconds) % (2 * Math.PI);
+// Keep a ten-spoke face below half a spoke pitch per 30 Hz paint. Low speed
+// is literal, then the displayed angular velocity approaches one frame per tick.
+// This second phase belongs to the cosmetic raster only.
+export function rimStep(angle: number, omega: number, seconds: number) {
+  const speed = Math.abs(omega);
+  const visible = speed < 3 ? speed : 3 + 4.7 * (1 - Math.exp(-(speed - 3) / 4.7));
+  return wheelStep(angle, Math.sign(omega) * visible, seconds);
+}
 export const smokeAt = (axle: AxleState) =>
   axle.slip > WHEELSPIN_THRESHOLD && axle.omega > 4 && (axle.slipPowerW ?? 0) > 100;
 export class CarAnimation {
@@ -17,11 +25,14 @@ export class CarAnimation {
   private wheels = new Map<string, HTMLCanvasElement>();
   private wheelKeys = {front:"",rear:""};
   private angles = { front: 0, rear: 0 };
+  private rimAngles = { front: 0, rear: 0 };
   private crank = 0;
   step(v: PhysicsState, dt: number, rpm = 0) {
     this.crank = dt ? wheelStep(this.crank, rpm * Math.PI / 30, dt) : 0;
-    for (const axle of ["front", "rear"] as const)
+    for (const axle of ["front", "rear"] as const) {
+      this.rimAngles[axle] = dt ? rimStep(this.rimAngles[axle], v[axle].omega, dt) : 0;
       this.angles[axle] = dt ? wheelStep(this.angles[axle], v[axle].omega, dt) : 0;
+    }
   }
   draw(
     ctx: CanvasRenderingContext2D,
@@ -104,7 +115,7 @@ export class CarAnimation {
       const a = m[name],
         r = a.radius,
         axle = v[name],
-        phase = wheelFrame(this.angles[name]);
+        phase = wheelFrame(look.rims?.[name] ? this.rimAngles[name] : this.angles[name]);
       const key = wheelTextureKey(m,name,look);
       if (this.wheelKeys[name] !== key) {
         for (const k of this.wheels.keys()) if (k.startsWith(name+":")) this.wheels.delete(k);

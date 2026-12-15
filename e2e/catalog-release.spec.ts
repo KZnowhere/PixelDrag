@@ -108,7 +108,7 @@ test("unavailable legacy cup remains saved until explicit closure without payout
   const close = page.getByRole("button",{name:"Archive unavailable cup"});
   await expect(close).toBeVisible();
   await expect(page.locator("canvas,.driving-grid")).toHaveCount(0);
-  expect((await readProfiles(page)).profiles[0].current.progress.player.progression.bracket).toEqual(bracket);
+  expect((await readProfiles(page)).profiles[0].current.progress.player.progression.bracket).toEqual({...bracket, version:2});
   page.once("dialog", dialog=>dialog.dismiss());
   await close.click();
   await expect(close).toBeVisible();

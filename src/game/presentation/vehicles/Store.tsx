@@ -33,6 +33,8 @@ import { useGameRuntime } from "../GameProvider";
 import { usePlayerProfile } from "../profile/usePlayerProfile";
 import { useProfileSession } from "../save/SaveProvider";
 import { Tabs, Money, Pager, PixelDialog } from "../ui/Pixel";
+import { WheelShop } from "./WheelShop";
+import { useTranslation } from "../settings/useSettings";
 import { Events } from "./Events";
 import { Bay, Specs } from "./Bay";
 
@@ -63,6 +65,7 @@ export function Store() {
 }
 
 function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
+  const t = useTranslation();
   const search = useSearchParams(),
     session = useProfileSession(),
     player = usePlayerProfile(),
@@ -71,11 +74,11 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     owned = active(p, v.id);
   const [requestedTab, set] = useState<ShopTab>(() => shopTabFromQuery(search.get("tab")));
   const tab = p.bracket && requestedTab !== "Inventory" ? "Cosmetics" : requestedTab;
-  const [filter, choose] = useState(search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
+  const [filter, choose] = useState(search.get("category") === "Wheels" && tab === "Cosmetics" ? "Wheels" : search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
     [index, select] = useState(
       Math.max(
         0,
-        cars.findIndex((c) => c.id === search.get("id")),
+        cars.findIndex((c) => c.id === (search.get("id") ?? v.id)),
       ),
     );
   const [part, pick] = useState<Part>(parts[0]),
@@ -121,6 +124,10 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const catalogRows = parts.filter(part => !p.bracket || partCategory(part) === "cosmetic").map(part => ({ id: part.id, part, slot: equipmentSlot(part), category: partCategory(part), owned: quantity(p, part) }));
   const rows = rowsForTab(catalogRows, tab);
   const categories = categoryOptions(inv ? catalogRows : rows, tab);
+  const wheels = tab === "Cosmetics" || (inv && !!inventory?.cosmetic.some(row=>row.partId.startsWith("wheel_")));
+  if (wheels) categories.push(inv ? "Cosmetic wheels" : "Wheels");
+  if (wheels && filter === (inv ? "Cosmetic wheels" : "Wheels"))
+    return <WheelShop model={v} back={() => choose("All")} />;
   const effectiveFilter = p.bracket && !categories.includes(filter) ? "All" : filter;
   const available = rowsForCategory(rows, effectiveFilter).map(row => row.part);
   const item = available.find((t) => t === part) ?? available[0];
@@ -217,7 +224,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
             {(dealer ? ["All", ...new Set(cars.map(c => c.category))] : categories).map((f) => (
               <option key={f} value={f}>
                 {dealer && f !== "All" ? categoryRegistry.get(f).label :
-                  !dealer && v.splitTires && f === "Tires" ? "Rear tires" : f}
+                  !dealer && v.splitTires && f === "Tires" ? "Rear tires" : t(f)}
               </option>
             ))}
             {dealer && (
@@ -283,7 +290,12 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         ) : (
           <p>{inv ? "No owned parts in this category." : "No parts in this category."}</p>
         )}
-        {tab === "Cosmetics" && <Link className="button compact-shop-link" href="/garage?tab=appearance">Free appearance options</Link>}
+        {wheels && <div className="rim-entry">
+          <button onClick={()=>choose(inv ? "Cosmetic wheels" : "Wheels")}>
+            <i aria-hidden="true"/>{t("Wheels")}
+          </button>
+          {!inv && <Link className="button compact-shop-link" href="/garage?tab=appearance">{t("Free appearance options")}</Link>}
+        </div>}
         {inv && inventory && inventory.unknown.length > 0 && <small>Historical items retained: {inventory.unknown.reduce((sum, row) => sum + row.quantity, 0)} (not equipable)</small>}
         {!player ? (
           <Link href="/profile" className="button primary">

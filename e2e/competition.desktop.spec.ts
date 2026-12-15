@@ -20,6 +20,8 @@ async function race(page: Page) {
   for (let i = 0; i < 45 && !(await page.locator(".slip").count()); i++) await page.clock.runFor(1000);
   await page.keyboard.up("w");
   await expect(page.getByText("Victory", { exact: true })).toBeVisible();
+  await action(page,"Claim reward").click();
+  await expect(page.locator(".slip")).toHaveAttribute("data-pending-reward","false");
   await waitSaved(page);
   return driver(page);
 }
@@ -70,7 +72,7 @@ test.describe("profile events", () => {
     expect(slip).toMatchObject({ prize: 500, rival: "quay", won: true });
     expect(won.credits).toBe(1700 + slip.reward!);
     expect(won.ledger?.entries).toHaveLength(2);
-    await expect(page.locator(".payout")).toContainText("50 XP");
+    await expect(page.locator(".result-payout")).toContainText("50 XP");
     await page.reload();
     await expect(action(page, "Race · Rookie")).toBeVisible();
     expect((await driver(page)).credits).toBe(won.credits);
