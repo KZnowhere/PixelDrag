@@ -25,38 +25,26 @@ async function race(page: Page) {
   await waitSaved(page);
   return driver(page);
 }
-test("the dealer groups only the original eleven by class, drivetrain and category", async ({ page }) => {
+test("dealer categories contain only the released D300", async ({ page }) => {
   await openGame(page, "/shop?tab=cars");
   const category = page.getByLabel("Category", { exact: true });
-  const seen = new Set<string>();
-  for (const grade of ["D", "C", "B", "A", "S", "R", "X"]) {
-    await category.selectOption(grade);
-    const output = page.locator(".pager output");
-    const count = Number((await output.innerText()).split("/")[1]);
-    expect(count).toBeGreaterThan(0);
-    for (let index = 0; index < count; index++) {
-      await expect(page.locator(".nameplate small")).toContainText("· " + grade + " ");
-      seen.add(await page.locator(".nameplate h2").innerText());
-      if (index < count - 1) await action(page, "Next car").click();
-    }
+  for(const filter of ["D","RWD","diesel-truck"]) {
+    await category.selectOption(filter);
+    await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
+    await expect(page.locator(".pager output")).toContainText("1 / 1");
   }
-  expect(seen.size).toBe(11);
-  await category.selectOption("AWD");
-  await expect(page.locator(".pager output")).toContainText("1 / 2");
-  await category.selectOption("diesel-truck");
-  await expect(page.locator(".nameplate h2")).toHaveText("Prototype AWD Diesel");
 });
 test.describe("profile events", () => {
   test.beforeEach(async ({ page }) => {
     await openGame(page);
     await createProfile(page, "Race tester");
     await openGame(page, "/shop?tab=cars");
-    await page.getByLabel("Category", { exact: true }).selectOption("hypercar");
+    await page.getByLabel("Category", { exact: true }).selectOption("diesel-truck");
     await action(page, /^Buy/).click();
     await action(page, /^Confirm/).click();
     await expect(page.getByText("Owned · Drive")).toBeVisible();
     await waitSaved(page);
-    expect((await driver(page)).credits).toBe(1700);
+    expect((await driver(page)).credits).toBe(2500);
     await page.goto("about:blank");
     await page.clock.install({ time: new Date("2026-01-03T00:00:00Z") });
     await page.clock.pauseAt(new Date("2026-01-03T00:00:01Z"));
@@ -70,7 +58,7 @@ test.describe("profile events", () => {
     expect(won.xp).toBe(50);
     const slip = won.progression!.raceHistory[0];
     expect(slip).toMatchObject({ prize: 500, rival: "quay", won: true });
-    expect(won.credits).toBe(1700 + slip.reward!);
+    expect(won.credits).toBe(2500 + slip.reward!);
     expect(won.ledger?.entries).toHaveLength(2);
     await expect(page.locator(".result-payout")).toContainText("50 XP");
     await page.reload();
@@ -91,7 +79,7 @@ test.describe("profile events", () => {
     await expect(page.getByRole("link", { name: "Race · Quarter-final" })).toBeVisible();
     await waitSaved(page);
     const entry = await driver(page);
-    expect(entry.credits).toBe(1600);
+    expect(entry.credits).toBe(2400);
     expect(entry.progression?.bracket?.field).toHaveLength(7);
     await openGame(page, "/shop?tab=parts");
     await page.getByRole("link", { name: "Race · Quarter-final" }).click();

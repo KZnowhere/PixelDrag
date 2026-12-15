@@ -3,7 +3,7 @@ import { it, expect } from "vitest";
 import { vehicleRegistry as catalog } from "./vehicles/catalog";
 import { emptyProgression, parseProgression } from "./progression";
 import { dyno, fitted, quote, conversionPreview } from "./workshop";
-const configuration = catalog.stockConfiguration("prototype-rwd");
+const configuration = catalog.stockConfiguration("kairo-d300-ec-2026");
 it("uses the existing fitment quote and installs AWD on both save and simulation", () => {
   const q = quote(configuration, { layout: "AWD" });
   expect(q.cost).toBeGreaterThan(0);
@@ -36,11 +36,11 @@ it("samples power at real torque points", () => {
 });
 it("keeps two independently styled builds separate from loaners",async()=>{
  const { emptyProgression }=await import("./progression");
- const a={id:"one",configuration:catalog.stockConfiguration("arc-sport"),style:{paint:2}};
- const b={id:"two",configuration:catalog.stockConfiguration("iron-eight"),style:{paint:3}};
+ const a={id:"one",configuration:{vehicleId:"prototype-rwd",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"},style:{paint:2}};
+ const b={id:"two",configuration:configuration,style:{paint:3}};
  const p={...emptyProgression(),vehicles:[a,b],activeVehicleId:b.id};
  expect(selectedCar(p)).toEqual(b);
- expect(selectedCar(p,"arc-sport")).toEqual(a);
+ expect(selectedCar(p,"prototype-rwd")).toEqual(a);
  expect(selectedCar(p,"prototype-fwd")).toBeUndefined();
 });
 it("calibrates actual pressure, torque ceiling and gearing and refuses invalid ECU maps", async () => {

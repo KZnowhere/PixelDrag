@@ -9,13 +9,14 @@ import { cups } from "../cup";
 import { acquire } from "../store";
 import { enterCup } from "../../application/bracket";
 
-const driver = createPlayerProfile("123e4567-e89b-42d3-a456-426614174000", "Driver");
+const profile = createPlayerProfile("123e4567-e89b-42d3-a456-426614174000", "Driver");
+const driver:PlayerProfile={...profile,progression:acquire(profile.progression!,"my-car","kairo-d300-ec-2026")};
 const slip: RaceRecord = {
   id: "one",
   completedAt: new Date(2026, 1, 20, 12).toISOString(),
   trackId: "professional",
   distanceId: "quarter",
-  vehicleId: "apex-r",
+  vehicleId: "kairo-d300-ec-2026",
   rtMs: 100,
   etMs: 11300,
   trapMps: 70,
@@ -64,7 +65,7 @@ it("credits the final exactly once and rejects a duplicate bracket", () => {
   const cup = cups[1];
   const entry: PlayerProfile = {
     ...driver,
-    progression: enterCup(acquire(driver.progression!, "my-car", "apex-r"), cup, "cup1", 123),
+    progression: enterCup(driver.progression!, cup, "cup1", 123),
   };
   let p = entry;
   for (let round = 0; round < 3; round++) {

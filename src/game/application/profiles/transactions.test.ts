@@ -1,3 +1,4 @@
+import {ownedGarage} from "../ownedRuntime.testSupport";
 import {describe,it,expect,vi} from "vitest";
 import {createProfileRepository,parseProfileSnapshot,type ProfileStore,type ProfileSnapshot} from "./repository";
 import {createProfileSession} from "./session";
@@ -10,7 +11,7 @@ import {SaveConflictError} from "../save/storage";
 import {planTransaction,parseWalletLedger,type TransactionRequest} from "../../domain/economy/ledger";
 const a="123e4567-e89b-42d3-a456-426614174000",b="123e4567-e89b-42d3-a456-426614174001";
 const time=new Date("2026-01-01T00:00:00.000Z");
-const buy:TransactionRequest={id:"buy-1",kind:"vehiclePurchase",reference:"car-1",amount:9000};
+const buy:TransactionRequest={id:"buy-1",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:9000};
 const reward:TransactionRequest={id:"reward-1",kind:"raceReward",reference:"race-1",amount:500};
 function fixture(){
  let stored:unknown=null;
@@ -136,7 +137,7 @@ describe("F14 wallet recovery boundaries",()=>{
 it("commits purchases once and rejects a debit if a fitment edit fails",async()=>{
  const {acquire,stock,toggle,parts}=await import("../../domain/store");
  const {repo}=fixture();await repo.create(0,doc());
- const change=vi.fn((p:ReturnType<typeof import("../../domain/progression").emptyProgression>)=>acquire(p,"coupe","prototype-rwd"));
+ const change=vi.fn((p:ReturnType<typeof import("../../domain/progression").emptyProgression>)=>acquire(p,"coupe","kairo-d300-ec-2026"));
  await repo.transact(1,a,buy,time,change);
  await repo.transact(1,a,buy,time,change);
  expect(change).toHaveBeenCalledTimes(1);
@@ -153,9 +154,10 @@ it("commits purchases once and rejects a debit if a fitment edit fails",async()=
 it("persists a verified result and its wallet in one revision with rollback protection",async()=>{
  const {settleFinish}=await import("../../domain/economy/settlement");
  const {repo,store}=fixture();
- const start=doc();
+ const original=doc();
+ const start=makeSave({...original.progress,player:{...original.progress.player!,progression:ownedGarage()}},time);
  await repo.create(0,start);
- const player=settleFinish(start.progress.player!,{id:"finish",trackId:"airport",distanceId:"mile",vehicleId:"apex-r",rtMs:202,etMs:30102,trapMps:80,completedAt:time.toISOString()},"player",{difficulty:3});
+ const player=settleFinish(start.progress.player!,{id:"finish",trackId:"airport",distanceId:"mile",vehicleId:"kairo-d300-ec-2026",rtMs:202,etMs:30102,trapMps:80,completedAt:time.toISOString()},"player",{difficulty:3});
  const paid=makeSave({...start.progress,player},time);
  await expect(repo.save(1,a,paid)).rejects.toThrow(/Wallet/);
  const forged=planTransaction(player.credits,player.ledger,{...reward,id:"fake"},time.toISOString());

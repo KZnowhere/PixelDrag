@@ -113,13 +113,13 @@ describe("F14 default guest and active profile persistence",()=>{
 describe("F14 explicit backup import on a new browser",()=>{
  it("imports an absent named identity from guest without minting new credits or losing its ledger",async()=>{
   const {session,repo}=setup();await session.create(a,"Alpha");
-  await session.transact({id:"buy",kind:"vehiclePurchase",reference:"car",amount:9000});
+  await session.transact({id:"buy",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:9000});
   const exported=session.exportCurrent();
   const fresh=setup(),recovery=createProfileSession(fresh.game,fresh.repo,()=>new Date(),{guest:true});
   await recovery.initialize();await recovery.restore(exported);
   expect(fresh.game.getSnapshot().player).toEqual(exported.progress.player);
   expect((await fresh.repo.get(a))?.current.progress.player?.credits).toBe(6000);
-  expect(await recovery.transact({id:"buy",kind:"vehiclePurchase",reference:"car",amount:9000})).toMatchObject({after:6000});
+  expect(await recovery.transact({id:"buy",kind:"vehiclePurchase",reference:"kairo-d300-ec-2026",amount:9000})).toMatchObject({after:6000});
   const guest=createProfileSession(createGameRuntime(),fresh.repo,()=>new Date(),{guest:true});
   await guest.initialize();
   await expect(guest.restore(exported)).rejects.toThrow("Profile already exists");

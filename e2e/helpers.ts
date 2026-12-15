@@ -92,3 +92,34 @@ export async function buyReleasedKairo(page: Page) {
   await expect(page.getByText("Owned · Drive")).toBeVisible();
   await waitSaved(page);
 }
+
+/** Enter driving tests through the release dealership, before installing a virtual clock. */
+export async function setupDriver(page: Page, funded=false) {
+  await openGame(page);
+  await createProfile(page);
+  if(funded) await fundBuild(page);
+  await buyReleasedKairo(page);
+}
+export async function openOwnedGame(page: Page, path: string) {
+  await setupDriver(page);
+  await openGame(page,path);
+}
+export async function convertAWD(page: Page) {
+  await page.getByRole("button",{name:"Performance",exact:true}).click();
+  await page.getByLabel("Assembly").selectOption("Drivetrain");
+  await page.getByLabel("Drivetrain",{exact:true}).selectOption("AWD");
+  await page.getByRole("button",{name:/^Apply/}).click();
+  await expect(page.getByRole("button",{name:/^Apply/})).toBeDisabled();
+  await waitSaved(page);
+}
+
+/** Fund only a disposable, transaction-free profile for conversion tests. */
+export async function fundBuild(page:Page) {
+  await page.evaluate(()=>{
+    const key="pixeldrag-profiles-v1", data=JSON.parse(localStorage.getItem(key)!);
+    const driver=data.profiles[0].current.progress.player;
+    if(driver.ledger?.entries?.length)throw Error("Cannot rewrite a wallet with transactions");
+    driver.credits=60000;
+    localStorage.setItem(key,JSON.stringify(data));
+  });
+}

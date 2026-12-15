@@ -1,19 +1,20 @@
+import { builds, ownedGarage } from "../ownedRuntime.testSupport";
 import {describe,expect,it} from "vitest";
 import {createAiParticipant} from "./participant";
-import {createGameRuntime} from "../runtime";
+import { ownedRuntime as createGameRuntime } from "../ownedRuntime.testSupport";
 import {STEP_MS} from "../clock";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
 import {neutralDriver,validateDriverCommand,decideDriver,type DriverPolicy} from "../../domain/ai/driver";
 import {nextDriverRandom} from "../../domain/ai/random";
 import type {Pedals} from "../../domain/powertrain/assembly";
-const config=(id="prototype-rwd")=>vehicleRegistry.stockConfiguration(id);
+const config=(id="kairo-d300-ec-2026")=>vehicleRegistry.stockConfiguration(id);
 const scripted:DriverPolicy=({tick})=>({throttle:tick>=60?1:0,brake:0,clutch:tick<60?1:0,shifts:tick===0?["shiftUp"]:[]});
 
 describe("AI01 driver architecture",()=>{
-  it.each(["prototype-rwd","prototype-fwd","prototype-awd-diesel"])("matches player runtime exactly for %s on identical input and road",id=>{
-    const ai=createAiParticipant(config(id),"airport","quarter",42);
+  it.each(builds)("matches player runtime exactly for %s on identical input and road",configuration=>{
+    const ai=createAiParticipant(configuration,"airport","quarter",42);
     let state=ai.initial;
-    const player=createGameRuntime();player.selectVehicle(id);player.configureTrack("airport");player.start();
+    const player=createGameRuntime();player.updateGarage(ownedGarage(configuration));player.configureTrack("airport");player.start();
     player.input.keyDown("Space");player.input.keyDown("KeyE");
     for(let i=0;i<240;i++){
       if(i===1)player.input.keyUp("KeyE");

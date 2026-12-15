@@ -109,12 +109,13 @@ describe("VC06 versioned legacy vehicle migration", () => {
       lock: buildLock(archivedCar), round: 0, field, opponents: [field[0], field[2], field[3]] };
     const locked = parseProgression({ ...progression, bracket: event });
     const saved = change(locked);
-    const availability = createCatalogAvailability([model]);
+    const availability = productionCatalog;
     const result = migrateVehicleSave(saved, availability);
-    expect(result.ownership.archived).toEqual([]);
+    expect(result.ownership.archived).toEqual([archivedCar]);
     expect(result.ownership.blockedEvent).toBe(true);
     expect(result.document).toEqual(saved);
-    expect(projectVehicleOwnership(locked, createCatalogAvailability([model, "prototype-fwd"])).blockedEvent).toBe(false);
+    expect(projectVehicleOwnership(locked, productionCatalog).blockedEvent).toBe(true);
+    expect(()=>createCatalogAvailability([model,"prototype-fwd"])).toThrow("Unknown catalog ID");
   });
 });
 

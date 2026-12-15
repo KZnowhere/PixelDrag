@@ -4,7 +4,7 @@ import { stockDrive } from "../powertrain/drivetrain";
 import { vehicleRegistry } from "../vehicles/catalog";
 import { dryStrip } from "./resistance";
 import { parkedVehicle, stepVehicle, stockPhysics } from "./vehicle";
-const base = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("prototype-rwd"));
+const base = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"));
 const pedals = { throttle: 1, brake: 0, clutch: 0, shifts: [], automatic: true };
 
 it.each(["FWD", "RWD", "AWD"] as const)("accelerates and brakes a controlled %s chassis on two surfaces", layout => {

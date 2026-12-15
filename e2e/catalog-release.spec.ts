@@ -64,7 +64,7 @@ test("legacy vehicle and tuning survive migration, a new purchase and reload", a
   await seedBeforeBoot(page, source);
   await openGame(page, "/garage");
   await expect(page.getByRole("region", { name: "Saved vehicle archive" })).toBeVisible();
-  await expect(page.getByText("Prototype RWD", { exact: true })).toBeVisible();
+  await expect(page.getByText("prototype-rwd", { exact: true })).toBeVisible();
   await expect(page.locator(".sprite-car,canvas")).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("region", { name: "Saved vehicle archive" })).toBeVisible();
@@ -80,7 +80,7 @@ test("legacy vehicle and tuning survive migration, a new purchase and reload", a
   await waitSaved(page);
   await page.reload();
   await page.getByRole("link", { name: "Saved vehicle archive" }).click();
-  await expect(page.getByText("Prototype RWD", { exact: true })).toBeVisible();
+  await expect(page.getByText("prototype-rwd", { exact: true })).toBeVisible();
   const driver = (await readProfiles(page)).profiles[0].current.progress.player;
   expect(driver.credits).toBe(2500);
   expect(driver.progression.vehicles[0]).toEqual(progression.vehicles[0]);

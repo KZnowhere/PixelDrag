@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { createCatalogAvailability } from "../domain/vehicles/availability";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import { RUNOFF_MAX_TICKS, runoffAtRest } from "../domain/racing/runoff";
 import { canReady } from "../domain/burnout/staging";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
@@ -24,9 +24,9 @@ it("runs the installed line lock only while its own input is held",async()=>{
  const {acquire,stock,toggle,parts}=await import("../domain/store");
  const {emptyProgression}=await import("../domain/progression");
  const item=parts.find(v=>v.id==="lock")!;
- const g=stock(acquire(emptyProgression(),"one","prototype-rwd"),item,1);
+ const g=stock(acquire(emptyProgression(),"one","kairo-d300-ec-2026"),item,1);
  const r=createGameRuntime();
- r.createPlayer("123e4567-e89b-42d3-a456-426614174000","Rin");r.updateGarage(toggle(g,g.vehicles[0],item));
+ r.updateGarage(toggle(g,g.vehicles[0],item));
  r.prepareBurnout();r.beginBurnout();r.input.auxiliary("finger");r.input.press("c","clutch");r.input.press("up","shiftUp");
  r.advance(1000/60);r.input.release("c");r.input.press("gas","throttle");
  for(let i=0;i<150;i++)r.advance(1000/60);
@@ -39,7 +39,7 @@ it("runs the installed line lock only while its own input is held",async()=>{
 });
 for (const v of vehicleRegistry.listVehicles())
   it("stages through the real pedals and runs " + v.name, () => {
-    const r = createGameRuntime(console.error, "retain", createCatalogAvailability([v.id], true));
+    const r = createGameRuntime(console.error, "retain", createCatalogAvailability([v.id]));
     r.selectVehicle(v.id);
     r.setAssists({ stage: true, automatic: true });
     r.prepareBurnout();
@@ -66,7 +66,7 @@ for (const v of vehicleRegistry.listVehicles())
     const crossing = r.getSnapshot();
     if (crossing.race.phase !== "finished") throw Error("No finish");
     expect(crossing.status).toBe("running");
-    expect(crossing.raceReceipt).toBeNull();
+    expect(crossing.raceReceipt).toEqual({playerId:crossing.player!.id,recordId:crossing.player!.progression!.raceHistory[0].id});
     expect(crossing.postRace).toMatchObject({phase:"finishCrossed",resultsReady:true,finishTick:crossing.tick});
     expect(crossing.vehicle.distanceM).toBeGreaterThanOrEqual(crossing.race.finish.finishBeamM);
     expect(crossing.vehicle.speedMps).toBeGreaterThan(0);

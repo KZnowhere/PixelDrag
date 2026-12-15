@@ -1,8 +1,8 @@
 import {test,expect} from "@playwright/test";
-import {openGame,nav} from "./helpers";
+import {openOwnedGame,nav} from "./helpers";
 
 test("B05/B06 readiness, skip-to-stage controls and interruption",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const burn=page.getByRole("region",{name:"Burnout preparation"});
   const stage=page.getByRole("region",{name:"Staging and launch"});
   await expect(burn.getByLabel("front tire readiness")).toHaveText("cold");

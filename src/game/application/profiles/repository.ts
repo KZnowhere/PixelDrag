@@ -1,4 +1,4 @@
-import { settleFinish, verifyRaceWallet } from "../../domain/economy/settlement";
+import { claimPersistedRace, verifyRaceWallet } from "../../domain/economy/settlement";
 import { hasSettledRace } from "../../domain/economy/pendingRace";
 import type { RaceRecord } from "../../domain/progression";
 import { playableCatalog } from "../../domain/vehicles/availability";
@@ -161,7 +161,8 @@ export function createProfileRepository(store: ProfileStore, availability = play
         if (prior.pendingRace && JSON.stringify(prior.pendingRace) !== JSON.stringify(incoming.pendingRace))
           throw new Error("Claim pending race reward first");
         if (!prior.pendingRace && incoming.pendingRace &&
-            (mode !== "normal" || race || hasSettledRace(prior, incoming.pendingRace.pass.id)))
+            (mode !== "normal" || race || !availability.has(incoming.pendingRace.pass.vehicleId) ||
+              projectVehicleOwnership(prior.progression,availability).blockedEvent || hasSettledRace(prior, incoming.pendingRace.pass.id)))
           throw new Error("Cannot restore a settled or historical pending race");
         if (!sameWallet(prior,incoming) || (prior.pendingRace && (
             prior.xp !== incoming.xp || prior.level !== incoming.level ||
@@ -211,9 +212,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
     if (!pending || pending.playerId !== target || pending.pass.id !== raceId) throw new Error("Pending race not found");
     if (hasSettledRace(player,raceId)) throw new Error("Race already settled");
     if (before.revision >= Number.MAX_SAFE_INTEGER) throw new RangeError("Repository revision exhausted");
-    const unclaimed = {...player};
-    delete unclaimed.pendingRace;
-    const paid = settleFinish(unclaimed,pending.pass,pending.outcome,pending.rules,availability);
+    const paid = claimPersistedRace(player, availability);
     const result = paid.progression?.raceHistory.find(r => r.id === raceId);
     if (!result) throw new Error("Missing settled race record");
     assertLegacyOwnershipPreserved(player.progression,parseProgression(paid.progression),availability);

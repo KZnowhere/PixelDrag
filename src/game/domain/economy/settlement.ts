@@ -1,7 +1,9 @@
+import { parsePendingRace } from "./pendingRace";
+import { isRetiredPrototypeId } from "../vehicles/retiredIds";
 import type { PlayerProfile } from "../player";
 import { recordFinish } from "../record";
 import { parseProgression, type RaceRecord } from "../progression";
-import { available, beaten, defeatRival, rivalById } from "../career";
+import { available, beaten, recordRivalVictory, rivalUnlocked, rivalById } from "../career";
 import { cupById, advanceCup } from "../cup";
 import { completeGoals } from "../goals";
 import { resolveDifficulty, type DifficultyLevel } from "../ai/difficulty";
@@ -28,6 +30,24 @@ export function settleFinish(
   rules?: EventRules,
   availability = playableCatalog,
 ): PlayerProfile {
+  return settle(player, pass, outcome, rules, availability, false);
+}
+
+// Only the durable claim path may finish an already recorded event on archived equipment.
+// It cannot select a chassis or supply a new result. Live admission still requires a release.
+export function claimPersistedRace(player: PlayerProfile, availability = playableCatalog) {
+  const pending = parsePendingRace(player.pendingRace, player.id);
+  if (!pending) throw Error("Missing pending race");
+  const unclaimed = {...player};
+  delete unclaimed.pendingRace;
+  const {pass, rules, outcome} = pending;
+  const archived = isRetiredPrototypeId(pass.vehicleId) ||
+    !!player.progression?.bracket?.field.some(o => isRetiredPrototypeId(o.vehicle));
+  return settle(unclaimed, pass, outcome, rules, availability, archived);
+}
+
+function settle(player: PlayerProfile, pass: RaceRecord, outcome: MatchOutcome | null,
+  rules: EventRules | undefined, availability: typeof playableCatalog, archived: boolean): PlayerProfile {
   const before = parseProgression(player.progression);
   if (
     before.raceHistory.some((r) => r.id === pass.id) ||
@@ -35,9 +55,9 @@ export function settleFinish(
   )
     return player;
   if (!rules || !outcome || outcome === "noContest") return recordFinish(player, pass, outcome);
-  availability.require(pass.vehicleId);
+  if (!archived || !isRetiredPrototypeId(pass.vehicleId)) availability.require(pass.vehicleId);
   if (!before.vehicles.some(v => v.configuration.vehicleId === pass.vehicleId) ||
-      projectVehicleOwnership(before, availability).blockedEvent) throw Error("Unavailable race vehicle or event");
+      (!archived && projectVehicleOwnership(before, availability).blockedEvent)) throw Error("Unavailable race vehicle or event");
   const { difficulty, cupId, round, rival } = rules;
   const won = outcome === "player";
   const record: RaceRecord = { ...pass, difficulty, cupId, round, rival, won };
@@ -64,12 +84,12 @@ export function settleFinish(
   }
   if (rival) {
     const r = rivalById(rival);
-    if (!available(before, r, availability)) throw Error("Rival unavailable");
+    if (!(archived ? rivalUnlocked(before, r) : available(before, r, availability))) throw Error("Rival unavailable");
     if (difficulty !== r.difficulty || pass.distanceId !== r.distance || pass.trackId !== "professional")
       throw Error("Mismatched career event");
     if (won) {
       if (!beaten(p, r)) prize = r.bonus;
-      p = defeatRival(p, r, availability);
+      p = recordRivalVictory(p, r);
     }
   }
   const goals = completeGoals(p, record, updated.stats.wins, availability);

@@ -28,8 +28,8 @@ describe("CP06 modular visual projection",()=>{
     }
     expect(appearance({...car,installed:car.installed.filter(i=>i!=="titanium"),style:{pipeOverride:2}}).pipe).toBe(2);
   });
-  it("renders paired tire compounds on both generic axles",()=>{
-    const car={id:"test",configuration:vehicleRegistry.stockConfiguration("prototype-rwd"),installed:["sport"]};
+  it("renders separately equipped tire compounds on the two axles",()=>{
+    const car={id:"test",configuration:vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"),installed:["sport","front-sport"]};
     expect(appearance(car)).toMatchObject({compound:3,frontCompound:3});
   });
   it("aligns all axle sprites to the model-specific anchors in both scenes",()=>{

@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { openGame, nav } from "./helpers";
+import { openGame, setupDriver, convertAWD, nav } from "./helpers";
 
-for(const [id,layout,axle] of [["prototype-fwd","FWD","rear"],["prototype-rwd","RWD","front"],["prototype-awd-diesel","AWD","both"]]){
+for(const [layout,axle] of [["RWD","front"],["AWD","both"]]){
   test("burnout controls use "+layout+" preparation routing",async({page})=>{
-    await openGame(page,"/garage");
-    await page.getByLabel("Preview vehicle",{exact:true}).selectOption(id);
+    await setupDriver(page,layout==="AWD");await openGame(page,"/garage");
+    if(layout==="AWD")await convertAWD(page);
     await nav(page,"/play?view=bench");
     const panel=page.getByRole("region",{name:"Burnout preparation"});
     await expect(panel.getByLabel("Burnout drivetrain")).toHaveText(layout);
@@ -19,8 +19,7 @@ for(const [id,layout,axle] of [["prototype-fwd","FWD","rear"],["prototype-rwd","
     try{
       if(layout!=="RWD")await expect.poll(async()=>Number(await panel.getByLabel("Burnout front torque").textContent())).toBeGreaterThan(0);
       else await expect(panel.getByLabel("Burnout front torque")).toHaveText("0.0");
-      if(layout!=="FWD")await expect.poll(async()=>Number(await panel.getByLabel("Burnout rear torque").textContent())).toBeGreaterThan(0);
-      else await expect(panel.getByLabel("Burnout rear torque")).toHaveText("0.0");
+      await expect.poll(async()=>Number(await panel.getByLabel("Burnout rear torque").textContent())).toBeGreaterThan(0);
     }finally{await page.keyboard.up("w");await page.keyboard.up("s");}
     await panel.getByRole("button",{name:"Finish burnout"}).click();
     await expect(panel.getByLabel("Burnout phase")).toHaveText("completed");

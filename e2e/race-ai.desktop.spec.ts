@@ -1,9 +1,11 @@
 import {test,expect} from "@playwright/test";
-import {openGame} from "./helpers";
+import {openGame,setupDriver} from "./helpers";
 
 test("AI07 actual browser head-to-head quarter-mile through comparative results",async({page})=>{
   test.setTimeout(120_000);
   // Control browser time only. All game state, physics and input use the production UI/runtime.
+  await setupDriver(page);
+  await page.goto("about:blank");
   await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
   await openGame(page,"/play?view=bench");
@@ -19,7 +21,7 @@ test("AI07 actual browser head-to-head quarter-mile through comparative results"
   };
   const advance=(ms:number)=>page.clock.runFor(ms);
   const opponent=page.getByRole("region",{name:"AI opponent",exact:true});
-  await opponent.getByLabel("Opponent archetype",{exact:true}).selectOption("fwd-sleeper");
+  await opponent.getByLabel("Opponent archetype",{exact:true}).selectOption("diesel-truck");
   await opponent.getByRole("button",{name:"Select AI opponent",exact:true}).click();
   await expect(opponent.getByRole("img",{name:"Two lane race progress"})).toBeVisible();
   await tree.getByLabel("Tree mode",{exact:true}).selectOption("pro");
@@ -62,7 +64,7 @@ test("AI07 actual browser head-to-head quarter-mile through comparative results"
     if(await opponent.getByLabel("AI match phase").textContent()==="complete")break;
     const rpm=Number(await hud.getByLabel("HUD RPM",{exact:true}).textContent());
     const gear=Number(await hud.getByLabel("HUD gear",{exact:true}).textContent());
-    if(phase==="racing"&&gear>0&&gear<6&&rpm>=6840){
+    if(phase==="racing"&&gear>0&&gear<6&&rpm>=3800){
       await hold(["Space","e"]);await advance(34);await hold(["Space"]);await advance(300);await hold(["w"]);
     }else await advance(100);
   }

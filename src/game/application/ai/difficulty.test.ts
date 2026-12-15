@@ -46,14 +46,14 @@ describe("AI05 seven difficulty levels",()=>{
     const p=difficultyPlan(1,42,car.engine.redlineRpm);
     const ai=createAiParticipant(configuration,"professional","quarter",42);
     const policy=createShiftStrategy(configuration,p.shift).policy;
-    const o={...ai.observe(ai.initial),phase:"racing" as const,gear:1,frontSlip:1};
+    const o={...ai.observe(ai.initial),phase:"racing" as const,gear:1,rearSlip:1};
     const clean=policy(o,.99),mistake=policy(o,0);
     expect(clean.throttle).toBeCloseTo(p.profile.throttle*p.profile.slipThrottle);
     expect(mistake.throttle).toBeCloseTo(clean.throttle*.25);
     expect(mistake.shifts).toEqual([]);
   });
   it("intersects vehicle constraints and preserves stricter conversion caps",()=>{
-    expect(difficultyConstraints(2,{vehicleIds:["kairo-d300-ec-2026"],maxConversionCost:500})).toMatchObject({vehicleIds:["kairo-d300-ec-2026","rail-special"],maxConversionCost:500});
+    expect(difficultyConstraints(2,{vehicleIds:["kairo-d300-ec-2026"],maxConversionCost:500})).toMatchObject({vehicleIds:["kairo-d300-ec-2026"],maxConversionCost:500});
     expect(()=>difficultyConstraints(1,{maxConversionCost:-1})).toThrow(RangeError);
     expect(()=>difficultyConstraints(1,{vehicleIds:["unknown"]})).toThrow(RangeError);
     expect(()=>difficultyConstraints(1,{vehicleIds:["rail-special"]})).toThrow(RangeError);

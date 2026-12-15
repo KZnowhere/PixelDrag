@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { openGame, createProfile, waitSaved, readProfiles, nav } from "./helpers";
+import { openOwnedGame, fundBuild, openGame, createProfile, waitSaved, readProfiles, nav } from "./helpers";
 
 test("swap and convert an owned car, keep paint and tune across reloads", async ({ page }) => {
   await openGame(page);
   await createProfile(page, "Builder");
+  await fundBuild(page);await page.reload();await waitSaved(page);
   await nav(page, "/shop");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Cars").click();
@@ -11,7 +12,8 @@ test("swap and convert an owned car, keep paint and tune across reloads", async 
   await page.getByRole("button", { name: /Confirm/ }).click();
   await page.getByText("Owned · Drive").click();
   await button("Performance").click();
-  await page.getByLabel("Engine", { exact: true }).selectOption("petrol-v8-na");
+  await page.getByLabel("Assembly").selectOption("Transmission");
+  await page.getByLabel("Transmission", {exact:true}).selectOption("kd4-drag");
   await page.getByLabel("Assembly").selectOption("Drivetrain");
   await page.getByLabel("Drivetrain", { exact: true }).selectOption("AWD");
   await page.getByRole("button", { name: /Apply/ }).click();
@@ -36,7 +38,7 @@ test("swap and convert an owned car, keep paint and tune across reloads", async 
   expect(data.profiles[0].current.progress.player).toMatchObject({
     progression: {
       vehicles: [
-        { configuration: { engineId: "petrol-v8-na", layout: "AWD" }, style: { paint: 4 }, tune: { split: 45 } },
+        { configuration: { engineId: "kd30-t", transmissionId: "kd4-drag", layout: "AWD" }, style: { paint: 4 }, tune: { split: 45 } },
       ],
     },
   });
@@ -69,7 +71,7 @@ test("standard gamepad navigation, triggers and disconnect are independent of ke
   await pad(13, 1);
   await pad(13, 0);
   await expect(page.locator(".driver")).toBeFocused();
-  await openGame(page, "/play");
+  await openOwnedGame(page, "/play");
   await page.getByRole("button", { name: "Race · Solo" }).click();
   await pad(7, 0.68);
   const gas = page.locator('[data-action="throttle"]'),
@@ -108,7 +110,7 @@ test("purchase, remove and sell the last spare without duplicating the receipt",
   await waitSaved(page);
   await expect(page.getByText(/No owned parts in this category/)).toBeVisible();
   expect((await readProfiles(page)).profiles[0].current.progress.player).toMatchObject({
-    credits: 9620,
+    credits: 2500 - 360 + 180,
     progression: { parts: [] },
   });
   expect(errors).toEqual([]);

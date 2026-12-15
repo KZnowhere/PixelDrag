@@ -60,7 +60,7 @@ it("routes real torque and burnout braking through the kit, rejecting unsupporte
   expect(() => conversionPreview(car, { layout: "FWD" })).toThrow(/layout/);
   expect(conversionPreview(car, { engineId: "diesel-i4-turbo" }).after.engine.id).toBe("diesel-i4-turbo");
   expect(catalog.getEngine("kd30-t").id).toBe(conversionPreview({
-    id: "other", configuration: catalog.stockConfiguration("mesa-pickup"),
+    id: "other", configuration: conversionPreview(car,{engineId:"diesel-i4-turbo"}).configuration,
   }, { engineId: "kd30-t" }).after.engine.id);
 });
 

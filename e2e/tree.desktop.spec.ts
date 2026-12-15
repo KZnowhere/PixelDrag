@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
-import {openGame,nav} from "./helpers";
+import {openOwnedGame,nav} from "./helpers";
 test("B07 tree modes, stage guards, accessible lamps and reset",async({page})=>{
-  await openGame(page,"/play?view=bench");
+  await openOwnedGame(page,"/play?view=bench");
   const panel=page.getByRole("region",{name:"Christmas tree timing"});
   await expect(panel.getByLabel("Tree phase")).toHaveText("idle");
   await expect(panel.getByLabel("Reaction time")).toHaveText("—");

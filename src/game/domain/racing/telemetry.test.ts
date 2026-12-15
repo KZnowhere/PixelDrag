@@ -6,7 +6,7 @@ import {parkedVehicle} from "../physics/vehicle";
 import {parkedPowertrain} from "../powertrain/assembly";
 import {vehicleRegistry} from "../vehicles/catalog";
 import {dryStrip} from "../physics/resistance";
-const configuration=vehicleRegistry.stockConfiguration("prototype-rwd");
+const configuration=vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const v={...parkedVehicle(20),distanceM:5.5},p=parkedPowertrain(vehicleRegistry.resolveConfiguration(configuration));
 const start:RaceStart={configuration,road:dryStrip,burnout:transitionBurnout(transitionBurnout(idleBurnout,"prepare"),"skip"),
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,snapshotTick:73,snapshotElapsedMs:73*1000/60,

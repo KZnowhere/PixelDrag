@@ -141,12 +141,13 @@ describe("axle cosmetics with the shared profile ledger",()=>{
     expect(restoreFactoryAppearance(garage,car,availability).vehicles[0].rims).toBeUndefined();
   });
   it("shares one unlock while keeping the two vehicles' finishes and axles independent",()=>{
-    const all=createCatalogAvailability([model,"prototype-rwd"]);
+    const all=createCatalogAvailability([model]);
     const one=stock(doc().progress.player!.progression!,wheel,1);
-    const two=acquire(one,"second","prototype-rwd",all);
+    const two=parseProgression({...one,vehicles:[...one.vehicles,{id:"second",configuration:{vehicleId:"prototype-rwd",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"}}]});
     const front=rimSelection(wheel.id,"metallic-red"),rear=rimSelection(wheel.id,"matte-black","plus");
     const first=equipRims(two,two.vehicles[0],"front",front,all);
-    const saved=parseProgression(equipRims(first,two.vehicles[1],"rear",rear,all));
+    expect(()=>equipRims(first,two.vehicles[1],"rear",rear,all)).toThrow("unavailable");
+    const saved=parseProgression({...first,vehicles:[first.vehicles[0],{...first.vehicles[1],rims:{rear}}]});
     expect(quantity(saved,wheel)).toBe(1);
     expect(saved.vehicles.map(v=>v.rims)).toEqual([{front},{rear}]);
     expect(wheelOptions(saved,"truck")[1]).toMatchObject({owned:true,front:true,rear:false});

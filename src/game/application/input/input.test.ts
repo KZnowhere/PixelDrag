@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInputController } from "./controller";
 import { defaultBindings } from "./bindings";
-import { createGameRuntime } from "../runtime";
+import { ownedRuntime as createGameRuntime } from "../ownedRuntime.testSupport";
 import { STEP_MS } from "../clock";
 
 describe("input controller", () => {

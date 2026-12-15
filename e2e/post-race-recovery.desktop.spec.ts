@@ -1,15 +1,19 @@
+import { ownedGarage } from "../src/game/application/ownedRuntime.testSupport";
 import {test,expect} from "@playwright/test";
 import {createPlayerProfile} from "../src/game/domain/player";
 import {makeSave} from "../src/game/application/save/schema";
 import {defaultSettings} from "../src/game/application/settings";
 import {defaultBindings} from "../src/game/application/input/bindings";
 import {fixtureId,readProfiles,waitSaved} from "./helpers";
-for(const [width,height] of [[320,568],[844,390],[1280,720]]){
+for(const [width,height] of [[320,568],[844,390],[1280,720],[768,1024]]){
   test("recovered claim stays reachable and settles once at "+width+"x"+height,async({page})=>{
     const now=new Date("2026-12-15T00:00:00.000Z");
     const player=createPlayerProfile(fixtureId,"Runoff Racer");
-    const saved=makeSave({player:{...player,pendingRace:{playerId:fixtureId,outcome:"player",rules:{difficulty:1},
-      pass:{id:"fl08-recovery",completedAt:now.toISOString(),vehicleId:"prototype-rwd",trackId:"professional",
+    const progression=ownedGarage(), archived=width===768;
+    const vehicleId=archived?"prototype-rwd":"kairo-d300-ec-2026";
+    if(archived)progression.vehicles[0].configuration={vehicleId,engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"};
+    const saved=makeSave({player:{...player,progression,pendingRace:{playerId:fixtureId,outcome:"player",rules:{difficulty:1},
+      pass:{id:"fl08-recovery",completedAt:now.toISOString(),vehicleId,trackId:"professional",
       distanceId:"quarter",rtMs:100,etMs:12000,trapMps:60}}},settings:defaultSettings,bindings:defaultBindings},now);
     const snapshot={version:1,revision:1,legacyMigrated:true,profiles:[{id:fixtureId,current:saved,backup:null}]};
     await page.setViewportSize({width,height});

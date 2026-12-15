@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyScreenPolicy, garageLinks, destinations, resolveScreen } from "./navigation";
-import { createGameRuntime } from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import { STEP_MS } from "./clock";
 
 describe("navigation", () => {

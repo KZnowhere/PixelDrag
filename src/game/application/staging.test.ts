@@ -1,10 +1,11 @@
+import { builds, ownedGarage } from "./ownedRuntime.testSupport";
 import {describe,expect,it} from "vitest";
-import {createGameRuntime} from "./runtime";
+import { ownedRuntime as createGameRuntime } from "./ownedRuntime.testSupport";
 import {STEP_MS} from "./clock";
 import {canReady,stagingPosition} from "../domain/burnout/staging";
 describe("B06 shared runtime",()=>{
-  it.each(["prototype-fwd","prototype-rwd","prototype-awd-diesel"])("keeps exact burnout snapshot through staging entry for %s",id=>{
-    const game=createGameRuntime();game.selectVehicle(id);game.prepareBurnout();game.beginBurnout();
+  it.each(builds)("keeps exact burnout snapshot through staging entry for %s", configuration=>{
+    const game=createGameRuntime();game.updateGarage(ownedGarage(configuration));game.prepareBurnout();game.beginBurnout();
     game.input.keyDown("KeyW");game.advance(STEP_MS*3);game.finishBurnout();
     const before=game.getSnapshot(),progress=game.getProgress();
     game.beginStaging();

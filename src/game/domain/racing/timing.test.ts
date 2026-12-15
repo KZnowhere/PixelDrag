@@ -10,7 +10,7 @@ import { forwardBeamCrossing } from "./beam";
 import { applicableCheckpoints, beginRaceTiming, TRAP_LENGTH_M } from "./timing";
 import { advanceRaceDistance, idleRace, synchronizeRace, type RaceState } from "./session";
 
-const configuration=vehicleRegistry.stockConfiguration("prototype-rwd");
+const configuration=vehicleRegistry.stockConfiguration("kairo-d300-ec-2026");
 const start:RaceStart=Object.freeze({configuration,road:dryStrip,
   burnout:transitionBurnout(transitionBurnout(idleBurnout,"prepare"),"skip"),
   treeMode:"pro",reactionMs:200,greenElapsedMs:1000,departureElapsedMs:1200,

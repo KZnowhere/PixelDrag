@@ -1,3 +1,4 @@
+import {ownedRuntime} from "../../application/ownedRuntime.testSupport";
 import {describe,expect,it} from "vitest";
 import {initialGameState,createGameRuntime,type GameState} from "../../application/runtime";
 import {STEP_MS} from "../../application/clock";
@@ -5,13 +6,13 @@ import {vehicleRegistry} from "../../domain/vehicles/catalog";
 import {raceDistances} from "../../domain/racing/distances";
 import {racingHud} from "./hudModel";
 const held=createGameRuntime().input.getSnapshot().held;
-const state=initialGameState("prototype-rwd");
+const state=initialGameState("kairo-d300-ec-2026");
 const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration(state.selectedVehicleId!));
 const fixture=(rpm:number,gear:number,remaining=0,missed=false):GameState=>({...state,status:"running",
   powertrain:{...state.powertrain,engine:{...state.powertrain.engine,rpm},gearbox:{gear,shiftRemainingS:remaining,missed}}});
 describe("R06 racing HUD projection",()=>{
   it("initializes from actual selected vehicle and track; no invented race timing",()=>{
-    const hud=racingHud(initialGameState("prototype-awd-diesel","mile","desert"),held);
+    const hud=racingHud(initialGameState("kairo-d300-ec-2026","mile","desert"),held);
     expect(hud.trackName).toBe("Desert Runway");
     expect(hud.distanceM).toBe(raceDistances.mile);
     expect(hud.remainingM).toBe(raceDistances.mile);
@@ -43,7 +44,7 @@ describe("R06 racing HUD projection",()=>{
       .toMatchObject({rtMs:-70,etMs:null,progressM:0,phase:"invalid"});
   });
   it("tracks real runtime input aggregation and clearing without mutating simulation",()=>{
-    const game=createGameRuntime();game.start();
+    const game=ownedRuntime();game.start();
     game.input.press("pointer:1","throttle");game.input.press("key:Space","clutch");
     const before=game.getSnapshot(),hud=racingHud(before,game.input.getSnapshot().held);
     expect(hud.pedals).toEqual({throttle:1,brake:0,clutch:1});

@@ -7,7 +7,7 @@ import { axleBrakes, roadSuspension } from "../physics/suspension";
 import { dryStrip } from "../physics/resistance";
 import { burnoutBrakeAxles, burnoutDriverInput } from "./drivePolicy";
 
-const base = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("prototype-rwd"));
+const base = vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"));
 const cases = [["FWD","rear"],["RWD","front"],["AWD","both"]] as const;
 const input = Object.freeze({ throttle: 1, brake: 1, clutch: 0, shifts: [] as const, automatic: false });
 

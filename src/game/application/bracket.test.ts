@@ -5,7 +5,13 @@ import { advanceCup, qualifies, cups } from "../domain/cup";
 import { acquire } from "../domain/store";
 import { vehicleRegistry } from "../domain/vehicles/catalog";
 it.each(cups)("has a legal field in $name", (c) => {
-  const id = vehicleRegistry.listVehicles().find((v) => qualifies(c, v.id))!.id;
+  const id = vehicleRegistry.listVehicles()[0].id;
+  if(["FWD","AWD","na","pro"].includes(c.id)){
+    expect(qualifies(c,id)).toBe(false);
+    expect(()=>enterCup(acquire(emptyProgression(),"car",id),c,"race1",42)).toThrow("Ineligible");
+    return;
+  }
+  expect(qualifies(c,id)).toBe(true);
   const p = acquire(emptyProgression(), "car", id);
   const b = parseProgression(enterCup(p, c, "race1", 42));
   expect(b.bracket?.field.length).toBe(7);
@@ -21,7 +27,7 @@ it.each(cups)("has a legal field in $name", (c) => {
   expect(() => enterCup(win, c, "race1", 42)).toThrow();
 });
 it("excludes wrong classes, drives and fuels", () => {
-  expect(qualifies(cups[0], "rail-special")).toBe(false);
-  expect(qualifies(cups[2], "prototype-rwd")).toBe(false);
-  expect(qualifies(cups[5], "prototype-fwd")).toBe(false);
+  expect(qualifies(cups[9], "kairo-d300-ec-2026")).toBe(false);
+  expect(qualifies(cups[2], "kairo-d300-ec-2026")).toBe(false);
+  expect(qualifies(cups[6], "kairo-d300-ec-2026")).toBe(false);
 });

@@ -13,8 +13,8 @@ import { createPlayerProfile } from "../player";
 import { defaultSettings } from "../../application/settings";
 import { defaultBindings } from "../../application/input/bindings";
 
-const id = "kairo-d300-ec-2026", other = "prototype-rwd";
-const availability = createCatalogAvailability([id, other]);
+const id = "kairo-d300-ec-2026";
+const availability = createCatalogAvailability([id]);
 const item = (id: Part["id"]) => parts.find(p => p.id === id)!;
 const tip = item("titanium"), header = item("header"), gold = item("gold"), rose = item("rose");
 const selected = (p: PlayerProgression) => p.vehicles.find(v => v.id === p.activeVehicleId)!;
@@ -75,7 +75,10 @@ describe("CP04 independent equipment and inventory", () => {
   });
   it("reserves each installed item once across cars and prevents selling or equipping reserved stock", () => {
     const initial = equip(equip(garage(),header),tip);
-    const second = acquire(initial,"second",other,availability);
+    const second = parseProgression({...initial,vehicles:[
+      {...selected(initial),installed:[]},
+      {id:"second",configuration:{vehicleId:"prototype-rwd",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"},installed:["titanium"]}
+    ]});
     expect(reserved(second,tip)).toBe(1);
     expect(() => equip(second,tip)).toThrow("No compatible spare");
     expect(() => stock(second,tip,-1)).toThrow("No spare parts");

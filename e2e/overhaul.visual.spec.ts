@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixtureId, openGame, createProfile, waitSaved, readProfiles } from "./helpers";
+import { buyReleasedKairo, setupDriver, fixtureId, openGame, createProfile, waitSaved, readProfiles } from "./helpers";
 
 const sizes = [
   [320, 568],
@@ -102,6 +102,7 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await shot("inventory");
   await click(page, "Install");
   await waitSaved(page);
+  await openGame(page);await shot("owned");
   await openGame(page, "/garage");
   await expect(page.getByText(/Drag radial/)).toBeVisible();
   await shot("garage");
@@ -132,8 +133,9 @@ async function gallery(page: Page, shot: (name: string) => Promise<void>) {
   await click(page, "Performance");
   await shot("build");
   await openGame(page, "/garage?tab=events");
+  await click(page,"Next cup");
   await expect(page.getByRole("button", { name: "Ineligible build" })).toBeDisabled();
-  for (let i = 0; i < 3; i++) await click(page, "Next cup");
+  for (let i = 0; i < 2; i++) await click(page, "Next cup");
   await expect(page.getByRole("button", { name: "Enter cup" })).toBeEnabled();
   await shot("events");
   await click(page, "Rivals");
@@ -274,6 +276,7 @@ for (const [title, width, height, dpr] of [
 }
 
 test("resize through burnout, staging, active run and results across 22 dimensions", async ({ page }) => {
+  await setupDriver(page); await page.goto("about:blank");
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
   const issues: string[] = [];
@@ -332,6 +335,7 @@ test("same time slip at 60 and 30 fps with different graphics, viewport and cont
     try {
       await openGame(page);
       await createProfile(page);
+      await buyReleasedKairo(page);
       if (compact) {
         await openGame(page, "/settings");
         await page.getByLabel("Settings category").selectOption("Display");

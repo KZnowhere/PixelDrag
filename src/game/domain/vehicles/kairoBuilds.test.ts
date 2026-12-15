@@ -17,7 +17,7 @@ it("prices only missing parts and labor, returns spares and preserves another ca
   const plain = planKairoBuild(garage, "truck", street);
   const discounted = planKairoBuild(stock(garage, ecu, 1), "truck", street);
   expect(discounted.cost).toBe(plain.cost - ecu.price);
-  const other = acquire(stock(garage, ecu, 1), "car", "arc-sport");
+  const other = {...stock(garage, ecu, 1),vehicles:[...garage.vehicles,{id:"car",configuration:{vehicleId:"arc-sport",engineId:"petrol-i6-turbo",transmissionId:"manual-6-sport"}}]};
   const withReservation = { ...other, vehicles: [other.vehicles[0], { ...other.vehicles[1], installed: ["ecu"] }] };
   const built = planKairoBuild(withReservation, "truck", street);
   expect(built.cost).toBe(plain.cost);

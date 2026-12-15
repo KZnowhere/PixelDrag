@@ -5,7 +5,7 @@ import { parkedVehicle,stepVehicle,stockPhysics } from "../physics/vehicle";
 import { dryStrip } from "../physics/resistance";
 import { idleBurnout,transitionBurnout } from "./session";
 import { idleStaging,beginStaging,stepStaging,armStaging,releasePractice,configureLaunch,stagingDriverInput,STAGING_LIMIT_TICKS,PRACTICE_LIMIT_TICKS,launchRpmRange } from "./staging";
-const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("prototype-rwd"));
+const car=vehicleRegistry.resolveConfiguration(vehicleRegistry.stockConfiguration("kairo-d300-ec-2026"));
 const burn=transitionBurnout(transitionBurnout(idleBurnout,"prepare"),"skip");
 const start=()=>beginStaging(burn,idleStaging,5,car.engine);
 const power={...parkedPowertrain(car),gearbox:{gear:1,shiftRemainingS:0,missed:false}};

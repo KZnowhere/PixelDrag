@@ -1,3 +1,4 @@
+import {claimPersistedRace,settleFinish} from "./economy/settlement";
 import { describe, it, expect } from "vitest";
 import { parseProgression, emptyProgression } from "./progression";
 import { packageVehicleRegistry } from "./vehicles/catalog";
@@ -81,5 +82,15 @@ describe("PVR06 historical saves without chassis definitions", () => {
     expect(next.progress.player?.pendingRace).toEqual(pendingRace);
     expect(next.progress.player?.credits).toBe(4321);
     expect(parseSave(next)).toEqual(next);
+    const player=next.progress.player!;
+    expect(()=>settleFinish(player,pendingRace!.pass,"player",pendingRace!.rules)).toThrow();
+    expect(()=>claimPersistedRace({...player,progression:emptyProgression()})).toThrow();
+    expect(()=>claimPersistedRace({...player,pendingRace:{...pendingRace!,rules:{difficulty:2,rival:"front"}}})).toThrow();
+    const paid=claimPersistedRace(player);
+    expect(paid.progression!.vehicles).toEqual(player.progression!.vehicles);
+    expect(paid.progression!.raceHistory[0].id).toBe("pending-old");
+    expect(paid.credits).toBeGreaterThan(4321);
+    expect(paid.pendingRace).toBeUndefined();
+    expect(()=>claimPersistedRace(paid)).toThrow();
   });
 });

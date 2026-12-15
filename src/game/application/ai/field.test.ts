@@ -3,7 +3,7 @@ import { createMatchHost } from "./match";
 import { vehicleRegistry } from "../../domain/vehicles/catalog";
 import { difficulties } from "../../domain/ai/difficulty";
 it.each(difficulties)("uses fixed stock hardware at $name with stable decisions", ({ level }) => {
-  const fixedVehicle = "apex-r";
+  const fixedVehicle = "kairo-d300-ec-2026";
   const setup = () => createMatchHost({ fixedVehicle, seed: 888, difficulty: level }, "airport", "mile");
   const a = setup(),
     b = setup();

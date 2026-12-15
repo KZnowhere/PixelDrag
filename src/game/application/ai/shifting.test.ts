@@ -1,3 +1,4 @@
+import {builds} from "../ownedRuntime.testSupport";
 import {describe,expect,it} from "vitest";
 import {createShiftStrategy,calculateShiftPoints} from "../../domain/ai/shifting";
 import {vehicleRegistry} from "../../domain/vehicles/catalog";
@@ -6,7 +7,7 @@ import {radiansPerSecondPerRpm} from "../../domain/powertrain/engine";
 import {createAiParticipant} from "./participant";
 import {createAiLaunchSession} from "./launchSession";
 import {raceDistances} from "../../domain/racing/distances";
-const config=(id="prototype-rwd")=>vehicleRegistry.stockConfiguration(id);
+const config=(id="kairo-d300-ec-2026")=>vehicleRegistry.stockConfiguration(id);
 const racing={phase:"racing",treePhase:"launched"} as const;
 
 describe("AI04 gear shift strategy",()=>{
@@ -42,8 +43,8 @@ describe("AI04 gear shift strategy",()=>{
     expect(()=>createShiftStrategy(c,{targetOffsetRpm:NaN})).toThrow(RangeError);
     expect(()=>createShiftStrategy(c,{targetOffsetRpm:9000})).toThrow(RangeError);
   });
-  it.each(["prototype-rwd","vector-saloon","flare-gt","arc-sport","rail-special"])("uses real shift duration for %s gearbox kind",id=>{
-    const c=config(id),car=vehicleRegistry.resolveConfiguration(c),ai=createAiParticipant(c,"professional","quarter",0);
+  it.each(builds)("uses real shift duration for %s gearbox kind",c=>{
+    const car=vehicleRegistry.resolveConfiguration(c),ai=createAiParticipant(c,"professional","quarter",0);
     const {policy}=createShiftStrategy(c);
     let s=ai.initial,shiftStarted=false,completed=false;
     for(let i=0;i<3600;i++){
@@ -62,8 +63,8 @@ describe("AI04 gear shift strategy",()=>{
     }
     expect(shiftStarted).toBe(true);expect(completed).toBe(true);
   });
-  it.each(["prototype-fwd","prototype-rwd","prototype-awd-diesel"])("continues the actual AI03 launch to a quarter-mile beam with %s",id=>{
-    const c=config(id),launch=createAiLaunchSession(c,"professional","quarter",42,"pro",{burnout:"skip"});
+  it.each(builds)("continues the actual AI03 launch to a quarter-mile beam with %s",c=>{
+    const launch=createAiLaunchSession(c,"professional","quarter",42,"pro",{burnout:"skip"});
     let staged=launch.initial;
     for(let i=0;i<2500&&staged.phase!=="launched"&&staged.phase!=="invalid";i++)staged=launch.step(staged);
     expect(staged.phase).toBe("launched");
