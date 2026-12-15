@@ -6,7 +6,8 @@
       "feat/graphics-overhaul-v2": true,
       "feat/cosmetic-mechanical-parts-separation": true,
       "feat/unbranded-cosmetic-wheels": true,
-      "refactor/complete-prototype-removal": false
+      "refactor/complete-prototype-removal": false,
+      "refactor/factory-only-vehicle": false
     }
   }
 }
