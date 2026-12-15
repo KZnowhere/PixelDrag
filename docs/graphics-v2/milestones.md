@@ -12,3 +12,6 @@ Completed. Shared independently keyed shell and axle textures between the showca
 ### GR04 · HD vehicle remaster
 
 Completed. Rebuilt the D300 crown, glazing, door stampings, lamps, recessed wells, metalwork, hood and running gear using authored paths, gradients and micro-details at master density. Inspected the stock truck and six variations in Chromium. All 36 art and release tests passed, with the native source inventory unchanged.
+### GR05 · cosmetic parts remaster
+
+Completed. Reconstructed steel wheels, sidewalls, tread, visible hardware and the six established rim previews. Exposure samples follow axle velocity. Verified 1,152 rotating axle images, six generated files and 106 cosmetic tests. Inspected the six configurations and confirmed source preservation. A preflight found an incorrect stock-only burnout readout. The correction requires a new browser build.

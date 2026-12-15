@@ -96,7 +96,7 @@ export function WheelShop({ model, back }: {model: ChassisDefinition; back: () =
             const name = t("Wheel")+" "+o.wheel.id.slice(-2);
             return <button key={o.wheel.id} aria-pressed={wheel.id===o.wheel.id} aria-label={name}
               onClick={()=>select(rimSelection(o.wheel.id,undefined,rim.size))}>
-              <span style={{backgroundImage:"url(/assets/wheels/"+o.wheel.thumbnail+".png)"}}/>
+              <span style={{backgroundImage:"url(/assets/hd/"+o.wheel.id+".png)"}}/>
               {o.owned && <b aria-hidden="true">{o.front && o.rear ? "F+R" : o.front ? "F" : o.rear ? "R" : "✓"}</b>}
             </button>;
           })}

@@ -411,6 +411,7 @@ export function pickupBody(m: Manifest, look: Look, colors: string[], density: D
   lamps(pen);
   if (density>1) optics(pen);
   bedEquipment(ctx, m, look, paint);
+  if (density>1) hardware(pen,look,m,paint);
   return ctx.canvas;
 }
 
@@ -564,4 +565,50 @@ function rolledArch(ctx:CanvasRenderingContext2D,x:number,y:number,c:Paint){
   ctx.globalCompositeOperation="destination-out";
   ctx.beginPath();ctx.arc(0,0,16.2,0,Math.PI*2);ctx.fill();
   ctx.restore();
+}
+function hardware({rect,oval,line,poly}:Brush,look:Look,m:Manifest,c:Paint){
+  if(look.hood) {
+    for(let i=0;i<34;i++) {
+      const y=25.7+i*.146;
+      line(i%2?steel:iron,202+i,y,201+i,y+1.5,.5);
+      line(i%2?iron:steel,203+i,y+1.6,202+i,y+2.7,.5);
+    }
+  }
+  if(look.cover)for(let x=9;x<90;x+=3.5)line(alloy,x,19,x-.7,20.6,.5);
+  if(look.kit) {
+    rect(ink,98,64.5,78,1.6);
+    line(c.shade,98,65.5,168,65.5,.5);
+    for(let x=99;x<177;x+=9)rect(chrome,x,65,.6,.5);
+    poly(ink,234,62,248,60,246,62,238,64);
+    line(steel,237,63.6,246,62,.5);
+    for(const x of [232,240,248])rect(alloy,x,66.5,.7,.6);
+    for(let i=0;i<5;i++)line(iron,15+i*3,62+i*.42,16+i*3,64+i*.42,.7);
+  }
+  if(look.pipe===2)for(const x of [85,91]){
+    oval(steel,x,66.5,2.6,2.7);oval(chrome,x,66.3,2.2);
+    oval(ink,x,66.7,1.8);line("#91cfff",x-1,67.7,x+1,67.7,.5);
+  }
+  if(look.wing===1){
+    line(iron,-1,10,20,9,.5);
+    for(const x of [0,7,18])rect(chrome,x,9,.6,.6);
+    line(alloy,11,12,16,20,.5);
+  }
+  if(look.chute)for(const x of [-12,-3]){
+    line(alloy,x,40,x,50,.5);
+    rect(chrome,x,44,1,1);
+  }
+  if(look.bar) {
+    oval(alloy,-25,75,1.6);oval(ink,-25,75,1);
+    for(const x of [-15,-9,-3])rect(chrome,x,70-(x+15)/5,1,1);
+  }
+  if(look.flares)for(const {center} of [m.front,m.rear]){
+    for(let j=0;j<72;j++){
+      const a=(j+1)*Math.PI/73;
+      rect(j<40?steel:alloy,center.x-24*Math.cos(a),center.y-23*Math.sin(a),1,.5);
+      if(j%9===4){
+        const x=center.x-22.8*Math.cos(a), y=center.y-22*Math.sin(a);
+        oval(ink,x,y,1);rect(chrome,x-.4,y-.6,.8,.8);
+      }
+    }
+  }
 }

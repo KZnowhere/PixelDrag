@@ -1,3 +1,4 @@
+import { wheelHD } from "./wheelHD";
 import { cache } from "./assets";
 import { drawRim, rimRadius } from "./rims";
 import type { Rim } from "../../domain/parts/wheels";
@@ -75,7 +76,7 @@ export function vehicleBody(m: Manifest, look: Look, density: Density) {
   return shells(density + bodyTextureKey(m,look), () => body(m,look,density));
 }
 export function vehicleWheel(m: Manifest, name: "front"|"rear", frame: number, look: Look, density: Density) {
-  return wheels([density,frame,wheelTextureKey(m,name,look)].join(":"), () => axleWheel(m,name,frame,look));
+  return wheels([density,frame,wheelTextureKey(m,name,look)].join(":"), () => density === 1 ? axleWheel(m,name,frame,look) : wheelHD(m,name,frame,look,density));
 }
 export function showcase(m: Manifest, look: Look, driver: boolean, density: Density = 3) {
   look = resolveLook(m, look);
