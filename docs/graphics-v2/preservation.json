@@ -1,0 +1,1106 @@
+{
+  "catalog": {
+    "vehicles": [
+      "kairo-d300-ec-2026"
+    ],
+    "engines": [
+      "petrol-i4-na",
+      "petrol-i6-turbo",
+      "diesel-i4-turbo",
+      "petrol-v8-na",
+      "petrol-v8-turbo",
+      "kd30-t"
+    ],
+    "transmissions": [
+      "manual-5-compact",
+      "manual-6-sport",
+      "manual-6-pickup",
+      "automatic-6",
+      "dct-7",
+      "sequential-6",
+      "drag-auto-3",
+      "kd6-manual",
+      "kd4-drag"
+    ],
+    "parts": [
+      "sport",
+      "radial",
+      "slick",
+      "rally",
+      "circuit",
+      "gold",
+      "snow",
+      "rose",
+      "titanium",
+      "bore",
+      "alloy",
+      "rods",
+      "crank",
+      "cam",
+      "port",
+      "valve",
+      "turbo",
+      "blower",
+      "cooler",
+      "jets",
+      "pump",
+      "ecu",
+      "header",
+      "rad",
+      "clutch",
+      "stall",
+      "lsd",
+      "shaft",
+      "axles",
+      "case",
+      "discs",
+      "strip",
+      "n2o",
+      "lock",
+      "trans",
+      "kd-vgt",
+      "kd-big",
+      "kd-compound",
+      "kd-fuel",
+      "kd-rail",
+      "kd-pump",
+      "kd-ice",
+      "kd-inlet",
+      "kd-clutch",
+      "kd-leaf",
+      "front-sport",
+      "front-radial",
+      "wheel_01",
+      "wheel_02",
+      "wheel_03",
+      "wheel_04",
+      "wheel_05",
+      "wheel_06"
+    ],
+    "manifests": {
+      "kairo-d300-ec-2026": {
+        "vehicleId": "kairo-d300-ec-2026",
+        "category": "diesel-truck",
+        "pickup": true,
+        "assetId": "kairo-d300-ec",
+        "version": 1,
+        "source": "PixelDrag original procedural art",
+        "license": "Project artwork, no third-party sprites",
+        "width": 251,
+        "height": 81,
+        "ppm": 48,
+        "profile": [
+          0.41832669322709165,
+          0.6095617529880478,
+          0.38247011952191234,
+          0.7529880478087649,
+          0.2716049382716049,
+          12,
+          1
+        ],
+        "belt": 22,
+        "front": {
+          "center": {
+            "x": 208,
+            "y": 65
+          },
+          "radius": 16,
+          "ground": {
+            "x": 208,
+            "y": 81
+          },
+          "suspension": {
+            "x": 208,
+            "y": 49
+          }
+        },
+        "rear": {
+          "center": {
+            "x": 58,
+            "y": 65
+          },
+          "radius": 16,
+          "ground": {
+            "x": 58,
+            "y": 81
+          },
+          "suspension": {
+            "x": 58,
+            "y": 49
+          }
+        },
+        "wheelbaseM": 3.125,
+        "pivot": {
+          "x": 126,
+          "y": 52
+        },
+        "attachments": {
+          "chassis": {
+            "x": 126,
+            "y": 52
+          },
+          "paint": {
+            "x": 126,
+            "y": 52
+          },
+          "window": {
+            "x": 105,
+            "y": 6
+          },
+          "cage": {
+            "x": 108,
+            "y": 8
+          },
+          "hood": {
+            "x": 193,
+            "y": 24
+          },
+          "livery": {
+            "x": 126,
+            "y": 52
+          },
+          "decal": {
+            "x": 126,
+            "y": 52
+          },
+          "rearBumper": {
+            "x": 2,
+            "y": 57
+          },
+          "frontBumper": {
+            "x": 248,
+            "y": 59
+          },
+          "spoiler": {
+            "x": 12,
+            "y": 21
+          },
+          "skirt": {
+            "x": 126,
+            "y": 65
+          },
+          "exhaust": {
+            "x": 17,
+            "y": 65
+          },
+          "wheelieBar": {
+            "x": 7,
+            "y": 61
+          },
+          "headlight": {
+            "x": 241,
+            "y": 38
+          },
+          "taillight": {
+            "x": 5,
+            "y": 31
+          },
+          "rearFender": {
+            "x": 58,
+            "y": 49
+          },
+          "frontFender": {
+            "x": 208,
+            "y": 49
+          },
+          "damage": {
+            "x": 126,
+            "y": 52
+          },
+          "bed": {
+            "x": 94,
+            "y": 21
+          },
+          "sideExit": {
+            "x": 87,
+            "y": 67
+          },
+          "parachute": {
+            "x": 3,
+            "y": 48
+          },
+          "frontTire": {
+            "x": 208,
+            "y": 65
+          },
+          "rearTire": {
+            "x": 58,
+            "y": 65
+          },
+          "shadow": {
+            "x": 126,
+            "y": 80
+          },
+          "frontBrake": {
+            "x": 208,
+            "y": 65
+          },
+          "rearBrake": {
+            "x": 58,
+            "y": 65
+          },
+          "frontWheel": {
+            "x": 208,
+            "y": 65
+          },
+          "rearWheel": {
+            "x": 58,
+            "y": 65
+          }
+        },
+        "layers": [
+          {
+            "name": "chassis",
+            "anchor": {
+              "x": 126,
+              "y": 52
+            },
+            "order": 0,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "paint",
+            "anchor": {
+              "x": 126,
+              "y": 52
+            },
+            "order": 1,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "window",
+            "anchor": {
+              "x": 105,
+              "y": 6
+            },
+            "order": 2,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "cage",
+            "anchor": {
+              "x": 108,
+              "y": 8
+            },
+            "order": 3,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "hood",
+            "anchor": {
+              "x": 193,
+              "y": 24
+            },
+            "order": 4,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "livery",
+            "anchor": {
+              "x": 126,
+              "y": 52
+            },
+            "order": 5,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "decal",
+            "anchor": {
+              "x": 126,
+              "y": 52
+            },
+            "order": 6,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "rearBumper",
+            "anchor": {
+              "x": 2,
+              "y": 57
+            },
+            "order": 7,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "frontBumper",
+            "anchor": {
+              "x": 248,
+              "y": 59
+            },
+            "order": 8,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "spoiler",
+            "anchor": {
+              "x": 12,
+              "y": 21
+            },
+            "order": 9,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "skirt",
+            "anchor": {
+              "x": 126,
+              "y": 65
+            },
+            "order": 10,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "exhaust",
+            "anchor": {
+              "x": 17,
+              "y": 65
+            },
+            "order": 11,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "wheelieBar",
+            "anchor": {
+              "x": 7,
+              "y": 61
+            },
+            "order": 12,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "headlight",
+            "anchor": {
+              "x": 241,
+              "y": 38
+            },
+            "order": 13,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "taillight",
+            "anchor": {
+              "x": 5,
+              "y": 31
+            },
+            "order": 14,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "rearFender",
+            "anchor": {
+              "x": 58,
+              "y": 49
+            },
+            "order": 15,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "frontFender",
+            "anchor": {
+              "x": 208,
+              "y": 49
+            },
+            "order": 16,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "damage",
+            "anchor": {
+              "x": 126,
+              "y": 52
+            },
+            "order": 17,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "bed",
+            "anchor": {
+              "x": 94,
+              "y": 21
+            },
+            "order": 18,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "sideExit",
+            "anchor": {
+              "x": 87,
+              "y": 67
+            },
+            "order": 19,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "parachute",
+            "anchor": {
+              "x": 3,
+              "y": 48
+            },
+            "order": 20,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "frontTire",
+            "anchor": {
+              "x": 208,
+              "y": 65
+            },
+            "order": 21,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          },
+          {
+            "name": "rearTire",
+            "anchor": {
+              "x": 58,
+              "y": 65
+            },
+            "order": 22,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          },
+          {
+            "name": "shadow",
+            "anchor": {
+              "x": 126,
+              "y": 80
+            },
+            "order": 23,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 251,
+            "height": 81
+          },
+          {
+            "name": "frontBrake",
+            "anchor": {
+              "x": 208,
+              "y": 65
+            },
+            "order": 24,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          },
+          {
+            "name": "rearBrake",
+            "anchor": {
+              "x": 58,
+              "y": 65
+            },
+            "order": 25,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          },
+          {
+            "name": "frontWheel",
+            "anchor": {
+              "x": 208,
+              "y": 65
+            },
+            "order": 26,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          },
+          {
+            "name": "rearWheel",
+            "anchor": {
+              "x": 58,
+              "y": 65
+            },
+            "order": 27,
+            "compatible": [
+              "kairo-d300-ec-2026"
+            ],
+            "width": 33,
+            "height": 33
+          }
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/body.png",
+      "sha256": "eb04db7d61884026137a3414e9780fcd234ac0f34d7ef52c1239e185f366adde",
+      "width": 384,
+      "height": 160
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/front-wheel.png",
+      "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b",
+      "width": 33,
+      "height": 33
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json",
+      "sha256": "75494fa6adc873b203d7589ad681b7f1344e8f28cc82c2e88c8ef894fb7cc8ee"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/manifest.json",
+      "sha256": "04b4636f6d5860b0069a380ff4eb0d8d01fb1cc2d6b276dd9b37724c7120db85"
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/paint-mask.png",
+      "sha256": "14fe7f29bc4c3ca0b4d6d8f0e2870b72f266fe6855b0f43543ac01368425d715",
+      "width": 384,
+      "height": 160
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/rear-wheel.png",
+      "sha256": "8389d2bd48114578f2e34fd252cb37e22af20c0786b9145fa756719b291d208b",
+      "width": 33,
+      "height": 33
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/thumbnail.png",
+      "sha256": "ecb2833dffe0575aa5213dcb8e8148e54fe45f7622689ee0945fd004c993c60c",
+      "width": 384,
+      "height": 160
+    },
+    {
+      "path": "public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/windows.png",
+      "sha256": "5ba25d34f93da6cbef2d1a5c1529d46b79ebbe7025a14922c3b5552b5a831c15",
+      "width": 384,
+      "height": 160
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/animation.png",
+      "sha256": "ca8eaf3bb3639166b9852c7438a752ab8bab74d9f5656080f6d8047929631083",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/gameplay.png",
+      "sha256": "9e4400ee9c274b74f72c66892cdb89e189ce4e43fb4062a997c5d0b1fa01ae8e",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/garage.png",
+      "sha256": "9397d8d89ed0f56779f66f5b91325aa38df4bec49ba20bc60ddb911684ebef1d",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/mask.png",
+      "sha256": "179e957c20df88471515e6c0c9a19163852de386347808448e355d952944508f",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/master.png",
+      "sha256": "28a43461c093bd2a77d9a316ac18d10a3d1d6f487be31c09a9fbfadfc073ca8c",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/preview.png",
+      "sha256": "eb767d86cf0e600f21be84a0dcb13bed32d16f2b184525ebaaea0f369809b45a",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_01/thumbnail.png",
+      "sha256": "ee4b4104940a345cec8c2a01b375bee6da19ae992a513a1580660b16829f8323",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/animation.png",
+      "sha256": "37cfed135c223077ce233bcc969e742ea99ad8b2d1efa3e0b30a0e4a7e24171a",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/gameplay.png",
+      "sha256": "5d1038af3d5e46439c17c27cac9228d6e4e41876f3b5821977ac5d46fd5ff17c",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/garage.png",
+      "sha256": "58a9b8f64703acb08cb9645e96eeb673865745e187011a87d87323a59bd43bb9",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/mask.png",
+      "sha256": "52efccb7a8f0598c631ec4256b2f56647217312b0d3231b07ec4c43fa2b7c809",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/master.png",
+      "sha256": "7d8690bd9c724baaede6ab9636e9478f4a7908e2b33ec35dc1f5389a29aec13f",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/preview.png",
+      "sha256": "46555154e931409714dd0c207c67f7de80d4b469fea09319cf78ea3cd3b2e9df",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_02/thumbnail.png",
+      "sha256": "d73572e4e00ca24e2c2cd83eff6dc605d0de71b0230524fa7ac09f74f0bbf449",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/animation.png",
+      "sha256": "ed96002089696fe6284d455ff477a69cf646c49644afe45e22a1a68740c539c4",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/gameplay.png",
+      "sha256": "f5ac88940342d385bbacfc9b9ecf46a54f290323851b23629cad7288dd3e56a3",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/garage.png",
+      "sha256": "6ef2a490821ec7064358c7754676d56a1e76171ed97f073f37ba486044658968",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/mask.png",
+      "sha256": "2e79593d792e79fafccbaff03c9332f49578206ae5c9a111cfd9f4c23f32c3d2",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/master.png",
+      "sha256": "ac2311712c81b74fa825af99ac08197658a8f05226ede1b6730a4b02571ae4fa",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/preview.png",
+      "sha256": "77c27ad715c7bd5238f5a7847627ccc7c32e889ba5e03c041edda06239d95043",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_03/thumbnail.png",
+      "sha256": "e709bc7220dc3bb951fcc7412ceed5cbf61f260744286193c9aec78b22b06016",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/animation.png",
+      "sha256": "9f51e96aad2592ddab0d6871c9930b7eaf0502a95288a965772e200874b5684b",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/gameplay.png",
+      "sha256": "426d40dc2316e2b94c17a731cc5bcd32f7f7bfbe48001221a086d123a814298c",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/garage.png",
+      "sha256": "6b9fc5dff7307f9b6b952cea03ca7d711682b8acae0407393ded03380762a240",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/mask.png",
+      "sha256": "9b22141097e7b962cb17583ad54988ecd0d01c627dac1ca4828286ea20323760",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/master.png",
+      "sha256": "74a88e332a0126092758960977e6cd8a018dd1c9888b8ac5e2dfaeec8e371fe5",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/preview.png",
+      "sha256": "70db082db98c9ced2285a6e539db253ca1a145479ef3de8b354abe24e961e538",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_04/thumbnail.png",
+      "sha256": "61cbfc411cf99d3b6c0f0342d55d3aff60f95611e24fcf2947644225092eddeb",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/animation.png",
+      "sha256": "e4d253a22cb5efdd0f3a50c6d072edc1a8e6ac4f7e6e1517816071c69be20f21",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/gameplay.png",
+      "sha256": "69cbe4e0c1383d7577dd6bb3faec8ca0d8271f562997d23b0b5c899f08bf4a13",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/garage.png",
+      "sha256": "79f622225d61f65b8db994b1646417813c3fe39eda2cb92b05d4beac8d543b4a",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/mask.png",
+      "sha256": "58acf43218be4cea439edbf96ac9e252d6690c659096513471516722683c477b",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/master.png",
+      "sha256": "9cc47dd5ebc6c2bed9e1d273715f222f1769f3d3c54dddc8ea2b5978b6335722",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/preview.png",
+      "sha256": "ff9938cee5345d658bdc8a612df6310ce532c5142a5415477f43a84ec2f23c8a",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_05/thumbnail.png",
+      "sha256": "c5e0b1a71b1d8223e4ba0d4ba36860a26e9379ef72d8b64b87b523e6a2fb2c1b",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/animation.png",
+      "sha256": "f9e5929f0a11584ef861b10b0b38906a4bab74ad209350eb72745f1c8c26bac7",
+      "width": 152,
+      "height": 114
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/gameplay.png",
+      "sha256": "9139c52fc917c9cabf4c96536c7c1556f9d527cea2f8052ff4edffb4bc79966d",
+      "width": 19,
+      "height": 19
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/garage.png",
+      "sha256": "ebbc1a750ecebfc1bf00b847eac01349b165eca9dd9c794b70857d9b7a027156",
+      "width": 23,
+      "height": 23
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/mask.png",
+      "sha256": "631e30a262301a6e9e347aa12b78e4a7bb44e33e244fbcc819a0d562a10d729e",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/master.png",
+      "sha256": "db6779bd5a8305ee2b3084f2a7d30bfad96a0caa7b3161a02c934bb22a18bdd8",
+      "width": 64,
+      "height": 64
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/preview.png",
+      "sha256": "09ab7fcddeefbec37c5948f5d64021442394cf571d58cecc1ed0db96f387ffd1",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "path": "public/assets/wheels/wheel_06/thumbnail.png",
+      "sha256": "c060922fdeda10798f60672da430224341c092b4ddf41a9709aec0ec324b2bb6",
+      "width": 48,
+      "height": 48
+    },
+    {
+      "path": "src/game/content/components/index.ts",
+      "sha256": "66ab87f247093d256cb09ae012b512c464e3a526205c7e33f0df52f6143acd7a"
+    },
+    {
+      "path": "src/game/content/components/kd.ts",
+      "sha256": "98992b407dbb437e2156a7aec17ae68fa90c410a751298bf75abb16a60b22efe"
+    },
+    {
+      "path": "src/game/content/components/library.ts",
+      "sha256": "2018e0994bf1b818fee053af8a690e6febf74c36c28da8545e9ed94cf57463bd"
+    },
+    {
+      "path": "src/game/content/components/shared.ts",
+      "sha256": "e57a96b4ae77b329ffbefcd4b0031a12703be988dc4a08fb157a760b79c6a86e"
+    },
+    {
+      "path": "src/game/content/vehicles/README.md",
+      "sha256": "8da70d5d9f7aa5f345aed51e990e091b5a54b7e9c1b81184fae48ee806b13835"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/README.md",
+      "sha256": "87da78b2c9098666197e42fea1937cc4365b856eb2712b41f1c3f007845fde4f"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/index.ts",
+      "sha256": "46d65ec62a7a05353cbad2b3d4004195e2d5fb5bbb6129dce6be211ea7364bab"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/audio.json",
+      "sha256": "5d6de71252c587f9d964dc8dbd78318f955f5862f62c1882f3749778a42ff207"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/calibration.json",
+      "sha256": "a22b98973325740d8ca75a7e9eea88b19039d63e2a23bba75a5f37e39dfbb21b"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/gameplay.json",
+      "sha256": "1dc6aa2932b3cc35137b7007e81134c127966da48323345d06a9f22c4b28d867"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/mechanical.json",
+      "sha256": "949a80547c29b26e191b707ed8ed8264cf3501ba019fd3ecf3e94b18f4388317"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/persistence.json",
+      "sha256": "f3f00e38c5a0b8dad515c0fb4f304964d60e8063c19b9131ac72be76b01e7e56"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/responsive.json",
+      "sha256": "84a97a53f705070e7d222979ba54b519a80b0adf41531097e4deaa3320a590b3"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/rights.json",
+      "sha256": "1308e136e65ca5f535e34f97428895d0ca4120c9560f6124bc002c8b486d4a04"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/specification.json",
+      "sha256": "2fa3784702e6a0c75350fa63f2de20dcca4ce3ed5909626d618dfd8af1c6ebe5"
+    },
+    {
+      "path": "src/game/content/vehicles/diesel-truck/kairo-d300-ec-2026/release/visual.json",
+      "sha256": "3ac127fc5e30deafa605ceb945281ece56102456d0720b1f26e38db3da08aa15"
+    },
+    {
+      "path": "src/game/content/vehicles/index.ts",
+      "sha256": "b7e46ffd3d58251680ec581c712c1c418b211d498a9f51d118ef17c8434da336"
+    },
+    {
+      "path": "src/game/content/vehicles/lifecycle.ts",
+      "sha256": "2ca859de3a6337eea40068630f07f3954bb5c9da7b18f9ff6f0cbae8ef5670be"
+    },
+    {
+      "path": "src/game/domain/parts/cupLock.ts",
+      "sha256": "4dbe424bcb48bceffaf06540b3e4ecf621cfd7f54a20d1a81c2a0587ae1e3cfa"
+    },
+    {
+      "path": "src/game/domain/parts/equipment.ts",
+      "sha256": "f49b1cd7e020f7d99c1f29581233d4d7c1aa385c5d0515c4ba39edd4cdd39e53"
+    },
+    {
+      "path": "src/game/domain/parts/mechanical.ts",
+      "sha256": "33ea4c627f58c9ecc79482cff85079aa413e9cedd970cde442cb20854388c008"
+    },
+    {
+      "path": "src/game/domain/parts/registry.ts",
+      "sha256": "a1e64b3a47e2a828edc1c1734fa4f0377ecbb616aa04b4704b38527796b6ba63"
+    },
+    {
+      "path": "src/game/domain/parts/style.ts",
+      "sha256": "566c9e1b022f0d79b5cfc04685e739e6b6818be6a44dbae67a73d189ec29302f"
+    },
+    {
+      "path": "src/game/domain/parts/wheels.ts",
+      "sha256": "34dfa872787c7278e07ea10ea045a7f70eb5153f4bcef85f4ecb8f8a5a8313b1"
+    },
+    {
+      "path": "src/game/domain/physics/loads.ts",
+      "sha256": "ae97385d9c1b5ffbdde62e8742f21f5d920b4dda832f478ee14f11297962f11c"
+    },
+    {
+      "path": "src/game/domain/physics/longitudinal.ts",
+      "sha256": "e165885130bae056bce8714412bc8782829c354f43877ef710dd87e3b13c01bb"
+    },
+    {
+      "path": "src/game/domain/physics/resistance.ts",
+      "sha256": "d03da25a4b8361e1ca55c709b4155a6c01ecee9ad97233a7f0b299786a58512e"
+    },
+    {
+      "path": "src/game/domain/physics/suspension.ts",
+      "sha256": "13ac0e16a56b42a0dfa0b42e7536e646a3a55376e5e7f2729fc9073adff4fa64"
+    },
+    {
+      "path": "src/game/domain/physics/tire.ts",
+      "sha256": "fd513094ed441be7c6a02ff0fb7afa9c578113e3926028d73027fd1c62dd3ae2"
+    },
+    {
+      "path": "src/game/domain/physics/vehicle.ts",
+      "sha256": "1689fab1bd274fe3e512821dcdb01bd522888805a531974aee44a8a920084f8c"
+    },
+    {
+      "path": "src/game/domain/physics/wheel.ts",
+      "sha256": "ecabbb6aa77f70af660e2d95f4979a0cdddfd98d5ff6f5a0151929fed13e5dce"
+    },
+    {
+      "path": "src/game/domain/powertrain/assembly.ts",
+      "sha256": "479a6ff721172120ce159e2a6873a53a15888876fe1f14b56d66a154ce9ec650"
+    },
+    {
+      "path": "src/game/domain/powertrain/drivetrain.ts",
+      "sha256": "06940818ec2e9aa509c3937c6211ac18faacc6229d53b7b64677f577e8e72079"
+    },
+    {
+      "path": "src/game/domain/powertrain/engine.ts",
+      "sha256": "df9f6e1da683dbe73125cd59730e64152cf26f6594b3ac3ec6c892a279b5b6dd"
+    },
+    {
+      "path": "src/game/domain/powertrain/induction.ts",
+      "sha256": "9590d866a3cff102641eb3539ed5a0b12fc7d180ea83e4a2cae1acf074922d7b"
+    },
+    {
+      "path": "src/game/domain/powertrain/transmission.ts",
+      "sha256": "9853257f079871b764f9a1bcaa9c0f98df3e63a9e1e7daa2e81c0a783ca06f5b"
+    },
+    {
+      "path": "src/game/domain/racing/advice.ts",
+      "sha256": "6631ee85842731a4e197d16c7422f0b97412fda292ef19247ab21414c61fe5f6"
+    },
+    {
+      "path": "src/game/domain/racing/beam.ts",
+      "sha256": "86df28e43fe63504a8c606667d98d64abcf15329e6da46a186c313c055936d2b"
+    },
+    {
+      "path": "src/game/domain/racing/distances.ts",
+      "sha256": "ba4cf23db2e1a2ddf882ed882948c95a555f92e24b8b3f9cdf131b0a62c53f83"
+    },
+    {
+      "path": "src/game/domain/racing/postRace.ts",
+      "sha256": "f949580e6e224024fea49d2f96a784ec4ac507ff546e8d63d5e86557ed76e152"
+    },
+    {
+      "path": "src/game/domain/racing/quarterMile.ts",
+      "sha256": "fbbb80afe5dc7bdb686ab821d4fef8dcda7ccdd578e792f7590a4ed7012218d7"
+    },
+    {
+      "path": "src/game/domain/racing/resultReceipt.ts",
+      "sha256": "6a1e8b52aaa9f8ed40feb732fa4af4d2b487a1ddbf70113261755c1ac76c55ab"
+    },
+    {
+      "path": "src/game/domain/racing/runoff.ts",
+      "sha256": "382d79bd2016e352f880ce45a6668fc0d9e789716d44b4d6e745da3897367c82"
+    },
+    {
+      "path": "src/game/domain/racing/session.ts",
+      "sha256": "8ed132e73a9c79a53e377fd06ec2e839629d875387315b455f51241d022b240c"
+    },
+    {
+      "path": "src/game/domain/racing/telemetry.ts",
+      "sha256": "cd285fb5a69004dfc5a7809c22551d1ddc018edd4239598972a4af36e88eb57b"
+    },
+    {
+      "path": "src/game/domain/racing/timing.ts",
+      "sha256": "e0192d5c64705222fe773a08883bd02f99e50478e96a24067a4f0754d215f01e"
+    },
+    {
+      "path": "src/game/domain/racing/tracks.ts",
+      "sha256": "003c4d32fec5aa336fb587c493ad329a7f24405a8136b16959a231665d705dfd"
+    }
+  ]
+}

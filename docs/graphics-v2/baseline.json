@@ -1,0 +1,28 @@
+{
+  "metrics": {
+    "garageMs": 33.30000000074506,
+    "fps": 59.69774091181842,
+    "frameMs": 16.751052631575025,
+    "p95Ms": 17.800000000745058,
+    "heapMiB": 16.75139045715332,
+    "resourceMs": 133.80000000074506
+  },
+  "errors": [
+    [
+      "http://127.0.0.1:3272/favicon.ico",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    [
+      "http://127.0.0.1:3272/favicon.ico",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    [
+      "http://127.0.0.1:3272/favicon.ico",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    [
+      "http://127.0.0.1:3272/favicon.ico",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  ]
+}
