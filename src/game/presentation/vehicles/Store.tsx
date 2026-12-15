@@ -192,7 +192,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
       <Bay id={model.id} look={dealer ? {} : showPreview ? preview : look} showroom>
         <div className="nameplate">
           <small>
-            {pi ? categoryRegistry.get(model.category).label + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
+            {pi ? t("Factory Stock") + " · " + pi.grade + " " + pi.points : owned ? "OWNED" : "PREVIEW"}
           </small>
           <h2>{model.name}</h2>
         </div>
@@ -253,10 +253,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
           />
         </div>
         {dealer ? (
-          <Specs
-            config={catalog.stockConfiguration(model.id)}
-            compare={owned?.configuration}
-          />
+          <Specs config={catalog.stockConfiguration(model.id)} />
         ) : item ? (
           <>
             <div className="part-grid">
@@ -356,6 +353,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
             if (!inFlight.current) { confirm(null); fail(""); }
           }}
         >
+          {action.dealer && <p>{t("Factory Stock — no aftermarket parts included.")}</p>}
           <p>
             Wallet <Money credits={player?.credits ?? 0} />
           </p>

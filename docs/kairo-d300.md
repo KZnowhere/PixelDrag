@@ -20,13 +20,13 @@ Kairo Motors, D300 and KD30‑T are provisional fictional names. No outside logo
 
 ## Play the model
 
-Start a profile and open **Dealership → Diesel Pickup**. The D300 costs 12,500 of the initial 15,000 credits. Choose **Owned · Drive** for Garage. **Presets** previews four complete builds. The review screen lists each part, the missing inventory, fitting fees and the amount still needed. Confirming resets that truck’s powertrain, parts, calibration and appearance together. Removed parts and paid fittings remain available. The quote only charges for missing parts and fitting work. A reserved part on another car stays there.
+Start a profile and open **Dealership → Diesel Pickup**. The D300 costs 12,500 of the initial 15,000 credits. Choose **Owned · Drive** for Garage. The dealership always shows the factory configuration and never sells a preconfigured modified build. Buy individual performance or cosmetic parts and install them in Inventory. Previously modified vehicles retain their fitted parts, appearance, calibration and paid conversion fittings.
 
-Use **Style** to change paint, finish, graphics and body parts. **Parts** and **Inventory** control mechanical hardware. **Build** changes the engine, transmission or drive layout. **Tune** adjusts gear ratios and final drive in increments of 0.001 on the KD6 and shows the fitted dyno curve. A layout-only swap on this model keeps the suspension, boost and gear settings, clearing the axle-specific differential and split. During an active cup the car is locked.
+Use **Appearance** to change paint, finish, graphics and body parts. **Parts** and **Inventory** control individual hardware. **Performance** changes the engine, transmission or drive layout. **Tune** adjusts gear ratios and final drive in increments of 0.001 on the KD6 and shows the fitted dyno curve. A layout-only swap on this model keeps the suspension, boost and gear settings, clearing the axle-specific differential and split. During an active cup the car is locked.
 
 The model uses the existing profile and LocalStorage formats, owned vehicle ID, parts inventory and wallet transactions. Previous prototype vehicles stay available to their owners through the read-only archive. Only eligible models enter normal AI pools. Career can draw seven rivals from a single model and the Diesel Cup can seed seven distinct opponents. An event with no eligible stock opponents stays unavailable.
 
-[View the dealership](kairo-d300-showroom.png) · [View the Pro Diesel Drag preview](kairo-d300-pro.png)
+[View the dealership](kairo-d300-showroom.png) · [Historical Pro Diesel Drag illustration](kairo-d300-pro.png)
 
 ## Estimated parameters and compatibility
 
@@ -54,17 +54,17 @@ The utility platform accepts longitudinal swaps through shared fitment checks. F
 
 [Original source](../src/game/presentation/art/d300.ts) and [wheel source](../src/game/presentation/art/d300Wheels.ts) draw on an integer grid. The [asset manifest](../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/manifest.json) gives the per-layer hashes, model-space anchors and master origin. The 384 × 160 export places the 251 × 81 body grid at (66, 39). Shared scale is 48 px/m. Rear and front axle centres are (58, 65) and (208, 65), radius 16, with the road at y = 81. The wheelbase spans 150 px. The body rotates about (126, 52). Roof, rails, bumpers, lights, doors, glass, fenders, grille and graphics are authored pixel clusters.
 
-The export includes a wheel-free body, isolated glass, shaded paint mask, two independently addressable wheels, a transparent thumbnail and the KD30 synthesis profile. The four-build sheet comes directly from saved build data. Regenerate with `CHROMIUM_PATH=/usr/bin/chromium node scripts/export-d300.mjs`. The script checks for partial alpha and leaves review records untouched.
+The export includes a wheel-free body, isolated glass, shaded paint mask, two independently addressable wheels, a transparent thumbnail and the KD30 synthesis profile. The four-build sheet is a historical illustration of individually configured loadouts, not selectable presets. Regenerate with `CHROMIUM_PATH=/usr/bin/chromium node scripts/export-d300.mjs`. The script checks for partial alpha and leaves review records untouched.
 
 The runtime renders indexed paint, glass, cage, hood, flares, front and rear bumpers, sill, lamps, exhaust, bed cover, wing, bar, chute and decals in layers. Ride height, shifts, crank phase and pitch transform the body and attachments. Smoke uses wheel slip and dissipated power on each axle. Wheel speed, suspension compression, brake lights, diesel haze and shadows are drawn separately. Trim accessories are visual. Installed tires, wheels, exhaust hardware, engine parts and suspension change the shared simulation. A side pipe graphic alone adds no power.
 
 The Web Audio bank reads the KD30 profile. A four-stroke four-cylinder engine produces two firing pulses per revolution. Starter pulses, load-dependent knock, exhaust, boost whine, shift cues, limiter cuts and tire sound all use live game state. No recording is required.
 
-## Preset measurements
+## Historical loadout measurements
 
-The [recipes](../src/game/domain/vehicles/kairoBuilds.ts) define installed parts, tune and appearance. Prices start with an owned stock truck and empty inventory. All four are RWD. PS is rounded from the maximum unrounded dyno power sample.
+The [test-only loadouts](../src/game/domain/vehicles/historicalLoadouts.testSupport.ts) reproduce the installed parts, tune and appearance used in the original measurements. These are not available as in-game presets or bundled purchases. Additional credits below are historical bundle quotes, not current offers. All four are RWD. PS is rounded from the maximum unrounded dyno power sample.
 
-| Recipe | Additional credits | hp / PS | Nm | Key changes |
+| Historical loadout | Historical additional credits | hp / PS | Nm | Key changes |
 | --- | ---: | ---: | ---: | --- |
 | Factory Stock | 0 | 188 / 190 | 450 | KD6, VGT, street tires |
 | Street Diesel | 5,480 | 260 / 263 | 623 | Quick vane, ECU, injectors, pump, intercooler, sport tires, −28 mm |

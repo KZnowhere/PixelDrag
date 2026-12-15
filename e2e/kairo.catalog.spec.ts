@@ -19,8 +19,10 @@ async function buy(page: Page, funded = false) {
   }
   await openGame(page, "/shop?tab=cars&id=" + id);
   await expect(page.locator(".nameplate h2")).toHaveText("Kairo D300 Extended Cab 3.0T");
+  await expect(page.locator(".nameplate small")).toContainText("Factory Stock");
   await expect(button(page, /^Buy/)).toContainText("12,500");
   await button(page, /^Buy/).click();
+  await expect(page.getByRole("dialog")).toContainText("Factory Stock — no aftermarket parts included.");
   await button(page, /^Confirm/).click();
   await page.getByText("Owned · Drive").click();
   await expect(page.locator(".sprite-car")).toHaveAttribute("data-sprite", "kairo-d300-ec");
@@ -293,4 +295,33 @@ test("vehicle zoom and appearance comparison leave the saved build untouched",as
   await button(page,"Vehicle zoom").click();
   await expect.poll(()=>car.evaluate(el=>el.getBoundingClientRect().width)).toBeCloseTo(width,1);
   expect(await profile(page)).toEqual(before);
+});
+
+
+test("FR04 keeps the dealership stock-only after individual customization and links to owned inventory", async ({ page }) => {
+  await buy(page);
+  await expect(page.getByRole("link", { name: "Inventory", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Inventory", exact: true }).click();
+  await expect(button(page, "Inventory")).toHaveAttribute("aria-pressed", "true");
+  await openGame(page, "/garage?tab=appearance");
+  await page.getByLabel("Appearance").selectOption("hood");
+  await button(page, "Carbon").click();
+  await button(page, "Apply").click();
+  await waitSaved(page);
+  const before = await profile(page);
+  const customized = await page.locator(".bay .sprite-car").getAttribute("data-visual-key");
+  expect(before.progression?.vehicles[0].style?.hood).toBe(1);
+  await openGame(page, "/shop?tab=cars&id=" + id);
+  await expect(page.locator(".nameplate small")).toContainText("Factory Stock");
+  await expect(page.locator(".specs")).toContainText("KD6");
+  await expect(page.locator(".specs")).not.toContainText("vs current");
+  await expect(page.locator(".bay .sprite-car")).not.toHaveAttribute("data-visual-key", customized!);
+  await expect(button(page, /^Buy/)).toHaveCount(0);
+  await page.getByText("Owned · Drive").click();
+  await expect(page.locator(".bay .sprite-car")).toHaveAttribute("data-visual-key", customized!);
+  expect(await profile(page)).toEqual(before);
+  await openGame(page, "/garage?tab=presets");
+  await expect(button(page, "Overview")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Presets")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Tune", exact: true })).toBeVisible();
 });

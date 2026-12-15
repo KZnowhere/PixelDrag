@@ -29,7 +29,7 @@ const trimLabels: Record<StyleField, string> = {
   flares: "Fenders", cover: "Bed cover", bar: "Wheelie bar", chute: "Parachute", custom: "Custom paint",
 };
 import { workshopTabs, workshopTabFromQuery, type WorkshopTab } from "./customizationView";
-const   tabs = workshopTabs;
+const tabs = workshopTabs;
 const categories = ["Engine", "Drivetrain", "Transmission"] as const;
 export function Garage() {
   const t = useTranslation();
@@ -165,7 +165,7 @@ export function Garage() {
                   openPit(false);
                 }}
               >
-                {name}
+                {t(name)}
               </Link>
             ))}
           </nav>
@@ -212,7 +212,7 @@ export function Garage() {
                     <span>{partRegistry.get(owned.installed[itemIndex % owned.installed.length]).name} · {partRegistry.get(owned.installed[itemIndex % owned.installed.length]).kind}</span>
                   </Pager>
                 ) : (
-                  "Factory equipment"
+                  t("Factory equipment")
                 )}
               </div>
               <Link href="/shop?tab=inventory" className="button">
@@ -302,6 +302,7 @@ export function Garage() {
               >
                 Owned · {playableOwned.length}
               </button>
+              <Link className="button" href="/shop?tab=inventory">{t("Inventory")}</Link>
               <Link className="button primary" href="/play">
                 <Icon name="race" />
                 Race
@@ -417,11 +418,11 @@ export function Garage() {
       <nav className="work-links">
         <Link className="button" href={tab === "Appearance" ? "/shop?tab=cosmetics" : "/shop?tab=parts"}>
           <Icon name="tool" />
-          {tab === "Appearance" ? "Cosmetics" : "Parts"}
+          {t(tab === "Appearance" ? "Cosmetics" : "Parts")}
         </Link>
         <Link className="button" href={p?.bracket ? "/garage?tab=events" : "/garage?tab=tune"}>
           <Icon name="tune" />
-          {p?.bracket ? "Cup" : "Tune"}
+          {t(p?.bracket ? "Cup" : "Tune")}
         </Link>
         <button className="button" onClick={() => openPit(true)}>
           <Icon name="menu" /> Hub
