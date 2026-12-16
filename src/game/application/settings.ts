@@ -80,10 +80,6 @@ export function parseSettings(value: unknown): GameSettings {
     return n;
   };
   return Object.freeze({
-    engineVolume: volume("engineVolume"), turboVolume: volume("turboVolume"),
-    exhaustVolume: volume("exhaustVolume"), transmissionVolume: volume("transmissionVolume"),
-    tiresVolume: volume("tiresVolume"), roadVolume: volume("roadVolume"), brakeVolume: volume("brakeVolume"),
-    raceVolume: volume("raceVolume"), uiVolume: volume("uiVolume"),
     leftHanded: bool("leftHanded"),
     automatic: bool("automatic"),autoClutch:bool("autoClutch"),
     stageAssist: bool("stageAssist"),
@@ -98,6 +94,10 @@ export function parseSettings(value: unknown): GameSettings {
     resolution: limited("resolution", 60, 100),
     particles: volume("particles"),
     padLayout: choice("padLayout", ["standard", "swapped"] as const),
+    engineVolume: volume("engineVolume"), turboVolume: volume("turboVolume"),
+    exhaustVolume: volume("exhaustVolume"), transmissionVolume: volume("transmissionVolume"),
+    tiresVolume: volume("tiresVolume"), roadVolume: volume("roadVolume"), brakeVolume: volume("brakeVolume"),
+    raceVolume: volume("raceVolume"), uiVolume: volume("uiVolume"),
     language: choice("language", ["en", "th"] as const),
     masterVolume: volume("masterVolume"),
     musicVolume: volume("musicVolume"),

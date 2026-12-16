@@ -14,6 +14,9 @@ import { planTurboMix } from "./turboAudio";
 import { translate } from "../settings/i18n";
 
 describe("AU07 independent audio settings",()=>{
+ it("keeps default and parsed settings fingerprints identical to prevent duplicate autosaves",()=>{
+  expect(JSON.stringify(parseSettings(defaultSettings))).toBe(JSON.stringify(defaultSettings));
+ });
  it("migrates older v2 saves with neutral layer defaults without losing existing settings",()=>{
   const game=createGameRuntime();
   game.updateSettings({masterVolume:37,musicVolume:19,effectsVolume:61,language:"th"});
