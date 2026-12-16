@@ -8,7 +8,8 @@
       "feat/cosmetic-mechanical-parts-separation": true,
       "feat/unbranded-cosmetic-wheels": true,
       "refactor/complete-prototype-removal": false,
-      "refactor/factory-only-vehicle": false
+      "refactor/factory-only-vehicle": false,
+      "feat/realistic-vehicle-audio-v2": false
     }
   }
 }

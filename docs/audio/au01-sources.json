@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "vehicleId": "kairo-d300-ec-2026",
+  "engineId": "kd30-t",
+  "baseCommit": "c0748f434d01dedae8ad40977728156f8e5bea69",
+  "scope": "AU01 acquisition candidates; never loaded by production runtime",
+  "samples": [
+    {
+      "id": 379914,
+      "author": "Alex_hears_things",
+      "title": "4WD Engine & Rev.wav",
+      "vehicle": "Toyota Hilux diesel 4x4",
+      "role": "primary combustion/start/idle/rev candidate",
+      "sourceDurationSeconds": 67.2,
+      "sourceUrl": "https://freesound.org/people/Alex_hears_things/sounds/379914/",
+      "previewUrl": "https://cdn.freesound.org/previews/379/379914_2309965-hq.mp3",
+      "bytes": 1525632,
+      "sha256": "89e9273357321ac090aeab3b414567345145fc5bbd96411e1248482e58b6675f",
+      "limitations": "Engine code, load and exact RPM unknown; not a 4JJ3 recording.",
+      "filename": "379914.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerifiedOn": "2026-12-16",
+      "artifactType": "public-HQ-MP3-preview",
+      "originalWavAcquired": false,
+      "downloadVerified": true,
+      "releaseApproved": false
+    },
+    {
+      "id": 827860,
+      "author": "Mihacappy",
+      "title": "bluehdi_rev_hold.wav",
+      "vehicle": "2022 Peugeot 1.5 BlueHDi diesel",
+      "role": "secondary held-RPM editing candidate",
+      "sourceDurationSeconds": 37.442,
+      "sourceUrl": "https://freesound.org/people/Mihacappy/sounds/827860/",
+      "previewUrl": "https://cdn.freesound.org/previews/827/827860_10594370-hq.mp3",
+      "bytes": 759984,
+      "sha256": "2c7409de46f804e78717969ae31229b6386dee98bad7f351c38383662adddb84",
+      "limitations": "Phone recording, smaller displacement; source says varying RPM up to 4000, not timestamped RPM or dyno load. Author asks not to use for AI training; no training planned.",
+      "filename": "827860.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerifiedOn": "2026-12-16",
+      "artifactType": "public-HQ-MP3-preview",
+      "originalWavAcquired": false,
+      "downloadVerified": true,
+      "releaseApproved": false
+    },
+    {
+      "id": 443319,
+      "author": "DAVESTALKER",
+      "title": "Diesel Start-Idle-Revs MZ000004.wav",
+      "vehicle": "Modified Ford F350 diesel",
+      "role": "turbo reference / isolated whistle candidate only",
+      "sourceDurationSeconds": 26.613,
+      "sourceUrl": "https://freesound.org/people/DAVESTALKER/sounds/443319/",
+      "previewUrl": "https://cdn.freesound.org/previews/443/443319_2417207-hq.mp3",
+      "bytes": 588454,
+      "sha256": "8c4e1218c9043a37a328882120c43f5ea4e7b616f803fc14a801503335ee0b81",
+      "limitations": "Different engine architecture; background speech reported. Exclude speech, combustion and exhaust from candidate turbo layer; reject if separation is unsuitable.",
+      "filename": "443319.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerifiedOn": "2026-12-16",
+      "artifactType": "public-HQ-MP3-preview",
+      "originalWavAcquired": false,
+      "downloadVerified": true,
+      "releaseApproved": false
+    },
+    {
+      "id": 71740,
+      "author": "audible-edge",
+      "title": "Nissan Maxima burnout (04-25-2009).wav",
+      "vehicle": "Nissan Maxima 3.0L V6 gasoline",
+      "role": "tire transient candidate only",
+      "sourceDurationSeconds": null,
+      "sourceUrl": "https://freesound.org/people/audible-edge/sounds/71740/",
+      "previewUrl": "https://cdn.freesound.org/previews/71/71740_995351-hq.mp3",
+      "bytes": 195840,
+      "sha256": "20aeb47e6c8bc49376123030edc1cd174feb56a8e452c99bb84b32b639e3437d",
+      "limitations": "Mixed vehicle recording. Do not use its gasoline engine as KD30-T; isolate tire component or reject.",
+      "filename": "71740.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseVerifiedOn": "2026-12-16",
+      "artifactType": "public-HQ-MP3-preview",
+      "originalWavAcquired": false,
+      "downloadVerified": true,
+      "releaseApproved": false
+    }
+  ],
+  "references": [
+    {
+      "url": "https://www.isuzu-tis.com/news-activities/public-relations/new-isuzu-lineup-2022",
+      "role": "4JJ3 technical target; 140 kW/190 PS, 450 Nm",
+      "license": "reference-only"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=YLlgdlbwPdo",
+      "role": "4JJ3 modified exhaust comparison",
+      "license": "reference-only; no audio extraction"
+    },
+    {
+      "url": "https://www.legendex.com.au/performance/4jj3",
+      "role": "4JJ3 loaded dyno context",
+      "license": "reference-only"
+    }
+  ]
+}
