@@ -83,7 +83,7 @@ export function createDrivetrainAudio(ctx:AudioContext,exhaustBus:AudioNode,tran
     if(!graph&&(ex.fundamentalGain>0||tr.whineGain>0||tr.converterGain>0||event))graph=makeGraph();
     if(!graph)return;
     const t=ctx.currentTime;
-    const set=(v:typeof graph.whine,hz:number,gain:number)=>{
+    const set=(v:ReturnType<typeof makeGraph>["whine"],hz:number,gain:number)=>{
       v.oscillator.frequency.setTargetAtTime(hz,t,.035);v.gain.gain.setTargetAtTime(gain,t,.035);
     };
     set(graph.fundamental,ex.fundamentalHz,ex.fundamentalGain);
