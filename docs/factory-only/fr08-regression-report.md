@@ -41,3 +41,7 @@ npm run test:visual
 ```
 
 Run the browser suites sequentially or give each a distinct --output directory. Do not enable the branch's vercel.json deploymentEnabled entry until all release gates pass. Retain Draft PR #18 and all existing production settings.
+
+## Merged-tree follow-up
+
+The [KB01 audit](../kd300-modular-body/progress.md) closed the remaining browser verification on 7235c2d with isolated Playwright outputs. It records the reviewed UI snapshot changes, WebKit wall-clock correction, rerun results and protocol-specific skips. Deployment remains reserved for KB08 on the new feature branch.

@@ -108,8 +108,8 @@ test("fits a turbo and front tires separately and removes the out-of-range boost
   expect(vehicle.tune?.boost).toBeUndefined();
 });
 
-test("installs and saves an individual turbo, converts both axles and reaches the finish", async ({ page }) => {
-  test.setTimeout(110000);
+test("installs and saves an individual turbo, converts both axles and reaches the finish", async ({ page, browserName }) => {
+  test.setTimeout(browserName === "webkit" ? 420000 : 110000);
   await buy(page, true);
   await openGame(page, "/shop?tab=parts");
   await button(page, "Performance").click();
