@@ -1,3 +1,6 @@
+import { resolveBody } from "../../domain/body/fitment";
+import { painter } from "./body/paint";
+import { frontStructure, noseTrim, rearStructure } from "./body/bumpers";
 import type { Look } from "./car";
 import type { Manifest } from "./manifest";
 import { brush, surface, type Density } from "./pixels";
@@ -33,7 +36,7 @@ function paintMask(colors: string[], finish = 0) {
     shade: mix(mid, low), low: matte ? mix(mid, low) : low, deep, seam: mix(deep, ink),
   };
 }
-type Paint = ReturnType<typeof paintMask>;
+export type Paint = ReturnType<typeof paintMask>;
 
 function shell({ poly, rect, line }: Brush, c: Paint) {
   // Frame rails, rear spring and load box. Leave daylight under the tail.
@@ -219,21 +222,23 @@ function hood({ poly, line, rect }: Brush, c: Paint, carbon: boolean) {
   }
 }
 
-function bumpers({ line, poly, rect }: Brush, c: Paint, kit: number) {
+function factoryRear({ line, poly, rect }: Brush) {
   // Recessed tail step, separate front valance and lower ducts.
   poly(ink, 0,52, 9,52, 16,58, 35,62, 36,68, 7,64, 0,62);
-  poly(kit ? c.mid : iron, 1,53, 8,53, 15,59, 33,63, 34,66, 7,62, 1,61);
-  line(kit ? c.lit : steel, 1,53, 7,53);
-  line(kit ? c.lit : steel, 8,54, 14,59);
+  poly(iron, 1,53, 8,53, 15,59, 33,63, 34,66, 7,62, 1,61);
+  line(steel, 1,53, 7,53);
+  line(steel, 8,54, 14,59);
   rect(ink, 1,57, 8,2);
   rect("#bd2136", 2,57, 5);
   rect(red, 2,57, 3);
   line(steel, 2,61, 25,65);
+}
+function factoryFront({ line, poly, rect }: Brush) {
   poly(ink, 225,47, 237,39, 247,38, 250,43, 250,51, 248,55, 250,58,
     250,64, 244,66, 228,67);
-  poly(kit ? c.mid : iron, 226,47, 239,40, 244,42, 249,46, 248,52, 245,55,
+  poly(iron, 226,47, 239,40, 244,42, 249,46, 248,52, 245,55,
     249,59, 248,62, 231,65);
-  line(kit ? c.lit : steel, 231,44, 248,48);
+  line(steel, 231,44, 248,48);
   line(ink, 247,43, 249,45);
   rect(ink, 246,46, 4,2);
   poly(ink, 236,48, 248,50, 245,57, 239,57);
@@ -242,13 +247,8 @@ function bumpers({ line, poly, rect }: Brush, c: Paint, kit: number) {
   rect("#577689", 240,53, 4,2);
   rect(chrome, 241,53, 2);
   line(ink, 230,62, 248,60,2);
-  line(kit ? c.lit : steel, 230,61, 247,59);
-  if (kit) {
-    poly(c.low, 230,60, 245,59, 238,63, 249,63, 249,66, 229,67);
-    line(c.bright, 230,61, 246,59);
-    rect(ink, 229,66, 23,2);
-    rect(kit === 2 ? red : steel, 232,66, 19);
-  }
+  line(steel, 230,61, 247,59);
+
 }
 
 function lamps({ poly, line, rect }: Brush) {
@@ -398,20 +398,23 @@ export function pickupBody(m: Manifest, look: Look, colors: string[], density: D
   const ctx = surface(m.width + 48, m.height + 16, density);
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
+  const b = resolveBody(look).visible, layer = painter(ctx, paint, b, density);
   shell(pen, paint);
   pickupGlass(pen, !!look.cage);
   hood(pen, paint, !!look.hood);
   if (density>1) { coachwork(ctx,paint,look); cabDetails(pen, paint); }
   livery(pen, look, paint);
-  bumpers(pen, paint, look.kit ?? 0);
+  if (b.rearBumper === "stock") factoryRear(pen); else rearStructure(layer);
+  if (b.frontBumper === "stock") factoryFront(pen); else frontStructure(layer);
   sillAndPipe(pen, m, look, paint);
   for (const { center } of [m.rear, m.front])
     if (density>1 && !look.flares) rolledArch(ctx,center.x,center.y,paint);
     else fender(ctx, center.x, center.y, paint, !!look.flares);
   lamps(pen);
-  if (density>1) optics(pen);
+  if (density>1) optics(pen,b.frontBumper === "stock");
+  noseTrim(layer);
   bedEquipment(ctx, m, look, paint);
-  if (density>1) hardware(pen,look,m,paint);
+  if (density>1) hardware(pen,{...look,kit:0},m,paint);
   return ctx.canvas;
 }
 
@@ -470,7 +473,7 @@ function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
   line(c.deep,101,61.6,177,62.5,0.5);
   line(c.hi,104,63,178,64,0.5);
 }
-function optics({oval,rect,line,poly}:Brush){
+function optics({oval,rect,line,poly}:Brush, fog: boolean){
   for(const y of [27,39]){
     for(let i=0;i<4;i++) {
       const width=(y===27?5.3:3.5)-i*0.6;
@@ -489,6 +492,7 @@ function optics({oval,rect,line,poly}:Brush){
   line(white,232,34.6,237.7,41,0.7);
   line(white,237.7,41,245.7,41,0.7);
   rect("#ffad50",233.8,35.5,1.8,1.3);
+  if(!fog) return;
   for(let y=51;y<57;y+=1.4)line(iron,238+y-51, y,245.6,y,0.5);
   oval(steel,242,54,1.8,1.5);oval(chrome,242,53.6,1,0.8);
   line("#647089",246,44,249,45,0.5);

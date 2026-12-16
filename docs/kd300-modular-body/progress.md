@@ -17,3 +17,7 @@ The initial inspection used the merged PR #18 on main, 7235c2d. The original FR0
 * Registry preservation checks now verify the original digest and the reviewed addition in registry.json. All 53 previous IDs and 102 appended IDs are checked in order. All 97 source digests passed. Typecheck, nine factory samples, 115 cosmetic tests and 10 targeted catalog, asset and preservation tests passed.
 * The separate FR performance probe initially hit the game's frame delay guard. Repeating on an idle worker recorded 59.57, 59.54 and 30.01 FPS. See [raw measurements](fr-performance.json). No clock settings changed.
 * Registered parts remain out of the UI pending finished art. Prices for new designs are proposed credit amounts. Existing prices remain unchanged.
+
+## KB03 · Bumpers, grille and exposed structure
+
+Split factory valances in d300.ts. body/bumpers.ts builds the rails, flanges, fasteners, cooler, grille, lip, support and replacement skins on the same grid. body/paint.ts supplies raster cutouts and twill. A deleted nose shows the carrier and radiator. The rear step can come off independently. Reviewed the [27 crops](bumpers.png) including the two exposed assemblies. The script checks 150 distinct bumper and grille combinations at 1×, with 27 preview selections at 3×. No duplicate non-default image. Typecheck, targeted ESLint and all nine factory comparisons passed.
