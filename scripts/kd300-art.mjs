@@ -15,8 +15,8 @@ const run = await withWheelArt(`
     p.drawImage(source,dx-1.5*cw,dy-1.5*ch,3*cw,3*ch,x+(w-s*cw)/2,y+(h-s*ch)/2,cw*s,ch*s);
   }
   window.run=stage=>{
-    const rows={bumper:["frontBumper","rearBumper","grille","lip","cooler","support"]};
-    const cases=bodyCatalog.filter(v=>rows.bumper.includes(v.slot));
+    const rows={panels:["hood","cab","doors","handles","frontFender","quarter","tailgate"],bumpers:["frontBumper","rearBumper","grille","lip","cooler","support"]};
+    const cases=bodyCatalog.filter(v=>rows[stage].includes(v.slot));
     const sheet=canvas(5*245,Math.ceil(cases.length/5)*164);
     sheet.fillStyle="#192739";sheet.fillRect(0,0,sheet.canvas.width,sheet.canvas.height);
     sheet.imageSmoothingEnabled=false;sheet.font="13px monospace";

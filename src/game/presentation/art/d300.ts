@@ -1,3 +1,4 @@
+import { arch, fenderSkin, hoodPanel, sidePanels, tailPanel } from "./body/panels";
 import { resolveBody } from "../../domain/body/fitment";
 import { painter } from "./body/paint";
 import { frontStructure, noseTrim, rearStructure } from "./body/bumpers";
@@ -38,7 +39,7 @@ function paintMask(colors: string[], finish = 0) {
 }
 export type Paint = ReturnType<typeof paintMask>;
 
-function shell({ poly, rect, line }: Brush, c: Paint) {
+function shell({ poly, rect, line }: Brush, c: Paint, handle: boolean) {
   // Frame rails, rear spring and load box. Leave daylight under the tail.
   rect(ink, 24, 59, 201, 10);
   rect(iron, 77, 68, 27, 2);
@@ -115,13 +116,15 @@ function shell({ poly, rect, line }: Brush, c: Paint) {
   line(c.deep, 183,34, 180,60);
   line(c.deep, 180,60, 177,63);
   line(c.bright, 184,34, 181,59);
-  rect(c.shade, 130,29, 10,4);
-  rect(c.low, 131,30, 8,4);
-  rect(c.hi, 129,29, 11);
-  rect(ink, 129,30, 12,2);
-  rect(steel, 130,30, 8);
-  rect(chrome, 131,30, 6);
-  rect(c.base, 140,31);
+  if (handle) {
+    rect(c.shade, 130,29, 10,4);
+    rect(c.low, 131,30, 8,4);
+    rect(c.hi, 129,29, 11);
+    rect(ink, 129,30, 12,2);
+    rect(steel, 130,30, 8);
+    rect(chrome, 131,30, 6);
+    rect(c.base, 140,31);
+  }
   poly(c.shade, 169,24, 180,25, 172,31, 166,32);
   line(c.low, 168,26, 176,26);
   rect(c.low, 186,31, 5,2);
@@ -399,28 +402,36 @@ export function pickupBody(m: Manifest, look: Look, colors: string[], density: D
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
   const b = resolveBody(look).visible, layer = painter(ctx, paint, b, density);
-  shell(pen, paint);
+  const handle = b.doors === "stock" && b.handles === "stock";
+  shell(pen, paint, handle);
   pickupGlass(pen, !!look.cage);
-  hood(pen, paint, !!look.hood);
-  if (density>1) { coachwork(ctx,paint,look); cabDetails(pen, paint); }
+  hood(pen, paint, false);
+  if (density>1) { coachwork(ctx,paint,look); cabDetails(pen, paint, handle); }
+  fenderSkin(layer);
+  tailPanel(layer);
+  hoodPanel(layer);
+  sidePanels(layer);
   livery(pen, look, paint);
   if (b.rearBumper === "stock") factoryRear(pen); else rearStructure(layer);
   if (b.frontBumper === "stock") factoryFront(pen); else frontStructure(layer);
   sillAndPipe(pen, m, look, paint);
-  for (const { center } of [m.rear, m.front])
-    if (density>1 && !look.flares) rolledArch(ctx,center.x,center.y,paint);
-    else fender(ctx, center.x, center.y, paint, !!look.flares);
+  for (const { center } of [m.rear, m.front]) {
+    const skin = center === m.rear.center ? b.quarter : b.frontFender;
+    if (skin !== "stock" && skin !== "vented") arch(layer, center.x, center.y);
+    else if (density>1) rolledArch(ctx,center.x,center.y,paint);
+    else fender(ctx, center.x, center.y, paint, false);
+  }
   lamps(pen);
   if (density>1) optics(pen,b.frontBumper === "stock");
   noseTrim(layer);
   bedEquipment(ctx, m, look, paint);
-  if (density>1) hardware(pen,{...look,kit:0},m,paint);
+  if (density>1) hardware(pen,{...look,kit:0,hood:0,flares:0},m,paint);
   return ctx.canvas;
 }
 
 // Extra stamping, glass seals and cabin hardware sampled on the HD grid.
 // Paint and livery stay separate so stripes wrap over the recesses.
-function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
+function cabDetails({line,rect,oval,poly}:Brush,c:Paint, handle: boolean) {
   const fine = 1/3;
   line(c.seam, 5,24.7,93,25.4,0.5);
   line(c.hi, 12,25.4,92,26.1,0.5);
@@ -458,13 +469,15 @@ function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
   line(steel,174,17.6,176.5,18.6,0.5);
   line("#91c5e3",170,20,177,20.4,0.5);
   rect("#ffc067",176,20.4,1.6,0.5);
-  oval(c.deep,135,31,4.8,2);
-  oval(c.mid,135,31.7,4,1.2);
-  line(ink,129,30.6,140,30.8,1.5);
-  line(alloy,129.3,30,139.8,30.3,1);
-  line(white,131,30,138,30.3,0.5);
-  rect(ink,130,30.5,0.7,0.7);
-  line(c.bright,128,33.4,141,34,0.5);
+  if (handle) {
+    oval(c.deep,135,31,4.8,2);
+    oval(c.mid,135,31.7,4,1.2);
+    line(ink,129,30.6,140,30.8,1.5);
+    line(alloy,129.3,30,139.8,30.3,1);
+    line(white,131,30,138,30.3,0.5);
+    rect(ink,130,30.5,0.7,0.7);
+    line(c.bright,128,33.4,141,34,0.5);
+  }
   line(c.lit,100,29,121,30,0.5);
   line(c.lit,145,31,166,32,0.5);
   line(c.shade,104,49,165,52.3,0.5);

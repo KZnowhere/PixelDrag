@@ -21,3 +21,7 @@ The initial inspection used the merged PR #18 on main, 7235c2d. The original FR0
 ## KB03 · Bumpers, grille and exposed structure
 
 Split factory valances in d300.ts. body/bumpers.ts builds the rails, flanges, fasteners, cooler, grille, lip, support and replacement skins on the same grid. body/paint.ts supplies raster cutouts and twill. A deleted nose shows the carrier and radiator. The rear step can come off independently. Reviewed the [27 crops](bumpers.png) including the two exposed assemblies. The script checks 150 distinct bumper and grille combinations at 1×, with 27 preview selections at 3×. No duplicate non-default image. Typecheck, targeted ESLint and all nine factory comparisons passed.
+
+## KB04 · Detachable panels
+
+Added hood vents, raised sections, exposed engine and charge pipe, independent door, quarter-light panel, handle and tailgate layers, ribbed load box and separate axle arch geometry. Gloss and matte use different contrast on a diagonal two-over-two twill. Inspected [36 actual crops](panels.png). The initial engine underlay showed below closed hoods and stock handle masking left a paint patch. Restricted engine detail to the open bay and separated the stock latch. Rechecked both details. The 36-crop run found no duplicate replacement, and typecheck, focused lint and nine factory checks passed.
