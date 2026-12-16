@@ -1,3 +1,17 @@
+export const audioLayerDefaults = Object.freeze({
+  engineVolume: 100, turboVolume: 100, exhaustVolume: 100,
+  transmissionVolume: 100, tiresVolume: 100, roadVolume: 100,
+  brakeVolume: 100, raceVolume: 100, uiVolume: 100,
+});
+export type AudioLayerVolume = keyof typeof audioLayerDefaults;
+export const audioLayerOptions = [
+  ["engineVolume", "Engine volume"], ["turboVolume", "Turbo volume"],
+  ["exhaustVolume", "Exhaust volume"], ["transmissionVolume", "Transmission volume"],
+  ["tiresVolume", "Tire volume"], ["roadVolume", "Road volume"],
+  ["brakeVolume", "Brake volume"], ["raceVolume", "Race sounds volume"],
+  ["uiVolume", "Interface volume"],
+] as const satisfies readonly (readonly [AudioLayerVolume,string])[];
+
 export const controlDefaults = {
   leftHanded: false,
   automatic: true,
@@ -15,7 +29,7 @@ export const controlDefaults = {
   particles: 100,
   padLayout: "standard" as "standard" | "swapped",
 };
-export interface GameSettings extends Readonly<typeof controlDefaults> {
+export interface GameSettings extends Readonly<typeof controlDefaults>, Readonly<Record<AudioLayerVolume, number>> {
   readonly language: "en" | "th";
   readonly masterVolume: number;
   readonly musicVolume: number;
@@ -29,6 +43,7 @@ export interface GameSettings extends Readonly<typeof controlDefaults> {
 }
 export const defaultSettings: GameSettings = Object.freeze({
   ...controlDefaults,
+  ...audioLayerDefaults,
   language: "en",
   masterVolume: 80,
   musicVolume: 70,
@@ -42,7 +57,7 @@ export const defaultSettings: GameSettings = Object.freeze({
 });
 export function parseSettings(value: unknown): GameSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid settings");
-  const v: Record<string, unknown> = { ...controlDefaults, ...value };
+  const v: Record<string, unknown> = { ...controlDefaults, ...audioLayerDefaults, ...value };
   const choice = <T extends string | number>(key: string, options: readonly T[]): T => {
     const candidate = v[key] as T;
     if (!options.includes(candidate)) throw new Error("Invalid setting: " + key);
@@ -79,6 +94,10 @@ export function parseSettings(value: unknown): GameSettings {
     resolution: limited("resolution", 60, 100),
     particles: volume("particles"),
     padLayout: choice("padLayout", ["standard", "swapped"] as const),
+    engineVolume: volume("engineVolume"), turboVolume: volume("turboVolume"),
+    exhaustVolume: volume("exhaustVolume"), transmissionVolume: volume("transmissionVolume"),
+    tiresVolume: volume("tiresVolume"), roadVolume: volume("roadVolume"), brakeVolume: volume("brakeVolume"),
+    raceVolume: volume("raceVolume"), uiVolume: volume("uiVolume"),
     language: choice("language", ["en", "th"] as const),
     masterVolume: volume("masterVolume"),
     musicVolume: volume("musicVolume"),
@@ -91,8 +110,9 @@ export function parseSettings(value: unknown): GameSettings {
     pauseOnBlur: bool("pauseOnBlur"),
   });
 }
-export function effectiveVolume(settings: GameSettings, channel: "music" | "effects"): number {
+export function effectiveVolume(settings: GameSettings, channel: "music" | "effects" | AudioLayerVolume): number {
   return settings.muted
     ? 0
-    : (settings.masterVolume * (channel === "music" ? settings.musicVolume : settings.effectsVolume)) / 10000;
+    : (settings.masterVolume * (channel === "music" ? settings.musicVolume : settings.effectsVolume)) / 10000 *
+      (channel === "music" || channel === "effects" ? 1 : settings[channel] / 100);
 }
