@@ -39,7 +39,7 @@ describe("AU05 modular exhaust and transmission audio",()=>{
  });
  it("uses the actual fitted transmission and ratio",()=>{
    const base=factory(), car=base.vehicles[0], quote=conversionPreview(car,{transmissionId:kdDrag.id});
-   const changed=replace(base,quote.car);
+   const changed=replace(base,{...car,configuration:quote.configuration});
    const box=fitted(kairoId,changed).powertrain.transmission;
    expect(box.id).toBe(kdDrag.id);
    expect(planTransmissionMix(box,power(),input)).not.toEqual(planTransmissionMix(kd6,power(),input));
