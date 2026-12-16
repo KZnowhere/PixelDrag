@@ -131,7 +131,6 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   if (body) categories.push("Body");
   if (body && filter==="Body")
     return <BodyShop model={v} inventory={inv} back={()=>choose("All")} wheels={()=>choose(inv && wheels?"Cosmetic wheels":"Wheels")} />;
-  if (inv && filter==="Wheels") return <WheelShop model={v} back={()=>choose("Body")} />;
   if (wheels) categories.push(inv ? "Cosmetic wheels" : "Wheels");
   if (wheels && filter === (inv ? "Cosmetic wheels" : "Wheels"))
     return <WheelShop model={v} back={() => choose("All")} />;

@@ -2051,6 +2051,18 @@ button[aria-pressed="true"]:not(.driving-button) {
 .body-mini .sprite-car { left:50% !important; bottom:50% !important; translate:-50% 50%; width:128% !important; }
 .result-title { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 .result-title .body-mini { margin-inline:0 5%; width:clamp(76px,22vw,152px); height:clamp(26px,5vh,48px); }
+.slip .stack:has(.result-title) { align-content:start; }
+.slip .result-title .body-mini { flex:none; }
+@media (orientation:landscape) and (max-height:480px) {
+  .slip .result-title .body-mini { display:none; }
+}
+@media (orientation:landscape) and (max-height:330px) {
+  .slip .tabs { gap:2px; }
+  .slip .tabs button { min-height:32px; height:32px; padding:0 2px; font-size:12px; }
+}
+@media (orientation:portrait) and (max-width:360px) {
+  .slip .result-title .body-mini { display:none; }
+}
 .dyno .body-mini { width:clamp(50px,12vw,146px); height:clamp(22px,5.5vh,46px); }
 @media (max-height:480px) {
   .dyno .body-mini { width:44px; }
