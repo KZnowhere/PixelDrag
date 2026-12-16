@@ -2046,3 +2046,13 @@ button[aria-pressed="true"]:not(.driving-button) {
   .body-info em { font-size:10px; }
   .body-panel .body-info .money { font-size:12px; }
 }
+
+.body-mini { position:relative; width:clamp(96px,20vw,200px); height:clamp(32px,7vh,68px); margin-inline:auto; }
+.body-mini .sprite-car { left:50% !important; bottom:50% !important; translate:-50% 50%; width:128% !important; }
+.result-title { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.result-title .body-mini { margin-inline:0 5%; width:clamp(76px,22vw,152px); height:clamp(26px,5vh,48px); }
+.dyno .body-mini { width:clamp(50px,12vw,146px); height:clamp(22px,5.5vh,46px); }
+@media (max-height:480px) {
+  .dyno .body-mini { width:44px; }
+  .result-title .body-mini { width:85px; }
+}

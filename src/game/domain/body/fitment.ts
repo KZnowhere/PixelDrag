@@ -65,3 +65,31 @@ export function bodyKey(body?: BodySetup) {
   return body ? bodySlots.filter(k => k !== "calipers" && body[k] !== undefined)
     .map(k => k + "=" + body[k]).join("&") : "";
 }
+
+// Editing a free legacy swatch relinquishes only the corresponding overrides.
+// The numeric keys are retained for older exports. Paint, tune and rim edits
+// never change panel precedence.
+const bindings = {
+  kit:["frontBumper","rearBumper","lip","skirts"], flares:["frontFender","quarter"],
+  hood:["hood"], pipe:["layout","metal"], pipeOverride:["layout","metal"],
+  wing:["spoiler"], cover:["cover"], bar:["bar"], chute:["chute"], cage:["cage"],
+} as const satisfies Partial<Record<keyof Style, readonly BodySlot[]>>;
+export function editLegacy(body: BodySetup, draft:Style) {
+  const next={...body};
+  for(const [field,keys] of Object.entries(bindings)) {
+    if(Object.hasOwn(draft,field)) for(const key of keys) delete next[key];
+  }
+  return Object.keys(next).length ? next : undefined;
+}
+
+// A mixed or newly purchased configuration has no matching legacy swatch.
+export function matchingSwatch(field:keyof Style, look:BodyLook, count:number) {
+  if(!look.body || !Object.hasOwn(bindings,field)) return undefined;
+  const keys=bindings[field as keyof typeof bindings];
+  const actual=resolveBody(look).selected;
+  for(let i=0;i<count;i++){
+    const legacy=resolveBody({[field]:i}).selected;
+    if(keys.every(k=>actual[k]===legacy[k])) return i;
+  }
+  return -1;
+}

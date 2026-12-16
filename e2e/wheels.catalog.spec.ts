@@ -118,6 +118,24 @@ test("equipped rims stay on the D300 through burnout, staging, both cameras and 
   const saved=(await profile(page)).progression!.vehicles[0].rims;
   expect(saved?.front?.id).toBe("wheel_05");
   expect(saved?.rear).toEqual(saved?.front);
+  await openGame(page,"/shop?tab=cosmetics&category=Body");
+  await btn(page,"Removed").click();
+  await btn(page,"Remove").click();
+  await waitSaved(page);
+  await page.getByLabel("Body category").selectOption("hood");
+  await btn(page,"OEM carbon").click();
+  await btn(page,"Install").click();
+  await waitSaved(page);
+  await openGame(page,"/garage");
+  const key=await page.locator(".bay .sprite-car").getAttribute("data-visual-key");
+  expect(key).toContain("frontBumper=removed");
+  expect(key).toContain("hood=carbon");
+  await btn(page,"Specs").click();
+  await expect(page.locator(".body-mini .sprite-car")).toHaveAttribute("data-visual-key",key!);
+  await openGame(page,"/garage?tab=tune");
+  await expect(page.locator(".dyno .sprite-car")).toHaveAttribute("data-visual-key",key!);
+  await btn(page,"Dyno").click();
+  await expect(page.locator(".dyno-read .sprite-car")).toHaveAttribute("data-visual-key",key!);
   await page.goto("about:blank");
   await page.clock.install({ time:new Date("2026-01-01T00:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T00:00:01Z"));
@@ -126,6 +144,7 @@ test("equipped rims stay on the D300 through burnout, staging, both cameras and 
   const car=page.locator("canvas[data-player-visual-key]");
   const view=async(name:string)=>{
     await expect(car).toHaveAttribute("data-player-visual-key",/wheel_05.*wheel_05/);
+    await expect(car).toHaveAttribute("data-player-visual-key",key!);
     await capture(page,name);
   };
   await btn(page,"Race · Solo").click();
@@ -163,11 +182,13 @@ test("equipped rims stay on the D300 through burnout, staging, both cameras and 
   await page.keyboard.up("w");
   for(let i=0; i<30 && !await page.locator(".slip").count(); i++) await page.clock.runFor(1000);
   await expect(page.locator(".slip")).toContainText("Trap");
+  await expect(page.locator(".slip .sprite-car")).toHaveAttribute("data-visual-key",key!);
   await capture(page,"results");
   await waitSaved(page);
   const player=await profile(page);
   expect(player.progression!.raceHistory[0].distanceId).toBe("quarter");
   expect(player.progression!.vehicles[0].rims).toEqual(saved);
+  expect(player.progression!.vehicles[0].body).toEqual({frontBumper:"removed",hood:"carbon"});
 });
 
 test("uses neutral Thai labels for designs, finishes and axle controls",async({page})=>{

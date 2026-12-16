@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
-import { acquire, appearance, equipBody, partRegistry, previewBody, restoreFactoryAppearance, stock } from "../store";
-import { emptyProgression, parseProgression } from "../progression";
+import { acquire, appearance, applyAppearance, equipBody, partRegistry, previewBody, restoreFactoryAppearance, stock } from "../store";
+import { emptyProgression, parseProgression, type PlayerProgression } from "../progression";
 import { bodyCatalog, bodyParts, bodySlots, factoryBody, option, slots } from "./catalog";
-import { parseBody, resolveBody } from "./fitment";
+import { parseBody, requirements, resolveBody } from "./fitment";
 
 const base = acquire(emptyProgression(), "truck", kairoId);
 describe("KB02 body inventory", () => {
@@ -58,5 +58,52 @@ describe("KB02 body inventory", () => {
     expect(s.visible).toMatchObject({frontBumper:"drag",rearBumper:"stock",skirts:"drag",hood:"removed",bar:"extended",
       layout:"side",frontFender:"riveted",quarter:"stock"});
     expect(s.blocked.fogs).toBe("frontBumper");
+  });
+});
+
+describe("KB07 migration and dependency matrix",()=>{
+  it("reads numeric saves repeatedly, applies independent overrides and retains unrelated choices",()=>{
+    const style={kit:2,hood:1,wing:1,pipe:2,bar:1,flares:1,cover:1,chute:1,cage:1,custom:252546,finish:2};
+    const input={...base, vehicles:[{...base.vehicles[0],style}]};
+    const bytes=JSON.stringify(input);
+    const saved=parseProgression(input), before=saved.vehicles[0];
+    const inherited=resolveBody(appearance(before)).visible;
+    expect(inherited).toMatchObject({frontBumper:"drag",rearBumper:"drag",skirts:"drag",lip:"drag",
+      hood:"carbon",spoiler:"gt",layout:"side",bar:"extended",frontFender:"riveted",quarter:"riveted",
+      cover:"stock",chute:"single",cage:"street"});
+    for (const key of bodySlots) expect(option(key,inherited[key]).price).toBe(0);
+    expect(parseProgression(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+    expect(JSON.stringify(input)).toBe(bytes);
+    const open=equipBody(saved,before,option("hood","removed").id);
+    const painted=applyAppearance(open,before,{paint:2});
+    expect(resolveBody(appearance(painted.vehicles[0])).visible.hood).toBe("removed");
+    const change=applyAppearance(painted,before,{hood:1});
+    expect(resolveBody(appearance(change.vehicles[0])).visible).toEqual(inherited);
+    expect(change.parts).toEqual(saved.parts);
+    expect(change.vehicles[0].style).toEqual({...before.style,paint:2});
+  });
+  it("explains and reverses every mount conflict with no inventory loss",()=>{
+    const all=bodyParts.reduce<PlayerProgression>((p,item)=>stock(p,item,1),base);
+    let blocked=0;
+    for(const slot of bodySlots) {
+      const rule=requirements[slot];
+      if(!rule) continue;
+      const accessory=bodyCatalog.find(v=>v.slot===slot && v.state==="fitted")!;
+      const source=equipBody(all,all.vehicles[0],accessory.id);
+      for(const [code] of slots[rule.mount].variants) {
+        const next=parseProgression(equipBody(source,source.vehicles[0],option(rule.mount,code).id));
+        const visual=resolveBody(appearance(next.vehicles[0]));
+        expect(visual.selected[slot]).toBe(accessory.code);
+        expect(next.parts).toEqual(all.parts);
+        if(rule.excludes?.includes(code) || (rule.allowed && !rule.allowed.includes(code))) {
+          blocked++;
+          expect(visual.blocked[slot]).toBe(rule.mount);
+          expect(visual.visible[slot]).not.toBe(accessory.code);
+          const fixed=equipBody(next,next.vehicles[0],option(rule.mount,factoryBody[rule.mount]).id);
+          expect(resolveBody(appearance(fixed.vehicles[0])).visible[slot]).toBe(accessory.code);
+        } else expect(visual.visible[slot]).toBe(accessory.code);
+      }
+    }
+    expect(blocked).toBeGreaterThan(20);
   });
 });

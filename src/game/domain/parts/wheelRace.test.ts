@@ -1,3 +1,5 @@
+import { bodyCatalog, bodyParts } from "../body/catalog";
+import { equipBody } from "../store";
 import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { createAiLaunchSession } from "../../application/ai/launchSession";
@@ -85,3 +87,15 @@ it.each(["quarter","half","mile"] as const)("keeps all six rim changes out of %s
     }
   }
 }, 30000);
+
+it("KB07 holds physics, AI, class, finish and settlement constant for every body selection",()=>{
+  const paid=bodyParts.reduce<PlayerProgression>((p,v)=>stock(p,v,1),garage);
+  const control=equipRims(paid,paid.vehicles[0],"rear",rimSelection("wheel_05","bronze"),catalog);
+  const reference=run(control,"quarter");
+  for(const v of bodyCatalog) {
+    const edited=equipBody(control,control.vehicles[0],v.id,catalog);
+    const saved=parseProgression(JSON.parse(JSON.stringify(edited)));
+    expect(saved.vehicles[0].body?.[v.slot]).toBe(v.code);
+    expect(run(saved,"quarter"),v.id).toEqual(reference);
+  }
+},120000);

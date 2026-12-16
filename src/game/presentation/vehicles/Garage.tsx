@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { vehiclePlatforms } from "../../domain/vehicles/platform";
 import { d300Spec } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
 import { appearance, installed, applyAppearance, previewAppearance, restoreFactoryAppearance, partRegistry } from "../../domain/store";
+import { matchingSwatch } from "../../domain/body/fitment";
+import { Car } from "../art/Car";
 import type { StyleField } from "../../domain/parts/style";
 import { rating, classNames } from "../../domain/performance";
 import { garageLinks } from "../../application/navigation";
@@ -65,6 +67,7 @@ export function Garage() {
   const [showDraft, showPreview] = useState(true);
   const draftLook = resolveLook(manifest,appearance(tab === "Appearance" ? previewAppearance(draftCar, draft) : draftCar));
   const look = showDraft ? draftLook : resolveLook(manifest,appearance(draftCar));
+  const swatch = pickup ? matchingSwatch(part,draftLook,truckOptions[part].length) : undefined;
   const trimField = part === "wheel" ? "wheelOverride" : part === "pipe" ? "pipeOverride" : part;
   const select = (i: number) => {
     if (!options[i]) return;
@@ -173,6 +176,7 @@ export function Garage() {
       )}
       {inspect && (
         <PixelDialog title={vehicle.name} close={() => show(false)}>
+          <div className="body-mini"><Car id={vehicle.id} look={page==="Factory"?{}:look}/></div>
           <Tabs
             label="Inspect build"
             items={["Specs", "Installed", "Factory", "Class"] as const}
@@ -332,7 +336,7 @@ export function Garage() {
               {(pickup ? truckOptions[part] : styleOptions[part as keyof typeof styleOptions]).map((name, i) => (
                 <button
                   key={name}
-                  aria-pressed={!(part === "paint" && draftLook.custom) && (draftLook[part] ?? 0) === i}
+                  aria-pressed={!(part === "paint" && draftLook.custom) && (swatch ?? draftLook[part] ?? 0) === i}
                   disabled={locked}
                   onClick={() => { showPreview(true); edit({ ...draft, ...(pickup && part === "paint" && { custom: 0 }), [part]: i, [trimField]: i }); }}
                 >

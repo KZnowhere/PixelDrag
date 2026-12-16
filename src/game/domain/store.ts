@@ -1,5 +1,5 @@
 import { bodyItem, bodyParts, bodySlot, option, type BodySlot } from "./body/catalog";
-import { resolveBody } from "./body/fitment";
+import { editLegacy, resolveBody } from "./body/fitment";
 import { dieselParts } from "./vehicles/dieselParts";
 import { classifications, createPartRegistry, type Classification } from "./parts/registry";
 import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from "./parts/equipment";
@@ -198,13 +198,18 @@ function editableCar(p: PlayerProgression, car: OwnedVehicle, availability = pla
       p.bracket.field.some(o=>!availability.has(o.vehicle)))) throw new Error("Cup build is locked");
   return current;
 }
+function withoutMetal(car: OwnedVehicle) {
+  const body = { ...car.body };
+  delete body.metal;
+  return Object.keys(body).length ? body : undefined;
+}
 export function previewEquipment(car: OwnedVehicle, item: Part): OwnedVehicle {
   const canonical = parts.find(t => t.id === item.id);
   if (!canonical) throw new Error("Unknown part");
   item = canonical;
   if (!compatible(registryForVehicle(car.configuration.vehicleId).getVehicle(car.configuration.vehicleId), item, car)) throw new Error("Incompatible part");
   if (car.installed?.includes(item.id)) return { ...car };
-  return { ...car, installed: replaceEquipment(car.installed ?? [], item.id, slotForId) };
+  return { ...car, ...(item.id==="titanium" && car.body && { body: withoutMetal(car) }), installed: replaceEquipment(car.installed ?? [], item.id, slotForId) };
 }
 export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, availability = playableCatalog) {
   car = editableCar(p, car, availability);
@@ -231,6 +236,7 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, avai
         ? {
             ...v,
             installed: ids,
+            ...(!removing && item.id==="titanium" && v.body && { body: withoutMetal(v) }),
             tune: partCategory(item) === "cosmetic" ? v.tune : v.tune && Object.fromEntries(Object.entries(v.tune).filter(([k]) =>
               !(k === "spray" && item.id === "n2o" && removing) &&
               !(k === "boost" && item.slot === "Induction" && (item.id.startsWith("kd-") || existing?.id.startsWith("kd-")))
@@ -272,7 +278,7 @@ function assertOwnedRims(p: PlayerProgression, rims: OwnedVehicle["rims"]) {
 /** Free visual choices; explicit override fields do not replace physical hardware. */
 export function previewAppearance(car: OwnedVehicle, draft: Style): OwnedVehicle {
   const style = parseStyle({ ...car.style, ...draft }, car.configuration.vehicleId === kairoId);
-  return { ...car, style };
+  return { ...car, style, ...(car.body && { body: editLegacy(car.body, draft) }) };
 }
 export function applyAppearance(p: PlayerProgression, car: OwnedVehicle, draft: Style, availability = playableCatalog) {
   const current = editableCar(p, car, availability);
