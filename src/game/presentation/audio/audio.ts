@@ -5,6 +5,7 @@ import { createAudioBufferCache } from "./audioBufferCache";
 import { createAudioMixer, type EffectLayer } from "./audioMixer";
 import { createSamplePlayer } from "./samplePlayer";
 import { createEngineAudio, engineLoad } from "./engineAudio";
+import { createTurboAudio } from "./turboAudio";
 import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
 import { runoffSound } from "../art/cinematic";
@@ -28,6 +29,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const cache = createAudioBufferCache(ctx, audioRegistry);
   const samples = createSamplePlayer(ctx, audioRegistry, cache, mixer);
   const engineAudio = createEngineAudio(samples);
+  const turboAudio = createTurboAudio(ctx, mixer.layers.turbo);
   const bus = mixer.layers.ui, music = mixer.music;
   const sustained = new Set<{ source: OscillatorNode; gain: GainNode }>();
   const transients = new Set<() => void>();
@@ -80,7 +82,6 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   };
   const base = voice("triangle", "engine"),
     firing = voice("sawtooth", "engine"),
-    turbo = voice("sine", "turbo"),
     rubber = voice("triangle", "tires"), knock = voice("square", "engine"), exhaust = voice("triangle", "exhaust"),
     road = voice("triangle", "road"), brake = voice("sine", "brake");
   const update = (s: GameState, prev?: GameState) => {
@@ -88,10 +89,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     mixer.setSettings(s.settings);
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
-    if (!running && prev?.status === "running") { engineAudio.reset(); samples.stopAll(); }
+    if (!running && prev?.status === "running") { engineAudio.reset(); turboAudio.reset(); samples.stopAll(); }
     if (!setup) {
-      engineAudio.reset(); samples.stopAll();
-      base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
+      engineAudio.reset(); turboAudio.reset(); samples.stopAll();
+      base(60, 0); firing(60, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
       return;
     }
     const motor = s.powertrain.engine,
@@ -114,8 +115,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const pulse = dieselPulse(motor.rpm, motor.torqueNm, motor.throttle);
     knock(pulse.hz * kd.knock.order, rail ? synthesized * pulse.knock : 0);
     exhaust(pulse.hz * kd.exhaust.order, rail ? synthesized * pulse.exhaust : 0);
-    const boost = motor.boostPa / Math.max(1, engine.maxBoostPa);
-    turbo(550 + 1200 * boost, amplitude * boost * 0.17);
+    turboAudio.update(engine, motor, running ? mix.engine : 0, running);
     rubber(
       640 + Math.sin(s.tick * 0.2) * 80,
       smokeAt(s.vehicle.rear) || smokeAt(s.vehicle.front) ? amplitude * 0.48 : 0,
@@ -127,8 +127,6 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
       } else chord([60, 100]);
     }
     if (s.powertrain.gearbox.gear !== prev.powertrain.gearbox.gear) tone(87, 0.12);
-    if (prev.powertrain.engine.throttle > 0.28 && motor.throttle <= 0.28 && boost > 0.15)
-      chord([1100, 880, 420], 0.025);
     if (s.tree !== prev.tree) {
       const lights = treeLights(s.tree),
         was = treeLights(prev.tree);
@@ -148,10 +146,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const off = runtime.on("stateChanged", ({ previous, current }) => update(current, previous));
   return {
     samples,
-    suspend: () => { engineAudio.reset(); samples.stopAll(); },
+    suspend: () => { engineAudio.reset(); turboAudio.reset(); samples.stopAll(); },
     off: () => {
       if (disposed) return;
-      disposed = true; off(); engineAudio.reset(); samples.dispose();
+      disposed = true; off(); engineAudio.reset(); turboAudio.dispose(); samples.dispose();
       for (const cleanup of [...transients]) cleanup();
       for (const { source, gain } of sustained) {
         try { source.stop(); } catch { /* Already stopped. */ }

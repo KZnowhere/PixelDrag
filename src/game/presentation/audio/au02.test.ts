@@ -170,12 +170,12 @@ describe("AU02 mixer, sample voices and legacy lifecycle", () => {
     const { ctx, raw, sources, gains } = mockAudio();
     const runtime = createGameRuntime();
     const bank = soundBank(ctx, runtime);
-    expect(raw.createOscillator).toHaveBeenCalledTimes(8);
+    expect(raw.createOscillator).toHaveBeenCalledTimes(7);
     expect(raw.createBufferSource).not.toHaveBeenCalled();
-    bank.select(); bank.menu(); expect(sources.length).toBe(17);
+    bank.select(); bank.menu(); expect(sources.length).toBe(16);
     bank.off(); bank.off();
     for (const source of sources) expect(source.disconnect).toHaveBeenCalledOnce();
     for (const gain of gains) expect(gain.disconnect).toHaveBeenCalledOnce();
-    bank.confirm(); expect(sources.length).toBe(17);
+    bank.confirm(); expect(sources.length).toBe(16);
   });
 });
