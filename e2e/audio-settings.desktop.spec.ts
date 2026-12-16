@@ -1,0 +1,22 @@
+import {test,expect} from "@playwright/test";
+import {openGame,createProfile,nav,waitSaved} from "./helpers";
+test("AU07 individual volume settings persist across reload and reset independently",async({page})=>{
+ const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+ await openGame(page);await createProfile(page,"Audio Racer");await nav(page,"/settings");
+ await page.getByLabel("Settings category").selectOption("Audio");
+ await page.getByText("Individual sound levels",{exact:true}).click();
+ await page.getByLabel("Engine volume",{exact:true}).fill("35");
+ await page.getByLabel("Turbo volume",{exact:true}).fill("0");
+ await page.getByLabel("Master volume").fill("45");
+ await page.getByLabel("Sound test channel").selectOption("turboVolume");
+ await page.getByRole("button",{name:"Test selected sound level"}).click();
+ await waitSaved(page);await page.reload();
+ await page.getByLabel("Settings category").selectOption("Audio");
+ await page.getByText("Individual sound levels",{exact:true}).click();
+ await expect(page.getByLabel("Engine volume",{exact:true})).toHaveValue("35");
+ await expect(page.getByLabel("Turbo volume",{exact:true})).toHaveValue("0");
+ await page.getByRole("button",{name:"Reset individual sound levels"}).click();
+ await expect(page.getByLabel("Engine volume",{exact:true})).toHaveValue("100");
+ await expect(page.getByLabel("Master volume")).toHaveValue("45");
+ await waitSaved(page);expect(errors).toEqual([]);
+});
