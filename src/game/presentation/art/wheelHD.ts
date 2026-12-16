@@ -1,3 +1,4 @@
+import { brakePaint } from "./body/brakes";
 import type { Manifest } from "./manifest";
 import { brush, surface, type Density } from "./pixels";
 import { rimRadius, rimSprite } from "./rims";
@@ -11,6 +12,7 @@ export function wheelHD(m: Manifest, axle:"front"|"rear", frame:number, look:Loo
   const ctx=surface(size,size), {oval,rect,line}=brush(ctx);
   const {wheel=0,compound}=wheelLook(look,axle);
   const stock=m.pickup?pickupRimRadius(look,axle):r-(compound===2?6:compound?5:3)+(look.offset??0);
+  const brake=brakePaint(look);
   const selected=look.rims?.[axle];
   const rim=selected?rimRadius(selected,r,stock):stock;
   const outer=Math.floor((size-1)/2), radius=d*rim+Math.floor((d-1)/2);
@@ -38,7 +40,7 @@ export function wheelHD(m: Manifest, axle:"front"|"rear", frame:number, look:Loo
   } else if(compound===3) radial(6,outer-2*d,(x,y)=>oval("#606776",x,y,d));
   oval(iron,0,0,radius+2);oval(dark,0,0,radius+1);
   if(selected){
-    ctx.drawImage(rimSprite(selected,(rim*2+1)*d,frame),-radius,-radius);
+    ctx.drawImage(rimSprite(selected,(rim*2+1)*d,frame,false,brake?.palette),-radius,-radius);
     return ctx.canvas;
   }
   const metal=[alloy,"#b37436","#9fb5cf","#a42b51"][wheel]??alloy;
@@ -50,14 +52,14 @@ export function wheelHD(m: Manifest, axle:"front"|"rear", frame:number, look:Loo
     // Dished stamped steel with twelve vents and a six bolt flange.
     oval(metal,0,0,24*s);oval("#626d80",0,-1,22*s);
     radial(12,20*s,(x,y)=>{
-      oval(white,x,y+1,2.8*s);oval(dark,x,y,2.5*s);
+      oval(white,x,y+1,2.8*s);oval(brake && x < -15*s ? brake.fill : dark,x,y,2.5*s);
     });
     oval(iron,0,0,16*s);oval(white,0,-1,15*s);
     oval(alloy,0,1,14*s);oval("#596576",0,0,11*s);
   } else {
     oval(iron,0,0,19*s);oval("#505969",0,0,17*s);
-    rect("#ca2548",-18*s,-6*s,5*s,13*s);
-    rect("#ff603b",-18*s,-5*s,2*s,9*s);
+    rect(brake?.fill??"#ca2548",-18*s,-6*s,5*s,13*s);
+    rect(brake?.hi??"#ff603b",-18*s,-5*s,2*s,9*s);
     radial([6,8,5,m.pickup?6:4][wheel]??6,25*s,(x,y)=>{
       const t=wheel===1?2:4;
       line(dark,-t*s,-t*s,x-t*s,y-t*s,2*t*s);

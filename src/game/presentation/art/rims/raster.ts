@@ -48,9 +48,10 @@ export function dot(grid: Plate, cx: number, cy: number, radius: number, ink: nu
       if ((i - x) ** 2 + (j - y) ** 2 <= r * r) grid.pixels[j * grid.size + i] = ink;
 }
 
-export function colorize(grid: Plate, palette: Palette, mask = false) {
+export function colorize(grid: Plate, palette: Palette, mask = false, caliper?: readonly number[]) {
   const ctx = surface(grid.size, grid.size), image = ctx.createImageData(grid.size, grid.size);
   const colors = [0, ...palette, ...hardware];
+  if (caliper) colors.splice(15,3,...caliper);
   grid.pixels.forEach((v, i) => {
     if (!v || (mask && v > 9)) return;
     const color = mask ? v * 0x1b1b1b : colors[v];

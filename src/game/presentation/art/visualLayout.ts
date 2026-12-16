@@ -23,7 +23,7 @@ export function resolveLook(m: VisualModel, look: Look = {}): Look {
 }
 const fields = ["custom","finish","hood","flares","cover","bar","chute","paint","wing","stripe","kit","pipe","cage","damage"] as const;
 export function bodyTextureKey(m: VisualModel, look: Look) {
-  return JSON.stringify([m.vehicleId,m.assetId,...fields.map(k=>look[k]??null),...(look.body?[bodyKey(look.body)]:[])]);
+  return JSON.stringify([m.vehicleId,m.assetId,...fields.map(k=>look[k]??null),...(look.body && bodyKey(look.body) ? [bodyKey(look.body)] : [])]);
 }
 export function wheelLook(look: Look, axle: Axle): Look {
   return {wheel:look.wheel??0,...(look.rims?.[axle] && { rims: { [axle]:look.rims[axle] } }),wheelHardware:look.wheelHardware,
@@ -32,6 +32,7 @@ export function wheelLook(look: Look, axle: Axle): Look {
 export function wheelTextureKey(m: VisualModel, axle: Axle, look: Look) {
   const l=wheelLook(look,axle), rim=look.rims?.[axle];
   return JSON.stringify([m.vehicleId,m.assetId,axle,m[axle].radius,l.wheel,l.wheelHardware??null,l.compound,l.offset,
+    ...(look.body?.calipers ? [look.body.calipers] : []),
     ...(rim ? [rim.id,rim.finish,rim.size] : [])]);
 }
 export function showcaseKey(m: VisualModel, look: Look, driver: boolean) {

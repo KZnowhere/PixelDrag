@@ -1,3 +1,4 @@
+import { brakePaint } from "./body/brakes";
 import { drawRim, rimRadius } from "./rims";
 import { brush, surface } from "./pixels";
 import type { Look } from "./car";
@@ -35,7 +36,7 @@ function tire({ oval, rect }: Brush, type: number, angle: number, rim: number) {
 }
 
 // A 15 inch steel wheel spans 18 pixels at 48 pixels per metre.
-function stampedSteel({ oval, rect }: Brush, phase: number) {
+function stampedSteel({ oval, rect }: Brush, phase: number, brake?: string) {
   oval(steel, 0,0,9);
   oval(silver, 0,-1,8);
   oval(lip, 0,0,8);
@@ -45,7 +46,7 @@ function stampedSteel({ oval, rect }: Brush, phase: number) {
     const a = phase + i * Math.PI / 6;
     const x = 6.6 * Math.cos(a), y = 6.6 * Math.sin(a);
     rect(hi, x-.5, y+.5, 2);
-    rect(black, x-.5, y-.5, 2, 2);
+    rect(brake && x < -5 ? brake : black, x-.5, y-.5, 2, 2);
   }
   oval(silver, 0,0,5);
   oval(lip, 0,1,4);
@@ -59,14 +60,14 @@ function stampedSteel({ oval, rect }: Brush, phase: number) {
   rect(hi,-4,-8,5);
 }
 
-function forged({ oval, rect, line }: Brush, choice: number, phase: number, r: number) {
+function forged({ oval, rect, line }: Brush, choice: number, phase: number, r: number, brake?: string) {
   const color = [silver, "#ffbd44", hi, "#ff6b8c"][choice] ?? silver;
   const dark = [steel, "#a55524", "#8497b3", "#ad2e52"][choice] ?? steel;
   oval(color,0,0,r);
   oval(dark,0,0,r-1);
   oval(black,0,0,r-2);
   oval(stone,0,0,r-4);
-  rect("#c82d37",-r+4,-3,2,6);
+  rect(brake??"#c82d37",-r+4,-3,2,6);
   const spokes = choice === 1 ? 8 : choice === 2 ? 5 : 6;
   for (let i = 0; i < spokes; i++) {
     const a = phase + i * 2 * Math.PI / spokes;
@@ -91,14 +92,15 @@ export function pickupWheel(frame: number, look: Look, front: boolean) {
   const selected = look.rims?.[axle], original = pickupRimRadius(look, axle);
   const rim = selected ? rimRadius(selected, 16, original) : original;
   tire(pen, compound, phase, rim);
-  if (selected) drawRim(ctx, selected, rim, frame);
-  else if (look.wheel) forged(pen, look.wheel, phase, rim);
-  else if (rim === 9) stampedSteel(pen, phase);
+  const brake=brakePaint(look);
+  if (selected) drawRim(ctx, selected, rim, frame, brake?.palette);
+  else if (look.wheel) forged(pen, look.wheel, phase, rim, brake?.fill);
+  else if (rim === 9) stampedSteel(pen, phase, brake?.fill);
   else {
     // Rasterize the stamped design on its native grid, then resize only that layer.
     const native = surface(19,19);
     native.translate(9,9);
-    stampedSteel(brush(native),phase);
+    stampedSteel(brush(native),phase,brake?.fill);
     ctx.drawImage(native.canvas,-rim,-rim,2*rim+1,2*rim+1);
   }
   return ctx.canvas;
