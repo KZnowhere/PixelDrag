@@ -8,9 +8,10 @@ export function raceCue(current:CueState,previous:CueState|undefined):RaceCue|nu
  if(!previous)return null;
  if(current.aiMatch?.phase==="complete"&&previous.aiMatch?.phase!=="complete")return current.aiMatch.outcome==="player"?"win":"loss";
  if(current.race.phase==="finished"&&previous.race.phase!=="finished")return "finish";
- if(current.status!=="running")return null;
  const lights=treeLights(current.tree),was=treeLights(previous.tree);
- if(lights.red&&!was.red)return "red";
+ // A false start can pause the runtime in the same authoritative tick.
+ if(lights.red&&!was.red&&previous.status==="running")return "red";
+ if(current.status!=="running")return null;
  if(lights.green&&!was.green)return "green";
  if(lights.amber.some((a,i)=>a&&!was.amber[i]))return "amber";
  if(current.staging.phase!==previous.staging.phase){

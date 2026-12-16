@@ -109,6 +109,8 @@ describe("AU06 authoritative racing cue edges",()=>{
   expect(raceCue(b,a)).toBe("green");
   expect(raceCue({...b,tree:{...b.tree,phase:"launched"}},b)).toBeNull();
   expect(raceCue(red,a)).toBe("red");
+  expect(raceCue({...red,status:"paused"},a)).toBe("red");
+  expect(raceCue({...red,status:"paused"},{...red,status:"paused"})).toBeNull();
  });
  it("prefers match result over simultaneous finish and ignores unchanged terminal state",()=>{
   // Only phase/outcome are read by this pure presentation selector.
