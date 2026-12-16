@@ -1,4 +1,7 @@
 "use client";
+import { Car } from "../art/Car";
+import { appearance } from "../../domain/store";
+import { active } from "../../domain/workshop";
 import { useState } from "react";
 import Link from "next/link";
 import { Tabs } from "../ui/Pixel";
@@ -60,7 +63,12 @@ export function Slip({ reset, again, change }: { reset: () => void; again: () =>
     <main id="main-content" className="game-screen">
       <section className="workspace panel slip" aria-label="Race results" data-pending-reward={pending}>
         <div className="stack">
-          <h2>{status}</h2>
+          <div className="result-title">
+            <h2>{status}</h2>
+            {state.selectedVehicleId && <div className="body-mini">
+              <Car id={state.selectedVehicleId} look={appearance(active(player?.progression,state.selectedVehicleId))}/>
+            </div>}
+          </div>
           {finish && !pending && <Tabs label="Results" items={tabs} active={tab} select={set} />}
         </div>
         {finish ? (

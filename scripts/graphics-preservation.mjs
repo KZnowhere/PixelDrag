@@ -14,7 +14,7 @@ const {outputFiles}=buildSync({bundle:true,write:false,platform:"node",format:"e
   `}});
 const catalog=(await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))).default;
 deepStrictEqual(catalog.vehicles,["kairo-d300-ec-2026"]);
-for (const [key,size] of Object.entries({engines:6,transmissions:9,parts:53})){
+for (const [key,size] of Object.entries({engines:6,transmissions:9,parts:155})){
   deepStrictEqual([catalog[key].length,new Set(catalog[key]).size],[size,size]);
 }
 const sources=[];
@@ -32,6 +32,16 @@ sources.sort((a,b)=>a.path<b.path?-1:1);
 const result=JSON.stringify({catalog,sources},null,2);
 if(process.argv.includes("--print")) console.log(result);
 else {
-  deepStrictEqual(JSON.parse(result),JSON.parse(readFileSync("docs/graphics-v2/preservation.json","utf8")));
-  console.log(sources.length+" original files and catalog metadata match the PVR08 inventory");
+  const original=JSON.parse(readFileSync("docs/graphics-v2/preservation.json","utf8"));
+  // One reviewed source change since the frozen V2 release. Still compare all
+  // 53 old IDs in order, every additional ID, and all 97 paths and digests.
+  const kb=JSON.parse(readFileSync("docs/kd300-modular-body/registry.json","utf8"));
+  deepStrictEqual(original.catalog.parts.length,53);
+  deepStrictEqual(kb.additions.length,102);
+  const registry=original.sources.find(x=>x.path==="src/game/domain/parts/registry.ts");
+  deepStrictEqual(registry.sha256,kb.before);
+  registry.sha256=kb.after;
+  original.catalog.parts.push(...kb.additions);
+  deepStrictEqual(JSON.parse(result),original);
+  console.log(sources.length+" files and catalog metadata match PVR08 plus the KB02 extension");
 }

@@ -1,0 +1,560 @@
+{
+  "release": "7235c2da992c07a82c48e61548cfb3a908222a49",
+  "ids": [
+    "kairo-d300-ec-2026"
+  ],
+  "model": {
+    "vehicleId": "kairo-d300-ec-2026",
+    "category": "diesel-truck",
+    "pickup": true,
+    "assetId": "kairo-d300-ec",
+    "version": 1,
+    "source": "PixelDrag original procedural art",
+    "license": "Project artwork, no third-party sprites",
+    "width": 251,
+    "height": 81,
+    "ppm": 48,
+    "profile": [
+      0.41832669322709165,
+      0.6095617529880478,
+      0.38247011952191234,
+      0.7529880478087649,
+      0.2716049382716049,
+      12,
+      1
+    ],
+    "belt": 22,
+    "front": {
+      "center": {
+        "x": 208,
+        "y": 65
+      },
+      "radius": 16,
+      "ground": {
+        "x": 208,
+        "y": 81
+      },
+      "suspension": {
+        "x": 208,
+        "y": 49
+      }
+    },
+    "rear": {
+      "center": {
+        "x": 58,
+        "y": 65
+      },
+      "radius": 16,
+      "ground": {
+        "x": 58,
+        "y": 81
+      },
+      "suspension": {
+        "x": 58,
+        "y": 49
+      }
+    },
+    "wheelbaseM": 3.125,
+    "pivot": {
+      "x": 126,
+      "y": 52
+    },
+    "attachments": {
+      "chassis": {
+        "x": 126,
+        "y": 52
+      },
+      "paint": {
+        "x": 126,
+        "y": 52
+      },
+      "window": {
+        "x": 105,
+        "y": 6
+      },
+      "cage": {
+        "x": 108,
+        "y": 8
+      },
+      "hood": {
+        "x": 193,
+        "y": 24
+      },
+      "livery": {
+        "x": 126,
+        "y": 52
+      },
+      "decal": {
+        "x": 126,
+        "y": 52
+      },
+      "rearBumper": {
+        "x": 2,
+        "y": 57
+      },
+      "frontBumper": {
+        "x": 248,
+        "y": 59
+      },
+      "spoiler": {
+        "x": 12,
+        "y": 21
+      },
+      "skirt": {
+        "x": 126,
+        "y": 65
+      },
+      "exhaust": {
+        "x": 17,
+        "y": 65
+      },
+      "wheelieBar": {
+        "x": 7,
+        "y": 61
+      },
+      "headlight": {
+        "x": 241,
+        "y": 38
+      },
+      "taillight": {
+        "x": 5,
+        "y": 31
+      },
+      "rearFender": {
+        "x": 58,
+        "y": 49
+      },
+      "frontFender": {
+        "x": 208,
+        "y": 49
+      },
+      "damage": {
+        "x": 126,
+        "y": 52
+      },
+      "bed": {
+        "x": 94,
+        "y": 21
+      },
+      "sideExit": {
+        "x": 87,
+        "y": 67
+      },
+      "parachute": {
+        "x": 3,
+        "y": 48
+      },
+      "frontTire": {
+        "x": 208,
+        "y": 65
+      },
+      "rearTire": {
+        "x": 58,
+        "y": 65
+      },
+      "shadow": {
+        "x": 126,
+        "y": 80
+      },
+      "frontBrake": {
+        "x": 208,
+        "y": 65
+      },
+      "rearBrake": {
+        "x": 58,
+        "y": 65
+      },
+      "frontWheel": {
+        "x": 208,
+        "y": 65
+      },
+      "rearWheel": {
+        "x": 58,
+        "y": 65
+      }
+    },
+    "layers": [
+      {
+        "name": "chassis",
+        "anchor": {
+          "x": 126,
+          "y": 52
+        },
+        "order": 0,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "paint",
+        "anchor": {
+          "x": 126,
+          "y": 52
+        },
+        "order": 1,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "window",
+        "anchor": {
+          "x": 105,
+          "y": 6
+        },
+        "order": 2,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "cage",
+        "anchor": {
+          "x": 108,
+          "y": 8
+        },
+        "order": 3,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "hood",
+        "anchor": {
+          "x": 193,
+          "y": 24
+        },
+        "order": 4,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "livery",
+        "anchor": {
+          "x": 126,
+          "y": 52
+        },
+        "order": 5,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "decal",
+        "anchor": {
+          "x": 126,
+          "y": 52
+        },
+        "order": 6,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "rearBumper",
+        "anchor": {
+          "x": 2,
+          "y": 57
+        },
+        "order": 7,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "frontBumper",
+        "anchor": {
+          "x": 248,
+          "y": 59
+        },
+        "order": 8,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "spoiler",
+        "anchor": {
+          "x": 12,
+          "y": 21
+        },
+        "order": 9,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "skirt",
+        "anchor": {
+          "x": 126,
+          "y": 65
+        },
+        "order": 10,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "exhaust",
+        "anchor": {
+          "x": 17,
+          "y": 65
+        },
+        "order": 11,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "wheelieBar",
+        "anchor": {
+          "x": 7,
+          "y": 61
+        },
+        "order": 12,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "headlight",
+        "anchor": {
+          "x": 241,
+          "y": 38
+        },
+        "order": 13,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "taillight",
+        "anchor": {
+          "x": 5,
+          "y": 31
+        },
+        "order": 14,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "rearFender",
+        "anchor": {
+          "x": 58,
+          "y": 49
+        },
+        "order": 15,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "frontFender",
+        "anchor": {
+          "x": 208,
+          "y": 49
+        },
+        "order": 16,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "damage",
+        "anchor": {
+          "x": 126,
+          "y": 52
+        },
+        "order": 17,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "bed",
+        "anchor": {
+          "x": 94,
+          "y": 21
+        },
+        "order": 18,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "sideExit",
+        "anchor": {
+          "x": 87,
+          "y": 67
+        },
+        "order": 19,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "parachute",
+        "anchor": {
+          "x": 3,
+          "y": 48
+        },
+        "order": 20,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "frontTire",
+        "anchor": {
+          "x": 208,
+          "y": 65
+        },
+        "order": 21,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      },
+      {
+        "name": "rearTire",
+        "anchor": {
+          "x": 58,
+          "y": 65
+        },
+        "order": 22,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      },
+      {
+        "name": "shadow",
+        "anchor": {
+          "x": 126,
+          "y": 80
+        },
+        "order": 23,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 251,
+        "height": 81
+      },
+      {
+        "name": "frontBrake",
+        "anchor": {
+          "x": 208,
+          "y": 65
+        },
+        "order": 24,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      },
+      {
+        "name": "rearBrake",
+        "anchor": {
+          "x": 58,
+          "y": 65
+        },
+        "order": 25,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      },
+      {
+        "name": "frontWheel",
+        "anchor": {
+          "x": 208,
+          "y": 65
+        },
+        "order": 26,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      },
+      {
+        "name": "rearWheel",
+        "anchor": {
+          "x": 58,
+          "y": 65
+        },
+        "order": 27,
+        "compatible": [
+          "kairo-d300-ec-2026"
+        ],
+        "width": 33,
+        "height": 33
+      }
+    ]
+  },
+  "samples": [
+    {
+      "body": "be3e0a9e926f809d900e7825cd3ec9e3181b5bb11b91035afcf897af4ad931d7",
+      "showroom": "09954988c23b785e91b1e787ca2087377e9d50a238dfec685d42d3b9c2781db2",
+      "garage": "09954988c23b785e91b1e787ca2087377e9d50a238dfec685d42d3b9c2781db2"
+    },
+    {
+      "body": "6b139fae6fee29a6b0412eac717b859aef3bfaf24ce58d297e682c4805403a73",
+      "showroom": "e20662e0e9a637aee6aa807adf17ca6de6757b3dc628afdad1a679e2ed3aa2b7",
+      "garage": "d603502c30fdecbe33b2763550c2287ee72382aa3fcfeaf18c4aed9a91dbbcf6"
+    },
+    {
+      "body": "71ec25c126d01fbd8d2a03c91815dadb67e93e010c428f138eb343553e7c1bd8",
+      "showroom": "0a2930f6d70cfd6118dd6b9852cbf15f8833aadb2ff995aa085a9a7ae7241008",
+      "garage": "54da8ba704cfb9c7b9855db6cb9770c0999abe46bf6666ff021ee56811a93de2"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
   "git": {
     "deploymentEnabled": {
       "feat/graphics-overhaul-v2": true,
+      "feat/kd300-real-life-modular-body-parts": true,
       "feat/cosmetic-mechanical-parts-separation": true,
       "feat/unbranded-cosmetic-wheels": true,
       "refactor/complete-prototype-removal": false,

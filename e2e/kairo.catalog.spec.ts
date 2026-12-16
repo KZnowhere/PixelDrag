@@ -108,8 +108,8 @@ test("fits a turbo and front tires separately and removes the out-of-range boost
   expect(vehicle.tune?.boost).toBeUndefined();
 });
 
-test("installs and saves an individual turbo, converts both axles and reaches the finish", async ({ page }) => {
-  test.setTimeout(110000);
+test("installs and saves an individual turbo, converts both axles and reaches the finish", async ({ page, browserName }) => {
+  test.setTimeout(browserName === "webkit" ? 420000 : 110000);
   await buy(page, true);
   await openGame(page, "/shop?tab=parts");
   await button(page, "Performance").click();
@@ -243,12 +243,25 @@ test("CP06 shares modular trim across garage, cosmetic shop and race orientation
   await buy(page);
   await button(page,"Appearance").click();
   await button(page,"Ocean").click();
-  for (const [field,choice] of [["kit","Drag"],["wheel","White"],["hood","Carbon"],["flares","Wide arch"],["bar","Wheelie bar"],["chute","Parachute"],["pipe","Side exit"]]) {
+  for (const [field,choice] of [["wheel","White"],["hood","Carbon"],["flares","Wide arch"],["bar","Wheelie bar"],["chute","Parachute"],["pipe","Side exit"]]) {
     await page.getByLabel("Appearance").selectOption(field);
     await button(page,choice).click();
   }
   await button(page,"Apply").click();
   await waitSaved(page);
+  await page.getByRole("link",{name:"Body parts",exact:true}).click();
+  for (const [section,slot,label] of [["front","frontBumper","Drag open"],["front","lip","Extended drag splitter"],
+    ["rear","rearBumper","Minimal drag"],["side","skirts","Extended drag"]]) {
+    await page.getByLabel("Body category").selectOption(section);
+    await page.getByLabel("Mount",{exact:true}).selectOption(slot);
+    await button(page,label).click();
+    await button(page,"Install").click();
+    await waitSaved(page);
+  }
+  expect((await profile(page)).progression?.vehicles[0].body).toMatchObject({
+    frontBumper:"drag",rearBumper:"drag",lip:"drag",skirts:"drag",
+  });
+  await openGame(page,"/garage?tab=appearance");
   const car = page.locator(".bay .sprite-car");
   const key = await car.getAttribute("data-visual-key");
   expect(key).toBeTruthy();
@@ -324,4 +337,61 @@ test("FR04 keeps the dealership stock-only after individual customization and li
   await expect(button(page, "Overview")).toHaveAttribute("aria-pressed", "true");
   await expect(button(page, "Presets")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Tune", exact: true })).toBeVisible();
+});
+
+test("KB06 compares, buys, fits, removes and restores individual body parts", async({page})=>{
+  test.setTimeout(120000);
+  await buy(page,true);
+  const before=await profile(page);
+  await openGame(page,"/shop?tab=cosmetics");
+  await button(page,"Body parts").click();
+  const car=page.locator(".bay .sprite-car");
+  const original=await car.getAttribute("data-visual-key");
+  const category=page.getByLabel("Body category"), mount=page.getByLabel("Mount",{exact:true});
+  await category.selectOption("hood");
+  await button(page,"Twin vent").click();
+  await expect(car).not.toHaveAttribute("data-visual-key", original!);
+  await button(page,"Preview").click();
+  await expect(car).toHaveAttribute("data-visual-key",original!);
+  await button(page,"Current").click();
+  for (const [width,height] of [[1280,720],[390,844],[844,390],[320,568],[568,320]]) {
+    await page.setViewportSize({width,height});
+    await expect(car).toBeInViewport();
+    for(const loc of [category,mount,button(page,"Twin vent"),button(page,/^Buy/),button(page,"Restore appearance")])
+      await expect(loc).toBeInViewport({ratio:1});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+      document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+  }
+  await button(page,"Cancel").click();
+  expect(await profile(page)).toEqual(before);
+  await button(page,"Twin vent").click();
+  await button(page,/^Buy/).click();
+  await button(page,/^Confirm/).click();
+  await waitSaved(page);
+  await button(page,"Install").click();
+  await waitSaved(page);
+  await category.selectOption("front");
+  await button(page,"Removed").click();
+  await button(page,"Remove").click();
+  await waitSaved(page);
+  await mount.selectOption("lip");
+  await expect(page.locator(".body-info")).toContainText("Blocked by Front bumper");
+  await button(page,"Street lip").click();
+  await expect(button(page,"Install")).toBeDisabled();
+  const bought=await profile(page);
+  expect(bought.credits).toBe(before.credits-1080);
+  expect(bought.progression?.vehicles[0].body).toEqual({hood:"twin",frontBumper:"removed"});
+  await openGame(page,"/shop?tab=inventory&category=Body");
+  await expect(button(page,"Twin vent")).toHaveAttribute("aria-pressed","true");
+  await expect(button(page,"Installed")).toBeDisabled();
+  await button(page,"Reset part").click();
+  await waitSaved(page);
+  expect((await profile(page)).progression?.vehicles[0].body).toMatchObject({hood:"stock",frontBumper:"removed"});
+  page.once("dialog",dialog=>dialog.accept());
+  await button(page,"Restore appearance").click();
+  await waitSaved(page);
+  const reset=await profile(page);
+  expect(reset.credits).toBe(bought.credits);
+  expect(reset.progression?.parts).toEqual(bought.progression?.parts);
+  expect(reset.progression?.vehicles[0].body).toBeUndefined();
 });

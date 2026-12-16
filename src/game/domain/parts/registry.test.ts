@@ -1,3 +1,4 @@
+import { bodyParts } from "../body/catalog";
 import { describe, expect, it } from "vitest";
 import baseline from "../../../../docs/cp01-parts-preservation.json";
 import { parts, partRegistry, compatible, equipmentSlot } from "../store";
@@ -16,7 +17,7 @@ describe("CP02 part classification and preservation", () => {
     })));
     expect(original.map(p => p.kind)).toEqual(baseline.parts.map(p => p.classification));
     expect(partRegistry.cosmetic().map(p => p.id)).toEqual([
-      "titanium", "wheel_01", "wheel_02", "wheel_03", "wheel_04", "wheel_05", "wheel_06",
+      "titanium", "wheel_01", "wheel_02", "wheel_03", "wheel_04", "wheel_05", "wheel_06", ...bodyParts.map(p => p.id),
     ]);
     expect(partRegistry.performance()).toHaveLength(46);
     expect(partRegistry.performance().filter(p => p.kind === "FUNCTIONAL")).toHaveLength(9);

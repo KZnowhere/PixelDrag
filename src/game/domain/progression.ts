@@ -1,3 +1,5 @@
+import { parseBody } from "./body/fitment";
+import type { BodySetup } from "./body/catalog";
 import { parseRims, type WheelSetup } from "./parts/wheels";
 import { resolveDifficulty, type DifficultyLevel } from "./ai/difficulty";
 import { rivalById } from "./career";
@@ -17,6 +19,7 @@ export interface OwnedVehicle {
   readonly tune?: Tune;
   readonly installed?: readonly string[];
   readonly style?: Style;
+  readonly body?: BodySetup;
   readonly rims?: WheelSetup;
   readonly id: string;
   readonly configuration: VehicleConfiguration;
@@ -178,6 +181,7 @@ export function parseProgression(value: unknown): PlayerProgression {
               ),
             }),
         ...(v.installed === undefined ? {} : { installed: list(v.installed, id, (s) => s, 48) }),
+        ...(v.body === undefined ? {} : { body: parseBody(v.body, config.vehicleId) }),
         ...(v.rims === undefined ? {} : { rims: parseRims(v.rims) }),
         ...(v.style === undefined ? {} : { style: parseStyle(v.style, config.vehicleId === kairoId) }),
       });

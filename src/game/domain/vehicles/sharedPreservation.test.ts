@@ -1,3 +1,4 @@
+import { bodyParts } from "../body/catalog";
 import { describe, expect, it } from "vitest";
 import baseline from "../../../../docs/cp01-parts-preservation.json";
 import { kairoId } from "../../content/vehicles/diesel-truck/kairo-d300-ec-2026";
@@ -34,7 +35,7 @@ describe("PVR05 independent mechanical and cosmetic content", () => {
   it("keeps the original parts plus all six independently developed cosmetic wheels", () => {
     expect(parts.map(p => ({ id: p.id, slot: p.slot, name: p.name, priceCredits: p.price, stat: p.stat })))
       .toEqual(baseline.parts.map(({ id, slot, name, priceCredits, stat }) => ({ id, slot, name, priceCredits, stat })));
-    expect(catalogParts).toHaveLength(baseline.parts.length + wheelCatalog.length);
+    expect(catalogParts).toHaveLength(baseline.parts.length + wheelCatalog.length + bodyParts.length);
     expect(wheelCatalog.map(w => w.id)).toEqual(["wheel_01","wheel_02","wheel_03","wheel_04","wheel_05","wheel_06"]);
     expect(wheelFinishIds).toHaveLength(12);
     for (const w of wheelCatalog) {

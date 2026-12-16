@@ -1,4 +1,6 @@
 "use client";
+import { appearance } from "../../domain/store";
+import { Car } from "../art/Car";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -111,12 +113,14 @@ function Tuning() {
       set((e as Error).message);
     }
   }
+  const visual = <div className="body-mini"><Car id={vehicle.id} look={{...appearance(car),heightMm:draft.height??0}}/></div>;
   const describe = (n: number) => (rule.key === "diff" ? ["Open", "LSD", "Locked"][n] : n + " " + rule.unit);
   return (
     <main id="main-content" className="game-screen shop-floor">
       <section className="panel dyno">
         <div className="row">
           <button onClick={() => test(true)}>Dyno</button>
+          {visual}
           <Tabs label="Dyno chart" items={["HP", "Torque"] as const} active={metric} select={metricSet} />
         </div>
         <svg viewBox="0 0 480 215" role="img" aria-label={metric + " versus RPM"}>
@@ -221,6 +225,7 @@ function Tuning() {
       {testing && (
         <PixelDialog title="Dyno sweep" close={() => test(false)}>
           <div className="dyno-read">
+            {visual}
             <strong>
               {Math.round(point.rpm)} rpm · {Math.round(point.boost / 1000)} kPa · {Math.round(point.torque)}{" "}
               Nm

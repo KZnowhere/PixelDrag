@@ -1,3 +1,10 @@
+import { windows, sideEquipment } from "./body/cabin";
+import { lighting, attachments, loadBox } from "./body/equipment";
+import { exhaust } from "./body/exhaust";
+import { arch, fenderSkin, hoodPanel, sidePanels, tailPanel } from "./body/panels";
+import { resolveBody } from "../../domain/body/fitment";
+import { painter } from "./body/paint";
+import { frontStructure, noseTrim, rearStructure } from "./body/bumpers";
 import type { Look } from "./car";
 import type { Manifest } from "./manifest";
 import { brush, surface, type Density } from "./pixels";
@@ -33,9 +40,9 @@ function paintMask(colors: string[], finish = 0) {
     shade: mix(mid, low), low: matte ? mix(mid, low) : low, deep, seam: mix(deep, ink),
   };
 }
-type Paint = ReturnType<typeof paintMask>;
+export type Paint = ReturnType<typeof paintMask>;
 
-function shell({ poly, rect, line }: Brush, c: Paint) {
+function shell({ poly, rect, line }: Brush, c: Paint, handle: boolean) {
   // Frame rails, rear spring and load box. Leave daylight under the tail.
   rect(ink, 24, 59, 201, 10);
   rect(iron, 77, 68, 27, 2);
@@ -112,13 +119,15 @@ function shell({ poly, rect, line }: Brush, c: Paint) {
   line(c.deep, 183,34, 180,60);
   line(c.deep, 180,60, 177,63);
   line(c.bright, 184,34, 181,59);
-  rect(c.shade, 130,29, 10,4);
-  rect(c.low, 131,30, 8,4);
-  rect(c.hi, 129,29, 11);
-  rect(ink, 129,30, 12,2);
-  rect(steel, 130,30, 8);
-  rect(chrome, 131,30, 6);
-  rect(c.base, 140,31);
+  if (handle) {
+    rect(c.shade, 130,29, 10,4);
+    rect(c.low, 131,30, 8,4);
+    rect(c.hi, 129,29, 11);
+    rect(ink, 129,30, 12,2);
+    rect(steel, 130,30, 8);
+    rect(chrome, 131,30, 6);
+    rect(c.base, 140,31);
+  }
   poly(c.shade, 169,24, 180,25, 172,31, 166,32);
   line(c.low, 168,26, 176,26);
   rect(c.low, 186,31, 5,2);
@@ -169,10 +178,10 @@ export function pickupGlass({ poly, line, rect }: Brush, cage: boolean) {
   rect(white, 176,21, 2);
 }
 
-function fender(ctx: CanvasRenderingContext2D, x: number, y: number, c: Paint, wide: boolean) {
+function fender(ctx: CanvasRenderingContext2D, x: number, y: number, c: Paint) {
   ctx.save();
   ctx.translate(x, y);
-  const { oval, rect, line } = brush(ctx);
+  const { oval, line } = brush(ctx);
   ctx.beginPath();
   ctx.rect(-28,-29,57,31);
   ctx.clip();
@@ -187,16 +196,6 @@ function fender(ctx: CanvasRenderingContext2D, x: number, y: number, c: Paint, w
   oval(c.deep, 0,0, 21,20);
   line(c.hi, -7,-24, 6,-24);
   line(c.hi, 7,-23, 12,-21);
-  if (wide) {
-    oval(ink, 0,0, 25,24);
-    oval(steel, 0,0, 24,23);
-    oval(iron, 0,1, 24,23);
-    for (const i of [-1,1]) {
-      rect(chrome,i*23,-5);
-      rect(alloy,i*18,-15);
-      rect(chrome,i*8,-21);
-    }
-  }
   oval(ink, 0,0, 20,20);
   oval("#111723", 1,1, 19,19);
   ctx.globalCompositeOperation = "destination-out";
@@ -204,36 +203,33 @@ function fender(ctx: CanvasRenderingContext2D, x: number, y: number, c: Paint, w
   ctx.restore();
 }
 
-function hood({ poly, line, rect }: Brush, c: Paint, carbon: boolean) {
+function hood({ poly, line }: Brush, c: Paint) {
   poly(c.bright, 189,24, 210,26, 230,29, 245,34, 243,39, 220,36, 196,34);
   poly(c.lit, 197,28, 225,31, 238,35, 229,36, 211,33, 194,31);
   poly(c.hi, 181,26, 196,27, 203,30, 227,34, 198,31, 184,30);
   line(c.low, 194,24, 202,29);
   line(c.deep, 202,29, 231,33);
   line(c.hi, 203,30, 230,34);
-  if (carbon) {
-    poly(ink, 192,23, 214,25, 237,29, 246,34, 237,35, 201,29);
-    line(steel, 196,24, 222,27);
-    line(iron, 201,26, 236,31,2);
-    for (let i=0; i<15; i++) rect(steel, 203+i*2, 27+Math.floor(i/3));
-  }
+
 }
 
-function bumpers({ line, poly, rect }: Brush, c: Paint, kit: number) {
+function factoryRear({ line, poly, rect }: Brush) {
   // Recessed tail step, separate front valance and lower ducts.
   poly(ink, 0,52, 9,52, 16,58, 35,62, 36,68, 7,64, 0,62);
-  poly(kit ? c.mid : iron, 1,53, 8,53, 15,59, 33,63, 34,66, 7,62, 1,61);
-  line(kit ? c.lit : steel, 1,53, 7,53);
-  line(kit ? c.lit : steel, 8,54, 14,59);
+  poly(iron, 1,53, 8,53, 15,59, 33,63, 34,66, 7,62, 1,61);
+  line(steel, 1,53, 7,53);
+  line(steel, 8,54, 14,59);
   rect(ink, 1,57, 8,2);
   rect("#bd2136", 2,57, 5);
   rect(red, 2,57, 3);
   line(steel, 2,61, 25,65);
+}
+function factoryFront({ line, poly, rect }: Brush) {
   poly(ink, 225,47, 237,39, 247,38, 250,43, 250,51, 248,55, 250,58,
     250,64, 244,66, 228,67);
-  poly(kit ? c.mid : iron, 226,47, 239,40, 244,42, 249,46, 248,52, 245,55,
+  poly(iron, 226,47, 239,40, 244,42, 249,46, 248,52, 245,55,
     249,59, 248,62, 231,65);
-  line(kit ? c.lit : steel, 231,44, 248,48);
+  line(steel, 231,44, 248,48);
   line(ink, 247,43, 249,45);
   rect(ink, 246,46, 4,2);
   poly(ink, 236,48, 248,50, 245,57, 239,57);
@@ -242,13 +238,8 @@ function bumpers({ line, poly, rect }: Brush, c: Paint, kit: number) {
   rect("#577689", 240,53, 4,2);
   rect(chrome, 241,53, 2);
   line(ink, 230,62, 248,60,2);
-  line(kit ? c.lit : steel, 230,61, 247,59);
-  if (kit) {
-    poly(c.low, 230,60, 245,59, 238,63, 249,63, 249,66, 229,67);
-    line(c.bright, 230,61, 246,59);
-    rect(ink, 229,66, 23,2);
-    rect(kit === 2 ? red : steel, 232,66, 19);
-  }
+  line(steel, 230,61, 247,59);
+
 }
 
 function lamps({ poly, line, rect }: Brush) {
@@ -369,55 +360,60 @@ function bedEquipment(ctx: CanvasRenderingContext2D, m: Manifest, look: Look, c:
   }
 }
 
-function sillAndPipe({ rect, poly, line }: Brush, m: Manifest, look: Look, c: Paint) {
-  if (look.kit) {
-    poly(ink, 81,63, 178,63, 185,60, 185,69, 79,69);
-    poly(c.mid, 82,63, 177,63, 184,61, 182,67, 80,67);
-    line(c.lit,82,63,179,63);
-    rect(look.kit === 2 ? red : c.lit, 81,67,103);
-    rect(c.low,86,65,86);
-  }
-  const side = m.attachments.sideExit;
-  if (look.pipe === 2 && side) {
-    rect(ink,side.x-5,side.y-3,14,7);
-    for (const x of [side.x-4,side.x+2]) {
-      rect(alloy,x,side.y-2,5,5);
-      rect(white,x,side.y-2,4);
-      rect(ink,x+1,side.y-1,3,3);
-    }
-  } else {
-    const { x, y } = m.attachments.exhaust;
-    rect(ink,x,y,16,4);
-    rect(look.pipe ? "#8f79e3" : steel,x+1,y,13,2);
-    rect(look.pipe ? "#6be9ff" : alloy,x+1,y,8);
-    rect(iron,x+2,y+2,6);
-  }
+function factoryPipe({rect}: Brush, m: Manifest) {
+  const { x, y } = m.attachments.exhaust;
+  rect(ink,x,y,16,4);
+  rect(steel,x+1,y,13,2);
+  rect(alloy,x+1,y,8);
+  rect(iron,x+2,y+2,6);
 }
 
 export function pickupBody(m: Manifest, look: Look, colors: string[], density: Density = 1) {
   const ctx = surface(m.width + 48, m.height + 16, density);
   ctx.translate(32, 12);
   const pen = brush(ctx), paint = paintMask(look.custom ? customRamp(look.custom) : colors, look.finish);
-  shell(pen, paint);
-  pickupGlass(pen, !!look.cage);
-  hood(pen, paint, !!look.hood);
-  if (density>1) { coachwork(ctx,paint,look); cabDetails(pen, paint); }
+  const b = resolveBody(look).visible, layer = painter(ctx, paint, b, density);
+  const handle = b.doors === "stock" && b.handles === "stock";
+  shell(pen, paint, handle);
+  pickupGlass(pen, false);
+  hood(pen, paint);
+  if (density>1) { coachwork(ctx,paint); cabDetails(pen, paint, handle); }
+  fenderSkin(layer);
+  tailPanel(layer);
+  hoodPanel(layer);
+  sidePanels(layer);
   livery(pen, look, paint);
-  bumpers(pen, paint, look.kit ?? 0);
-  sillAndPipe(pen, m, look, paint);
-  for (const { center } of [m.rear, m.front])
-    if (density>1 && !look.flares) rolledArch(ctx,center.x,center.y,paint);
-    else fender(ctx, center.x, center.y, paint, !!look.flares);
+  if (b.rearBumper === "stock") factoryRear(pen); else rearStructure(layer);
+  if (b.frontBumper === "stock") factoryFront(pen); else frontStructure(layer);
+  const originalPipe = b.layout==="stock" && b.tip==="round" && b.metal==="steel";
+  if (originalPipe) factoryPipe(pen,m);
+  for (const { center } of [m.rear, m.front]) {
+    const skin = center === m.rear.center ? b.quarter : b.frontFender;
+    if (skin !== "stock" && skin !== "vented") arch(layer, center.x, center.y);
+    else if (density>1) rolledArch(ctx,center.x,center.y,paint);
+    else fender(ctx, center.x, center.y, paint);
+  }
   lamps(pen);
-  if (density>1) optics(pen);
-  bedEquipment(ctx, m, look, paint);
-  if (density>1) hardware(pen,look,m,paint);
+  if (density>1) optics(pen,b.frontBumper === "stock");
+  noseTrim(layer);
+  lighting(layer);
+  windows(layer);
+  sideEquipment(layer);
+  const mounts = {
+    wing:b.spoiler==="gt"?1:b.spoiler==="lip"?2:0,
+    cover:Number(b.cover==="stock"), bar:Number(b.bar==="extended"), chute:Number(b.chute==="single"),
+  };
+  loadBox(layer);
+  bedEquipment(ctx,m,mounts,paint);
+  if (density>1) hardware(pen,mounts);
+  attachments(layer);
+  if (!originalPipe) exhaust(layer);
   return ctx.canvas;
 }
 
 // Extra stamping, glass seals and cabin hardware sampled on the HD grid.
 // Paint and livery stay separate so stripes wrap over the recesses.
-function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
+function cabDetails({line,rect,oval,poly}:Brush,c:Paint, handle: boolean) {
   const fine = 1/3;
   line(c.seam, 5,24.7,93,25.4,0.5);
   line(c.hi, 12,25.4,92,26.1,0.5);
@@ -455,13 +451,15 @@ function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
   line(steel,174,17.6,176.5,18.6,0.5);
   line("#91c5e3",170,20,177,20.4,0.5);
   rect("#ffc067",176,20.4,1.6,0.5);
-  oval(c.deep,135,31,4.8,2);
-  oval(c.mid,135,31.7,4,1.2);
-  line(ink,129,30.6,140,30.8,1.5);
-  line(alloy,129.3,30,139.8,30.3,1);
-  line(white,131,30,138,30.3,0.5);
-  rect(ink,130,30.5,0.7,0.7);
-  line(c.bright,128,33.4,141,34,0.5);
+  if (handle) {
+    oval(c.deep,135,31,4.8,2);
+    oval(c.mid,135,31.7,4,1.2);
+    line(ink,129,30.6,140,30.8,1.5);
+    line(alloy,129.3,30,139.8,30.3,1);
+    line(white,131,30,138,30.3,0.5);
+    rect(ink,130,30.5,0.7,0.7);
+    line(c.bright,128,33.4,141,34,0.5);
+  }
   line(c.lit,100,29,121,30,0.5);
   line(c.lit,145,31,166,32,0.5);
   line(c.shade,104,49,165,52.3,0.5);
@@ -470,7 +468,7 @@ function cabDetails({line,rect,oval,poly}:Brush,c:Paint) {
   line(c.deep,101,61.6,177,62.5,0.5);
   line(c.hi,104,63,178,64,0.5);
 }
-function optics({oval,rect,line,poly}:Brush){
+function optics({oval,rect,line,poly}:Brush, fog: boolean){
   for(const y of [27,39]){
     for(let i=0;i<4;i++) {
       const width=(y===27?5.3:3.5)-i*0.6;
@@ -489,6 +487,7 @@ function optics({oval,rect,line,poly}:Brush){
   line(white,232,34.6,237.7,41,0.7);
   line(white,237.7,41,245.7,41,0.7);
   rect("#ffad50",233.8,35.5,1.8,1.3);
+  if(!fog) return;
   for(let y=51;y<57;y+=1.4)line(iron,238+y-51, y,245.6,y,0.5);
   oval(steel,242,54,1.8,1.5);oval(chrome,242,53.6,1,0.8);
   line("#647089",246,44,249,45,0.5);
@@ -496,7 +495,7 @@ function optics({oval,rect,line,poly}:Brush){
 
 // Curves in the package's 48-unit/metre coordinate system. Draw on the master
 // grid before the pinstripes, equipment and replaceable fenders.
-function coachwork(ctx:CanvasRenderingContext2D, c:Paint, look:Look) {
+function coachwork(ctx:CanvasRenderingContext2D, c:Paint) {
   ctx.save();
   const ramp=(y:number,h:number,...colors:string[])=>{
     const g=ctx.createLinearGradient(0,y,-h*.05,y+h);
@@ -535,13 +534,12 @@ function coachwork(ctx:CanvasRenderingContext2D, c:Paint, look:Look) {
   fill("M130 24 L132 16 L135 15 Q133 10 136 10 H140 Q142 10 141 15 L140 16 L146 25 M158 24 Q166 20 178 21 V27",ink);
   seam("M134 16 L138 16 L142 24 M163 23 L166 18",steel,.85);
   seam("M109 14 H110",ink,1.65);
-  if(look.cage)seam("M106 7 L122 21 M121 6 L108 20 M132 7 L140 22 M151 8 L137 21",alloy,1.4);
   fill("M113 5 H120 L112 20 H103Z M151 6 H170 L153 23 H138 Z","#a8d6ff30");
   seam("M153 4 L139 24 M156 4 L142 24 M119 5 L111 20","#d0eeff77",.5);
   ctx.restore();
   // Power mirror and hood edge. Leave the carbon insert exposed.
   fill("M168 24 L168.2 19 Q168 16 171 16 L176 17 Q179 18 178 22 L176 24 L172 28 L166 28Z",ink);
-  if(!look.hood) {
+  {
     fill("M190 23 Q225 26 239 31 L246 34.5 L228 32 L203 28Z",ramp(12,11,c.hi,c.satin,c.base,c.shade));
     seam("M191 23.2 Q224 26.5 238 31",c.hi,.6);
     seam("M191 24 Q196 28 204 28 Q230 31 241 34",c.seam);
@@ -566,28 +564,8 @@ function rolledArch(ctx:CanvasRenderingContext2D,x:number,y:number,c:Paint){
   ctx.beginPath();ctx.arc(0,0,16.2,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
-function hardware({rect,oval,line,poly}:Brush,look:Look,m:Manifest,c:Paint){
-  if(look.hood) {
-    for(let i=0;i<34;i++) {
-      const y=25.7+i*.146;
-      line(i%2?steel:iron,202+i,y,201+i,y+1.5,.5);
-      line(i%2?iron:steel,203+i,y+1.6,202+i,y+2.7,.5);
-    }
-  }
+function hardware({rect,oval,line}:Brush,look:Look){
   if(look.cover)for(let x=9;x<90;x+=3.5)line(alloy,x,19,x-.7,20.6,.5);
-  if(look.kit) {
-    rect(ink,98,64.5,78,1.6);
-    line(c.shade,98,65.5,168,65.5,.5);
-    for(let x=99;x<177;x+=9)rect(chrome,x,65,.6,.5);
-    poly(ink,234,62,248,60,246,62,238,64);
-    line(steel,237,63.6,246,62,.5);
-    for(const x of [232,240,248])rect(alloy,x,66.5,.7,.6);
-    for(let i=0;i<5;i++)line(iron,15+i*3,62+i*.42,16+i*3,64+i*.42,.7);
-  }
-  if(look.pipe===2)for(const x of [85,91]){
-    oval(steel,x,66.5,2.6,2.7);oval(chrome,x,66.3,2.2);
-    oval(ink,x,66.7,1.8);line("#91cfff",x-1,67.7,x+1,67.7,.5);
-  }
   if(look.wing===1){
     line(iron,-1,10,20,9,.5);
     for(const x of [0,7,18])rect(chrome,x,9,.6,.6);
@@ -600,15 +578,5 @@ function hardware({rect,oval,line,poly}:Brush,look:Look,m:Manifest,c:Paint){
   if(look.bar) {
     oval(alloy,-25,75,1.6);oval(ink,-25,75,1);
     for(const x of [-15,-9,-3])rect(chrome,x,70-(x+15)/5,1,1);
-  }
-  if(look.flares)for(const {center} of [m.front,m.rear]){
-    for(let j=0;j<72;j++){
-      const a=(j+1)*Math.PI/73;
-      rect(j<40?steel:alloy,center.x-24*Math.cos(a),center.y-23*Math.sin(a),1,.5);
-      if(j%9===4){
-        const x=center.x-22.8*Math.cos(a), y=center.y-22*Math.sin(a);
-        oval(ink,x,y,1);rect(chrome,x-.4,y-.6,.8,.8);
-      }
-    }
   }
 }

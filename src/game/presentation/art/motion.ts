@@ -1,3 +1,4 @@
+import { exhaustRoute } from "./body/exhaust";
 import {groundShadow,type LightRig} from "./materials";
 import type { PhysicsState } from "../../domain/physics/vehicle";
 import type { AxleState } from "../../domain/physics/tire";
@@ -68,13 +69,15 @@ export class CarAnimation {
         rect(j%3?"#bdedff49":"#f0556a56",-t*2-ratio,-7-(j*13)%32,velocity*(5+t),1);
       }
     }
+    const {outlets}=exhaustRoute(look);
     // Refract a few narrow bands of the scenery immediately behind a loaded exhaust.
     if(details && particles && diesel && p.engine.throttle>.5 && p.engine.torqueNm>0 && left>40) {
       const h=Math.max(1,Math.ceil(2*ratio)), w=Math.round(26*ratio);
       ctx.save();ctx.resetTransform();
-      for(let i=0;i<4;i++){
-        const y=ground-Math.round((8+2*i)*ratio);
-        ctx.drawImage(ctx.canvas,left-w,y,w,h,left-w+Math.sin(.4*tick+i)*ratio,y,w,h);
+      for(const outlet of outlets) for(let i=0;i<4;i++){
+        const x=left+Math.round(outlet.x*ratio);
+        const y=ground-Math.round((m.height-outlet.y+2*i)*ratio);
+        ctx.drawImage(ctx.canvas,x-w,y,w,h,x-w+Math.sin(.4*tick+i)*ratio,y,w,h);
       }
       ctx.restore();
     }
@@ -89,8 +92,7 @@ export class CarAnimation {
     if (m.pickup) for (const a of [m.front, m.rear]) oval("#101620", a.center.x, -a.radius, a.radius);
     ctx.drawImage(vehicleBody(m,look,density,light), -32, -m.height - 12, m.width+48,m.height+16);
     if (m.pickup) {
-      const { headlight, taillight, exhaust, sideExit } = m.attachments;
-      const pipe = look.pipe === 2 && sideExit ? sideExit : exhaust;
+      const { headlight, taillight } = m.attachments;
       if (braking) {
         rect("#ffbfa8", taillight.x - 1, taillight.y - m.height - 3, 2, 6);
         rect("#ff332d", 98, 4 - m.height, 2, 3);
@@ -102,7 +104,7 @@ export class CarAnimation {
           const haze = Math.max(0, p.engine.throttle - p.engine.boostPa / 170000);
           for (let i = 0; i < Math.round(haze * particles * .07); i++) {
             const age = (tick + 5 * i) % 24;
-            oval("#25304656", pipe.x - age, pipe.y - m.height + 3 - age * .4, 2 + age / 4);
+            for (const pipe of outlets) oval("#25304656", pipe.x + age * pipe.dx, pipe.y - m.height + age * pipe.dy, 2 + age / 4);
           }
         }
       }

@@ -1,0 +1,71 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1,
+    "detail": "standard",
+    "limit": 60,
+    "elapsed": 4.46,
+    "paints": 250,
+    "meanMs": 16.82891566265023,
+    "fps": 59.421534937000175,
+    "p95Ms": 21.300000000046566,
+    "heapMiB": 14.249024391174316,
+    "css": [
+      1280,
+      475
+    ],
+    "backing": [
+      1280,
+      475
+    ],
+    "backingBytes": 2432000,
+    "resourceEndMs": 462.89999999990687
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "dpr": 2,
+    "detail": "standard",
+    "limit": 60,
+    "elapsed": 4.444,
+    "paints": 252,
+    "meanMs": 16.665338645418327,
+    "fps": 60.00478125747071,
+    "p95Ms": 17.600000000093132,
+    "heapMiB": 18.51305866241455,
+    "css": [
+      390,
+      419
+    ],
+    "backing": [
+      780,
+      838
+    ],
+    "backingBytes": 2614560,
+    "resourceEndMs": 378.60000000009313
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "dpr": 2,
+    "detail": "simple",
+    "limit": 30,
+    "elapsed": 4.425,
+    "paints": 126,
+    "meanMs": 33.344,
+    "fps": 29.990403071017273,
+    "p95Ms": 34.9000000001397,
+    "heapMiB": 17.785512924194336,
+    "css": [
+      844,
+      235
+    ],
+    "backing": [
+      1688,
+      470
+    ],
+    "backingBytes": 3173440,
+    "resourceEndMs": 379.80000000004657
+  }
+]

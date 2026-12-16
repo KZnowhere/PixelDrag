@@ -1,3 +1,5 @@
+import { option } from "../../domain/body/catalog";
+import { equipBody } from "../../domain/store";
 import { historicalLoadouts, materializeHistoricalLoadout } from "../../domain/vehicles/historicalLoadouts.testSupport";
 import { conversionPreview } from "../../domain/workshop";
 import { rimSelection, wheelCatalog } from "../../domain/parts/wheels";
@@ -200,4 +202,37 @@ it("FR03 rejects even the previously canonical Street Diesel service quote", asy
     .rejects.toThrow("Inventory changes require a valid parts transaction");
   expect(await repo.read()).toEqual(before);
   expect(store.commit).toHaveBeenCalledTimes(1);
+});
+
+describe("KB07 body equipment and existing profile service",()=>{
+  it("isolates ownership, rejects invalid orders and restores the actual saved body during a paid cup",async()=>{
+    const {repo}=fixture(), initial=doc(true), player=initial.progress.player!;
+    const otherId="123e4567-e89b-42d3-a456-426614174001";
+    const other=makeSave({...initial.progress,player:{...player,id:otherId,credits:1}},time);
+    const panel=option("doors","carbon"), buy={...request,id:"order-carbon",reference:panel.id,amount:panel.price};
+    await repo.importProfile(0,initial);
+    await repo.create(1,other);
+    await expect(repo.transact(2,otherId,buy,time)).rejects.toThrow("Insufficient");
+    await expect(repo.transact(2,id,{...buy,amount:1},time)).rejects.toThrow("Invalid part");
+    await repo.transact(2,id,buy,time);
+    expect((await repo.transact(2,id,buy,time)).replayed).toBe(true);
+    await expect(repo.transact(3,id,{...buy,id:"second-order"},time)).rejects.toThrow("already owned");
+    const purchased=(await repo.get(id))!.current, owner=purchased.progress.player!;
+    expect(owner.credits).toBe(player.credits-panel.price);
+    const p=owner.progression!, car=p.vehicles[0];
+    const fitted= equipBody(equipBody(p,car,panel.id),car,option("rearBumper","removed").id);
+    const save=makeSave({...purchased.progress,player:{...owner,progression:fitted}},time);
+    await repo.save(3,id,save);
+    const reloaded=(await repo.get(id))!.current;
+    expect(reloaded.progress.player!.progression!.vehicles[0].body).toEqual({doors:"carbon",rearBumper:"removed"});
+    expect(reloaded.progress.player!.progression!.bracket).toEqual(p.bracket);
+    const factory=restoreFactoryAppearance(fitted,car);
+    await repo.save(4,id,makeSave({...purchased.progress,player:{...owner,progression:factory}},time));
+    const backup=(await repo.get(id))!.backup!;
+    expect(backup).toEqual(reloaded);
+    await repo.restore(5,id,backup);
+    expect((await repo.get(id))!.current).toEqual(reloaded);
+    expect((await repo.get(otherId))!.current).toEqual(other);
+    await expect(repo.restore(6,id,initial)).rejects.toThrow("Wallet");
+  });
 });

@@ -1,3 +1,4 @@
+import { bodyParts } from "../body/catalog";
 import { describe, expect, it } from "vitest";
 import { buildLock, cupById, qualifies } from "../cup";
 import { rating } from "../performance";
@@ -30,7 +31,7 @@ function draft(car: OwnedVehicle): PlayerProgression {
 describe("CW01 cosmetic wheel catalog", () => {
   it("adds six unique cosmetic rows independently of legacy single-slot equipment", () => {
     expect(wheelCatalog.map(w => w.id)).toEqual(ids);
-    expect(partRegistry.list().map(p => p.id)).toEqual([...parts.map(p => p.id), ...ids]);
+    expect(partRegistry.list().map(p => p.id)).toEqual([...parts.map(p => p.id), ...ids, ...bodyParts.map(p => p.id)]);
     expect(parts).toHaveLength(47);
     expect(parts.some(p => ids.includes(p.id))).toBe(false);
     expect(partRegistry.projectInstalled(ids)).toEqual({ cosmetic: ids, performance: [] });
