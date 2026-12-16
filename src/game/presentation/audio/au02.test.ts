@@ -35,7 +35,7 @@ function mockAudio() {
     createGain: vi.fn(() => { const n = gain(); gains.push(n); return n; }),
     createBufferSource: vi.fn(() => { const n = source(); sources.push(n); return n; }),
     createOscillator: vi.fn(() => { const n = source(); sources.push(n); return n; }),
-    decodeAudioData: vi.fn(async (_data: ArrayBuffer) => buffer),
+    decodeAudioData: vi.fn(async () => buffer),
   };
   return { raw, ctx: raw as unknown as AudioContext, gains, sources };
 }
