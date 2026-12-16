@@ -146,6 +146,7 @@ export function SettingsPanel() {
               <label key={key}>
                 {t(["Master volume", "Music volume", "Effects volume"][index])} <output>{settings[key]}%</output>
                 <input
+                  aria-label={t(["Master volume", "Music volume", "Effects volume"][index])}
                   type="range"
                   min={0}
                   max={100}
