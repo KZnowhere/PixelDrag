@@ -29,7 +29,7 @@ export const controlDefaults = {
   particles: 100,
   padLayout: "standard" as "standard" | "swapped",
 };
-export interface GameSettings extends Readonly<typeof controlDefaults>, Readonly<typeof audioLayerDefaults> {
+export interface GameSettings extends Readonly<typeof controlDefaults>, Readonly<Record<AudioLayerVolume, number>> {
   readonly language: "en" | "th";
   readonly masterVolume: number;
   readonly musicVolume: number;
