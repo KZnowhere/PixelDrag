@@ -7,7 +7,7 @@ test("AU07 individual volume settings persist across reload and reset independen
  await page.getByText("Individual sound levels",{exact:true}).click();
  await page.getByLabel("Engine volume",{exact:true}).fill("35");
  await page.getByLabel("Turbo volume",{exact:true}).fill("0");
- await page.getByLabel("Master volume").fill("45");
+ await page.getByRole("slider",{name:/Master volume/}).fill("45");
  await page.getByLabel("Sound test channel").selectOption("turboVolume");
  await page.getByRole("button",{name:"Test selected sound level"}).click();
  await waitSaved(page);await page.reload();
@@ -17,6 +17,6 @@ test("AU07 individual volume settings persist across reload and reset independen
  await expect(page.getByLabel("Turbo volume",{exact:true})).toHaveValue("0");
  await page.getByRole("button",{name:"Reset individual sound levels"}).click();
  await expect(page.getByLabel("Engine volume",{exact:true})).toHaveValue("100");
- await expect(page.getByLabel("Master volume")).toHaveValue("45");
+ await expect(page.getByRole("slider",{name:/Master volume/})).toHaveValue("45");
  await waitSaved(page);expect(errors).toEqual([]);
 });
