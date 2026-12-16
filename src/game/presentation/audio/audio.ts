@@ -6,6 +6,9 @@ import { createAudioMixer, type EffectLayer } from "./audioMixer";
 import { createSamplePlayer } from "./samplePlayer";
 import { createEngineAudio, engineLoad } from "./engineAudio";
 import { createTurboAudio } from "./turboAudio";
+import { createDrivetrainAudio, exhaustProfile } from "./drivetrainAudio";
+import { active } from "../../domain/workshop";
+import type { OwnedVehicle } from "../../domain/progression";
 import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
 import { runoffSound } from "../art/cinematic";
@@ -30,6 +33,8 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const samples = createSamplePlayer(ctx, audioRegistry, cache, mixer);
   const engineAudio = createEngineAudio(samples);
   const turboAudio = createTurboAudio(ctx, mixer.layers.turbo);
+  const drivetrainAudio = createDrivetrainAudio(ctx, mixer.layers.exhaust, mixer.layers.transmission);
+  let lastCar: OwnedVehicle | undefined, profile = exhaustProfile();
   const bus = mixer.layers.ui, music = mixer.music;
   const sustained = new Set<{ source: OscillatorNode; gain: GainNode }>();
   const transients = new Set<() => void>();
@@ -82,17 +87,17 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   };
   const base = voice("triangle", "engine"),
     firing = voice("sawtooth", "engine"),
-    rubber = voice("triangle", "tires"), knock = voice("square", "engine"), exhaust = voice("triangle", "exhaust"),
+    rubber = voice("triangle", "tires"), knock = voice("square", "engine"),
     road = voice("triangle", "road"), brake = voice("sine", "brake");
   const update = (s: GameState, prev?: GameState) => {
     if (disposed || ctx.state === "closed") return;
     mixer.setSettings(s.settings);
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
-    if (!running && prev?.status === "running") { engineAudio.reset(); turboAudio.reset(); samples.stopAll(); }
+    if (!running && prev?.status === "running") { engineAudio.reset(); turboAudio.reset(); drivetrainAudio.reset(); samples.stopAll(); }
     if (!setup) {
-      engineAudio.reset(); turboAudio.reset(); samples.stopAll();
-      base(60, 0); firing(60, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
+      engineAudio.reset(); turboAudio.reset(); drivetrainAudio.reset(); samples.stopAll();
+      base(60, 0); firing(60, 0); rubber(640, 0); knock(125, 0); road(60, 0); brake(180, 0);
       return;
     }
     const motor = s.powertrain.engine,
@@ -114,7 +119,12 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     firing(frequency, synthesized * (engine.fuel === "diesel" ? 0.85 : 0.55));
     const pulse = dieselPulse(motor.rpm, motor.torqueNm, motor.throttle);
     knock(pulse.hz * kd.knock.order, rail ? synthesized * pulse.knock : 0);
-    exhaust(pulse.hz * kd.exhaust.order, rail ? synthesized * pulse.exhaust : 0);
+    const car = active(s.player?.progression, s.selectedVehicleId);
+    if (car !== lastCar) { lastCar = car; profile = exhaustProfile(car?.installed); }
+    const wheelOmega = s.vehicle.front.omega * setup.powertrain.drive.frontFraction + s.vehicle.rear.omega * (1 - setup.powertrain.drive.frontFraction);
+    drivetrainAudio.update(engine, setup.powertrain.transmission, s.powertrain,
+      { wheelOmega, clutch: runtime.getPedals().clutch, level: running ? mix.engine : 0 },
+      profile, amplitude, coverage, running, (car?.id ?? s.selectedVehicleId ?? "") + ":" + engine.id);
     turboAudio.update(engine, motor, running ? mix.engine : 0, running);
     rubber(
       640 + Math.sin(s.tick * 0.2) * 80,
@@ -126,7 +136,6 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
         kd.starterHz.forEach((hz, i) => tone(hz, .09, i * .085, "sawtooth", bus, .038));
       } else chord([60, 100]);
     }
-    if (s.powertrain.gearbox.gear !== prev.powertrain.gearbox.gear) tone(87, 0.12);
     if (s.tree !== prev.tree) {
       const lights = treeLights(s.tree),
         was = treeLights(prev.tree);
@@ -146,10 +155,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const off = runtime.on("stateChanged", ({ previous, current }) => update(current, previous));
   return {
     samples,
-    suspend: () => { engineAudio.reset(); turboAudio.reset(); samples.stopAll(); },
+    suspend: () => { engineAudio.reset(); turboAudio.reset(); drivetrainAudio.reset(); samples.stopAll(); },
     off: () => {
       if (disposed) return;
-      disposed = true; off(); engineAudio.reset(); turboAudio.dispose(); samples.dispose();
+      disposed = true; off(); engineAudio.reset(); turboAudio.dispose(); drivetrainAudio.dispose(); samples.dispose();
       for (const cleanup of [...transients]) cleanup();
       for (const { source, gain } of sustained) {
         try { source.stop(); } catch { /* Already stopped. */ }
