@@ -85,10 +85,12 @@ describe("AU04 turbo audio",()=>{
   });
   it("reuses the graph and releases all sources on pause and hardware changes",()=>{
     const param=()=>({value:0,setTargetAtTime:vi.fn()});
-    const nodes:ReturnType<typeof node>[]=[];
-    const sources:ReturnType<typeof source>[]=[];
-    function node(){const n={connect:vi.fn(),disconnect:vi.fn()};nodes.push(n);return n;}
-    function source(){const n={...node(),frequency:param(),start:vi.fn(),stop:vi.fn(),buffer:null,loop:false,type:""};sources.push(n);return n;}
+    const makeNode=()=>({connect:vi.fn(),disconnect:vi.fn()});
+    const nodes:ReturnType<typeof makeNode>[]=[];
+    const node=()=>{const n=makeNode();nodes.push(n);return n;};
+    const makeSource=()=>({...node(),frequency:param(),start:vi.fn(),stop:vi.fn(),buffer:null,loop:false,type:""});
+    const sources:ReturnType<typeof makeSource>[]=[];
+    const source=()=>{const n=makeSource();sources.push(n);return n;};
     const raw={state:"running",sampleRate:16000,currentTime:0,
       createOscillator:vi.fn(source),createBufferSource:vi.fn(source),createGain:vi.fn(()=>({...node(),gain:param()})),
       createBiquadFilter:vi.fn(()=>({...node(),type:"",frequency:param(),Q:param()})),
