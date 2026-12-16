@@ -128,7 +128,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     if (!prev) return;
     if (running && prev.status !== "running") {
       if (rail) {
-        kd.starterHz.forEach((hz, i) => tone(hz, .09, i * .085, "sawtooth", bus, .038));
+        kd.starterHz.forEach((hz, i) => tone(hz, .09, i * .085, "sawtooth", mixer.layers.engine, .038));
       } else chord([60, 100]);
     }
     const cue = !document.hidden ? raceCue(s, prev) : null;

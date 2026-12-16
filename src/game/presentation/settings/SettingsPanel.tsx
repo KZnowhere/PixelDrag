@@ -6,7 +6,7 @@ import { LegacyExport } from "../save/SaveProvider";
 import { ControlOptions } from "./ControlOptions";
 import { Pager } from "../ui/Pixel";
 import { useEffect, useRef, useState } from "react";
-import { effectiveVolume, type GameSettings } from "../../application/settings";
+import { audioLayerDefaults, audioLayerOptions, effectiveVolume, type GameSettings, type AudioLayerVolume } from "../../application/settings";
 import { useGameRuntime } from "../GameProvider";
 import { useSettings, useTranslation } from "./useSettings";
 
@@ -28,6 +28,7 @@ export function SettingsPanel() {
   const settings = useSettings();
   const t = useTranslation();
   const [message, setMessage] = useState("");
+  const [testChannel, setTestChannel] = useState<AudioLayerVolume>("engineVolume");
   const audio = useRef<AudioContext | null>(null);
   useEffect(
     () => () => {
@@ -39,7 +40,7 @@ export function SettingsPanel() {
     runtime.updateSettings({ [key]: value });
     setMessage("");
   };
-  const preview = async (channel: "music" | "effects") => {
+  const preview = async (channel: "music" | "effects" | AudioLayerVolume) => {
     setMessage("");
     try {
       const ctx = audio.current ?? (audio.current = new AudioContext());
@@ -47,7 +48,8 @@ export function SettingsPanel() {
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
       oscillator.type = channel === "music" ? "sine" : "triangle";
-      oscillator.frequency.value = channel === "music" ? 440 : 240;
+      const testHz: Record<AudioLayerVolume, number> = {engineVolume:100,turboVolume:1700,exhaustVolume:80,transmissionVolume:650,tiresVolume:1450,roadVolume:280,brakeVolume:700,raceVolume:980,uiVolume:500};
+      oscillator.frequency.value = channel === "music" ? 440 : channel === "effects" ? 240 : testHz[channel];
       const volume = effectiveVolume(runtime.getSnapshot().settings, channel) * 0.15;
       const start = ctx.currentTime;
       gain.gain.setValueAtTime(0, start);
@@ -153,6 +155,27 @@ export function SettingsPanel() {
                 />
               </label>
             ))}
+            <details>
+              <summary>{t("Individual sound levels")}</summary>
+              <div className="stack">
+                {audioLayerOptions.map(([key,label])=>(
+                  <label key={key}>
+                    {t(label)} <output>{settings[key]}%</output>
+                    <input aria-label={t(label)} type="range" min={0} max={100} step={1}
+                      value={settings[key]} onChange={e=>change(key,Number(e.target.value))}/>
+                  </label>
+                ))}
+                <label>
+                  {t("Sound test channel")}
+                  <select aria-label={t("Sound test channel")} value={testChannel} onChange={e=>setTestChannel(e.target.value as AudioLayerVolume)}>
+                    {audioLayerOptions.map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}
+                  </select>
+                </label>
+                <button type="button" onClick={()=>void preview(testChannel)}>{t("Test selected sound level")}</button>
+                <button type="button" onClick={()=>{runtime.updateSettings(audioLayerDefaults);setMessage("Sound levels reset");}}>{t("Reset individual sound levels")}</button>
+                <small>{t("Test tones only; levels apply to live vehicle sounds.")}</small>
+              </div>
+            </details>
             <label className="preference-check">
               <input
                 type="checkbox"
