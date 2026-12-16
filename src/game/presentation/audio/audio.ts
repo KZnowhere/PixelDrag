@@ -1,6 +1,9 @@
 import type { GameRuntime, GameState } from "../../application/runtime";
 import { treeLights } from "../../domain/burnout/tree";
-import { effectiveVolume } from "../../application/settings";
+import { audioRegistry } from "./audioAssets";
+import { createAudioBufferCache } from "./audioBufferCache";
+import { createAudioMixer, type EffectLayer } from "./audioMixer";
+import { createSamplePlayer } from "./samplePlayer";
 import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
 import { runoffSound } from "../art/cinematic";
@@ -20,10 +23,13 @@ export function dieselPulse(rpm: number, torqueNm: number, throttle: number) {
 
 /** Original synthesized voices. Oscillators and gains live only for the active provider. */
 export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
-  const bus = ctx.createGain(),
-    music = ctx.createGain();
-  bus.connect(ctx.destination);
-  music.connect(ctx.destination);
+  const mixer = createAudioMixer(ctx);
+  const cache = createAudioBufferCache(ctx, audioRegistry);
+  const samples = createSamplePlayer(ctx, audioRegistry, cache, mixer);
+  const bus = mixer.layers.ui, music = mixer.music;
+  const sustained = new Set<{ source: OscillatorNode; gain: GainNode }>();
+  const transients = new Set<() => void>();
+  let disposed = false;
   const tone = (
     hz: number,
     duration = 0.075,
@@ -32,6 +38,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     output = bus,
     volume = 0.04,
   ) => {
+    if (disposed || ctx.state === "closed") return;
     const source = ctx.createOscillator(),
       envelope = ctx.createGain(),
       t = ctx.currentTime + delay;
@@ -42,40 +49,46 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     envelope.gain.setValueAtTime(0, t);
     envelope.gain.linearRampToValueAtTime(volume, t + 0.006);
     envelope.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    const cleanup = () => {
+      if (!transients.delete(cleanup)) return;
+      source.onended = null;
+      try { source.stop(); } catch { /* Already ended. */ }
+      source.disconnect(); envelope.disconnect();
+    };
+    transients.add(cleanup);
+    source.onended = cleanup;
     source.start(t);
     source.stop(t + duration + 0.01);
-    source.onended = () => {
-      source.disconnect();
-      envelope.disconnect();
-    };
   };
   const chord = (notes: number[], volume = 0.045) =>
     notes.forEach((n, i) => tone(n, 0.25, 0.1 * i, "triangle", bus, volume));
-  const voice = (type: OscillatorType) => {
+  const voice = (type: OscillatorType, layer: EffectLayer) => {
     const oscillator = ctx.createOscillator(),
       gain = ctx.createGain();
     oscillator.type = type;
     gain.gain.value = 0;
     oscillator.connect(gain);
-    gain.connect(bus);
+    gain.connect(mixer.layers[layer]);
+    sustained.add({ source: oscillator, gain });
     oscillator.start();
     return (hz: number, level: number) => {
       oscillator.frequency.setTargetAtTime(hz, ctx.currentTime, 0.025);
       gain.gain.setTargetAtTime(level, ctx.currentTime, 0.02);
     };
   };
-  const base = voice("triangle"),
-    firing = voice("sawtooth"),
-    turbo = voice("sine"),
-    rubber = voice("triangle"), knock = voice("square"), exhaust = voice("triangle"),
-    road = voice("triangle"), brake = voice("sine");
+  const base = voice("triangle", "engine"),
+    firing = voice("sawtooth", "engine"),
+    turbo = voice("sine", "turbo"),
+    rubber = voice("triangle", "tires"), knock = voice("square", "engine"), exhaust = voice("triangle", "exhaust"),
+    road = voice("triangle", "road"), brake = voice("sine", "brake");
   const update = (s: GameState, prev?: GameState) => {
-    if (ctx.state === "closed") return;
-    bus.gain.setTargetAtTime(effectiveVolume(s.settings, "effects"), ctx.currentTime, 0.012);
-    music.gain.setTargetAtTime(effectiveVolume(s.settings, "music"), ctx.currentTime, 0.012);
+    if (disposed || ctx.state === "closed") return;
+    mixer.setSettings(s.settings);
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
+    if (!running && prev?.status === "running") samples.stopAll();
     if (!setup) {
+      samples.stopAll();
       base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
       return;
     }
@@ -129,7 +142,17 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   update(runtime.getSnapshot());
   const off = runtime.on("stateChanged", ({ previous, current }) => update(current, previous));
   return {
-    off,
+    samples,
+    off: () => {
+      if (disposed) return;
+      disposed = true; off(); samples.dispose();
+      for (const cleanup of [...transients]) cleanup();
+      for (const { source, gain } of sustained) {
+        try { source.stop(); } catch { /* Already stopped. */ }
+        source.disconnect(); gain.disconnect();
+      }
+      sustained.clear(); mixer.dispose();
+    },
     select: () => tone(500, 0.07, 0, "triangle"),
     confirm: () => tone(740, 0.1),
     menu: () =>
