@@ -1,4 +1,5 @@
 "use client";
+import { BodyShop } from "./BodyShop";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
@@ -75,7 +76,7 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
     owned = active(p, v.id);
   const [requestedTab, set] = useState<ShopTab>(() => shopTabFromQuery(search.get("tab")));
   const tab = p.bracket && requestedTab !== "Inventory" ? "Cosmetics" : requestedTab;
-  const [filter, choose] = useState(search.get("category") === "Wheels" && tab === "Cosmetics" ? "Wheels" : search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
+  const [filter, choose] = useState(search.get("category")==="Body" && (tab==="Cosmetics"||tab==="Inventory") ? "Body" : search.get("category") === "Wheels" && tab === "Cosmetics" ? "Wheels" : search.get("category") === "Cosmetic" && tab === "Inventory" ? "Cosmetic" : search.get("category") === "Performance" && tab === "Inventory" ? "Performance" : "All"),
     [index, select] = useState(
       Math.max(
         0,
@@ -126,6 +127,11 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
   const rows = rowsForTab(catalogRows, tab);
   const categories = categoryOptions(inv ? catalogRows : rows, tab);
   const wheels = tab === "Cosmetics" || (inv && !!inventory?.cosmetic.some(row=>row.partId.startsWith("wheel_")));
+  const body = tab==="Cosmetics" || inv;
+  if (body) categories.push("Body");
+  if (body && filter==="Body")
+    return <BodyShop model={v} inventory={inv} back={()=>choose("All")} wheels={()=>choose(inv && wheels?"Cosmetic wheels":"Wheels")} />;
+  if (inv && filter==="Wheels") return <WheelShop model={v} back={()=>choose("Body")} />;
   if (wheels) categories.push(inv ? "Cosmetic wheels" : "Wheels");
   if (wheels && filter === (inv ? "Cosmetic wheels" : "Wheels"))
     return <WheelShop model={v} back={() => choose("All")} />;
@@ -288,10 +294,11 @@ function StoreWithCatalog({ v }: { v: (typeof cars)[number] }) {
         ) : (
           <p>{inv ? "No owned parts in this category." : "No parts in this category."}</p>
         )}
-        {wheels && <div className="rim-entry">
-          <button onClick={()=>choose(inv ? "Cosmetic wheels" : "Wheels")}>
+        {body && <div className="rim-entry">
+          {wheels && <button onClick={()=>choose(inv ? "Cosmetic wheels" : "Wheels")}>
             <i aria-hidden="true"/>{t("Wheels")}
-          </button>
+          </button>}
+          <button onClick={()=>choose("Body")}>{t("Body parts")}</button>
           {!inv && <Link className="button compact-shop-link" href="/garage?tab=appearance">{t("Free appearance options")}</Link>}
         </div>}
         {inv && inventory && inventory.unknown.length > 0 && <small>Historical items retained: {inventory.unknown.reduce((sum, row) => sum + row.quantity, 0)} (not equipable)</small>}

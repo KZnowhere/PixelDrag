@@ -30,3 +30,9 @@ Added hood vents, raised sections, exposed engine and charge pipe, independent d
 
 * Added body/exhaust.ts, cabin.ts, equipment.ts, brakes.ts and inspection.ts. Composed custom windows, cage, nets, sill, aero, lamps, load box, parachute and individual fittings. Six outlet paths route existing heat and haze with no new flame event. Hood and fender exits use a collar, the side route sits outside the rocker and the rear paths run beneath the step. Each route accepts all metals and tips. The selected caliper replaces only stationary brake colours behind moving rim faces.
 * Inspected the [176 actual selection crops](all.png). Initial exhaust detail crops stayed at the rear on other routes. Changed the shared inspection function to follow the active outlet and reviewed the corrected images. At 1× and 3× every non-default variant differs from factory and other individual replacements. The nine factory images, focused lint, typecheck and 41 catalog and art tests passed, including all 150 exhaust layout, metal and tip keys.
+
+## KB06 · Shop, inventory and garage
+
+BodyShop shares the existing wallet and bay with the garage. The bilingual picker exposes 11 body sections plus the existing wheel shop. Player-specific crops come from the HD rasterizer, with the current paint, rims and hardware. Preview, compare and cancel are read-only. The garage links to individual components in place of a combined kit selector. The CP06 and graphics QA paths now fit four individual pieces.
+
+The first 568 × 320 run clipped the reset action by 11 pixels. Compacted the shortest landscape panel. Rebuilt and verified all 9 targeted browser tests (CP05, CP06, KB06 on desktop Chromium, phone Chromium and mobile WebKit), lint and typecheck. All six [shop captures](shop) have matching panel and content heights. Inspected the Thai and English portrait views, desktop, 844 × 390 and compact layouts. No console or HTTP errors in the shop capture.

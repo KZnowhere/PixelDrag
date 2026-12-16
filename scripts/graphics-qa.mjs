@@ -57,11 +57,19 @@ try {
     return times.sort((a,b)=>a-b)[Math.floor(times.length/2)];
   });
   await click("Ocean");
-  await page.getByLabel("Appearance").selectOption("kit");
-  await click("Drag");
-  await snap("kit");
   await click("Apply");
   await save();
+  await page.getByRole("link",{name:"Body parts",exact:true}).click();
+  for (const [section,slot,label] of [["front","frontBumper","Drag open"],["front","lip","Extended drag splitter"],
+    ["rear","rearBumper","Minimal drag"],["side","skirts","Extended drag"]]) {
+    await page.getByLabel("Body category").selectOption(section);
+    await page.getByLabel("Mount",{exact:true}).selectOption(slot);
+    await click(label);
+    await click("Install");
+    await save();
+  }
+  await visit("/garage?tab=appearance");
+  await snap("kit");
   await page.getByRole("link",{name:"Wheels",exact:true}).click();
   await click("Wheel 05");
   await click("Champagne Gold");

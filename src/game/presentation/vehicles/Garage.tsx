@@ -316,7 +316,7 @@ export function Garage() {
               value={part}
               onChange={(e) => choose(e.target.value as StyleField)}
             >
-              {Object.keys(pickup ? truckOptions : styleOptions).map((name) => (
+              {Object.keys(pickup ? truckOptions : styleOptions).filter(name=>!pickup || name!=="kit").map((name) => (
                 <option key={name} value={name}>
                   {trimLabels[name as StyleField]}
                 </option>
@@ -349,11 +349,12 @@ export function Garage() {
             </div>
             <div className="rim-entry">
             <Link className="button" href="/shop?tab=cosmetics&category=Wheels"><i aria-hidden="true"/>{t("Wheels")}</Link>
+            {pickup && <Link className="button" href="/shop?tab=cosmetics&category=Body">{t("Body parts")}</Link>}
             {owned && p && <button disabled={busy} onClick={() => {
               if (!window.confirm("Restore appearance defaults and unequip cosmetic parts? Mechanical parts and inventory are retained.")) return;
               try { runtime.updateGarage(restoreFactoryAppearance(p, owned)); edit({}); setError(""); }
               catch (e) { setError((e as Error).message); }
-            }}>Restore appearance</button>}
+            }}>{t("Restore appearance")}</button>}
             </div>
           </>
         ) : (
