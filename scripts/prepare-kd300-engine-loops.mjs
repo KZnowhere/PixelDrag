@@ -1,5 +1,5 @@
 // Reproduce the exact technical AU03 edit; never invoked by runtime/build.
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
