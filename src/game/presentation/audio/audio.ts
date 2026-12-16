@@ -4,6 +4,7 @@ import { audioRegistry } from "./audioAssets";
 import { createAudioBufferCache } from "./audioBufferCache";
 import { createAudioMixer, type EffectLayer } from "./audioMixer";
 import { createSamplePlayer } from "./samplePlayer";
+import { createEngineAudio, engineLoad } from "./engineAudio";
 import kd from "../../../../public/assets/vehicles/diesel-truck/kairo-d300-ec-2026/kd30-t.json";
 import { smokeAt } from "../art/motion";
 import { runoffSound } from "../art/cinematic";
@@ -26,6 +27,7 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const mixer = createAudioMixer(ctx);
   const cache = createAudioBufferCache(ctx, audioRegistry);
   const samples = createSamplePlayer(ctx, audioRegistry, cache, mixer);
+  const engineAudio = createEngineAudio(samples);
   const bus = mixer.layers.ui, music = mixer.music;
   const sustained = new Set<{ source: OscillatorNode; gain: GainNode }>();
   const transients = new Set<() => void>();
@@ -86,9 +88,9 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     mixer.setSettings(s.settings);
     const running = s.status === "running" && !document.hidden;
     const setup = runtime.getSetupOrNull();
-    if (!running && prev?.status === "running") samples.stopAll();
+    if (!running && prev?.status === "running") { engineAudio.reset(); samples.stopAll(); }
     if (!setup) {
-      samples.stopAll();
+      engineAudio.reset(); samples.stopAll();
       base(60, 0); firing(60, 0); turbo(550, 0); rubber(640, 0); knock(125, 0); exhaust(50, 0); road(60, 0); brake(180, 0);
       return;
     }
@@ -103,12 +105,15 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
     const speed = Math.abs(s.vehicle.speedMps);
     road(45 + Math.min(100, speed), running ? mix.road : 0);
     brake(160 + Math.min(300, speed * 3), running ? mix.brake : 0);
-    base(frequency / 2, amplitude * 1.25);
-    firing(frequency, amplitude * (engine.fuel === "diesel" ? 0.85 : 0.55));
     const rail = engine.id === kd.id;
+    const coverage = engineAudio.update(motor.rpm, engineLoad(motor.torqueNm, motor.throttle, kd.ratedTorqueNm),
+      amplitude, running && rail && ctx.state === "running");
+    const synthesized = amplitude * Math.sqrt(1 - coverage);
+    base(frequency / 2, synthesized * 1.25);
+    firing(frequency, synthesized * (engine.fuel === "diesel" ? 0.85 : 0.55));
     const pulse = dieselPulse(motor.rpm, motor.torqueNm, motor.throttle);
-    knock(pulse.hz * kd.knock.order, rail ? amplitude * pulse.knock : 0);
-    exhaust(pulse.hz * kd.exhaust.order, rail ? amplitude * pulse.exhaust : 0);
+    knock(pulse.hz * kd.knock.order, rail ? synthesized * pulse.knock : 0);
+    exhaust(pulse.hz * kd.exhaust.order, rail ? synthesized * pulse.exhaust : 0);
     const boost = motor.boostPa / Math.max(1, engine.maxBoostPa);
     turbo(550 + 1200 * boost, amplitude * boost * 0.17);
     rubber(
@@ -143,9 +148,10 @@ export function soundBank(ctx: AudioContext, runtime: GameRuntime) {
   const off = runtime.on("stateChanged", ({ previous, current }) => update(current, previous));
   return {
     samples,
+    suspend: () => { engineAudio.reset(); samples.stopAll(); },
     off: () => {
       if (disposed) return;
-      disposed = true; off(); samples.dispose();
+      disposed = true; off(); engineAudio.reset(); samples.dispose();
       for (const cleanup of [...transients]) cleanup();
       for (const { source, gain } of sustained) {
         try { source.stop(); } catch { /* Already stopped. */ }

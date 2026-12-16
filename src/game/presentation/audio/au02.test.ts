@@ -44,8 +44,8 @@ const fetchOk = () => vi.fn<typeof fetch>(async () => ok());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AU02 approved sample registry", () => {
-  it("starts with no approved samples, and does not register AU01 raw candidates", () => {
-    expect(audioRegistry.assets).toEqual([]);
+  it("only registers derived reviewed samples, not AU01 raw candidates", () => {
+    expect(audioRegistry.assets.every(a => a.path.endsWith(".wav") && a.reviewNote.includes("Provisional"))).toBe(true);
     expect(audioRegistry.get("379914")).toBeUndefined();
     expect(registry("one").get("one")).toMatchObject({ path: "/assets/audio/kd30-t/v2/one.wav", license: "CC0-1.0" });
   });
@@ -165,7 +165,7 @@ describe("AU02 mixer, sample voices and legacy lifecycle", () => {
     expect(raw.createBufferSource).not.toHaveBeenCalled();
     p.dispose(); m.dispose();
   });
-  it("keeps synthesized bank alive without recorded samples and disposes all created voices", () => {
+  it("keeps synthesized bank alive before a race and disposes all created voices", () => {
     vi.stubGlobal("document", { hidden: false });
     const { ctx, raw, sources, gains } = mockAudio();
     const runtime = createGameRuntime();

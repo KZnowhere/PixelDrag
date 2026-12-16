@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "anchors": [
+    {
+      "id": "kd30_idle_740",
+      "rpm": 739,
+      "load": "unknown"
+    },
+    {
+      "id": "kd30_mid_1840",
+      "rpm": 1837,
+      "load": "unknown"
+    },
+    {
+      "id": "kd30_high_2700",
+      "rpm": 2687,
+      "load": "unknown"
+    }
+  ]
+}

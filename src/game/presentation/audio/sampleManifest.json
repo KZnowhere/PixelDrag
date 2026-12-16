@@ -1,4 +1,47 @@
 {
   "version": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "kd30_idle_740",
+      "engineId": "kd30-t",
+      "role": "engine",
+      "path": "/assets/audio/kd30-t/v2/kd30_idle_740.wav",
+      "bytes": 16962,
+      "sha256": "7fc6cd5acaa4ea80be6e2ce345ca84efa1d2dd70e3fe10307783481817050c85",
+      "sourceId": 379914,
+      "author": "Alex_hears_things",
+      "license": "CC0-1.0",
+      "reviewedBy": "OpenAI technical signal review (draft only)",
+      "reviewedOn": "2026-12-16",
+      "reviewNote": "Derived CC0 preview; estimated periodicity, seam processing and exact file integrity verified. Provisional development playback only; human listening, donor/load suitability and final release approval pending AU08."
+    },
+    {
+      "id": "kd30_mid_1840",
+      "engineId": "kd30-t",
+      "role": "engine",
+      "path": "/assets/audio/kd30-t/v2/kd30_mid_1840.wav",
+      "bytes": 15236,
+      "sha256": "a5f036fe94768021d7f92da686b0b2c19d17a975db9debdf241aee48b07f7aa9",
+      "sourceId": 827860,
+      "author": "Mihacappy",
+      "license": "CC0-1.0",
+      "reviewedBy": "OpenAI technical signal review (draft only)",
+      "reviewedOn": "2026-12-16",
+      "reviewNote": "Derived CC0 preview; estimated periodicity, seam processing and exact file integrity verified. Provisional development playback only; human listening, donor/load suitability and final release approval pending AU08."
+    },
+    {
+      "id": "kd30_high_2700",
+      "engineId": "kd30-t",
+      "role": "engine",
+      "path": "/assets/audio/kd30-t/v2/kd30_high_2700.wav",
+      "bytes": 15444,
+      "sha256": "13f83e7d8d37bf8a4ba04daea3df2308198853de1a73018e4a0c44c2d76b3291",
+      "sourceId": 379914,
+      "author": "Alex_hears_things",
+      "license": "CC0-1.0",
+      "reviewedBy": "OpenAI technical signal review (draft only)",
+      "reviewedOn": "2026-12-16",
+      "reviewNote": "Derived CC0 preview; estimated periodicity, seam processing and exact file integrity verified. Provisional development playback only; human listening, donor/load suitability and final release approval pending AU08."
+    }
+  ]
 }

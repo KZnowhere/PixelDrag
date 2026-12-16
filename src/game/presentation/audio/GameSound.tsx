@@ -24,7 +24,7 @@ export function GameSound() {
     };
     const visibility = () => {
       if (document.hidden) {
-        bank?.samples.stopAll();
+        bank?.suspend();
         void ctx?.suspend().catch(() => {});
       }
     };
