@@ -1,10 +1,11 @@
+import { bodyClassification, bodyItem, bodyParts, bodySlot, type BodyId } from "../body/catalog";
 import { wheelCatalog, wheelClassification, wheelSlot, type WheelId } from "./wheels";
 
 /** Classification metadata only. Existing store definitions and fitment remain authoritative. */
 export type PartKind = "COSMETIC" | "MECHANICAL" | "FUNCTIONAL";
 const functionalBindings = ["wheel-appearance", "rear-or-paired-compound", "front-compound", "exhaust-appearance"] as const;
 type FunctionalBinding = (typeof functionalBindings)[number];
-export type VisualBinding = FunctionalBinding | typeof wheelClassification.visual;
+export type VisualBinding = FunctionalBinding | typeof wheelClassification.visual | typeof bodyClassification.visual;
 export interface PartSource {
   readonly id: string;
   readonly slot: string;
@@ -14,6 +15,7 @@ export interface PartSource {
 }
 export type Classification =
   | { readonly kind: "COSMETIC"; readonly visual: "exhaust-appearance" }
+  | typeof bodyClassification
   | typeof wheelClassification
   | { readonly kind: "MECHANICAL" }
   | { readonly kind: "FUNCTIONAL"; readonly visual: FunctionalBinding };
@@ -69,6 +71,7 @@ export const classifications = {
   "kd-leaf": { kind: "MECHANICAL" },
   "front-sport": { kind: "FUNCTIONAL", visual: "front-compound" },
   "front-radial": { kind: "FUNCTIONAL", visual: "front-compound" },
+  ...Object.fromEntries(bodyParts.map(v => [v.id, bodyClassification])) as Record<BodyId, typeof bodyClassification>,
   ...Object.fromEntries(wheelCatalog.map(w => [w.id, wheelClassification])) as Record<WheelId, typeof wheelClassification>,
 } as const satisfies Readonly<Record<string, Classification>>;
 
@@ -87,7 +90,7 @@ export function validateClassification(value: unknown): asserts value is Classif
   const keys = Object.keys(entry);
   if (kind === "MECHANICAL" && keys.length === 1 && keys[0] === "kind") return;
   if (keys.length === 2 && keys.includes("kind") && keys.includes("visual")) {
-    if (kind === "COSMETIC" && (entry.visual === "exhaust-appearance" || entry.visual === wheelClassification.visual)) return;
+    if (kind === "COSMETIC" && (entry.visual === "exhaust-appearance" || entry.visual === bodyClassification.visual || entry.visual === wheelClassification.visual)) return;
     if (kind === "FUNCTIONAL" && functionalBindings.some(binding => binding === entry.visual)) return;
   }
   throw new Error("Invalid part classification or forbidden metadata");
@@ -105,6 +108,10 @@ export function createPartRegistry<P extends PartSource>(
     if (!Object.hasOwn(metadata, part.id)) throw new Error("Unclassified part: " + part.id);
     const classification = metadata[part.id];
     validateClassification(classification);
+    const panel = classification.kind === "COSMETIC" && classification.visual === bodyClassification.visual;
+    if (part.id.startsWith("kd300-") !== panel || (part.slot === bodySlot) !== panel ||
+        (panel && (!part.price || bodyItem(part.id)?.price !== part.price)))
+      throw new Error("Invalid body part: " + part.id);
     const rim = classification.kind === "COSMETIC" && classification.visual === wheelClassification.visual;
     if (wheelId.test(part.id) !== rim || (part.slot === wheelSlot) !== rim || (rim && part.price === 0))
       throw new Error("Invalid cosmetic wheel definition: " + part.id);

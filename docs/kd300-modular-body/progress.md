@@ -10,3 +10,10 @@ The initial inspection used the merged PR #18 on main, 7235c2d. The original FR0
 * The 97-file preservation inventory and the nine new factory image checks passed. The restricted proxy blocked all supplied research websites. The three supplied photos, the local artwork and the game geometry are the observed sources.
 * Deployment is disabled for this branch in vercel.json. Intermediate commits stay local. The sole PR workflow listens to PRs and pushes to main. The final tip must retain the skip directive.
 * Gameplay passed 46 cases with the three pre-existing Chromium-protocol cases skipped on WebKit. Those interactions ran on Chromium. No outstanding failed browser case remains on the FR merge. The FR08 verification gap is closed locally. No separate FR deployment was made.
+
+## KB02 · Modular body registry and architecture
+
+* Added the catalog and fitment resolver in src/game/domain/body, optional per-vehicle selections, validated checkout, preview, installation and restoration through store.ts, progression.ts and the profile repository. Paid unlocks use the existing registry. Selection order is stable in visualLayout.ts. The resolver retains hidden children and maps free numeric selections without a write.
+* Registry preservation checks now verify the original digest and the reviewed addition in registry.json. All 53 previous IDs and 102 appended IDs are checked in order. All 97 source digests passed. Typecheck, nine factory samples, 115 cosmetic tests and 10 targeted catalog, asset and preservation tests passed.
+* The separate FR performance probe initially hit the game's frame delay guard. Repeating on an idle worker recorded 59.57, 59.54 and 30.01 FPS. See [raw measurements](fr-performance.json). No clock settings changed.
+* Registered parts remain out of the UI pending finished art. Prices for new designs are proposed credit amounts. Existing prices remain unchanged.

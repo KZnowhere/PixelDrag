@@ -1,3 +1,4 @@
+import { bodyParts } from "../../domain/body/catalog";
 import { test,expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { assets } from "./assets";
@@ -9,7 +10,7 @@ test("art inventory accounts for every vehicle, part and source sprite",()=>{
   const vehicles=Object.values(assets.vehicles);
   expect(vehicles.map(v=>v.vehicleId)).toEqual(["kairo-d300-ec-2026"]);
   expect(new Set(vehicles.map(m=>m.assetId)).size).toBe(vehicles.length);
-  expect([...assets.parts,...wheelCatalog.map(w=>"part-"+w.id)]).toEqual(catalogParts.map(p=>"part-"+p.id));
+  expect([...assets.parts,...wheelCatalog.map(w=>"part-"+w.id),...bodyParts.map(v=>"part-"+v.id)]).toEqual(catalogParts.map(p=>"part-"+p.id));
   const paths=wheelCatalog.flatMap(w=>[...Object.values(w.sprites),w.thumbnail,w.id+"/mask"].map(key=>"wheels/"+key+".png"));
   for(const v of vehicles){
     const pkg=vehicleContent.getPackage(v.vehicleId);

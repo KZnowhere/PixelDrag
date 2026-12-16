@@ -1,3 +1,5 @@
+import { bodyItem, bodyParts, bodySlot, option, type BodySlot } from "./body/catalog";
+import { resolveBody } from "./body/fitment";
 import { dieselParts } from "./vehicles/dieselParts";
 import { classifications, createPartRegistry, type Classification } from "./parts/registry";
 import { categoryOf, effectiveSlot, inventoryProjection, replaceEquipment } from "./parts/equipment";
@@ -56,7 +58,7 @@ export const parts = [
 ] as const;
 export type Part = (typeof parts)[number];
 // Both types share a single source for pricing and transactions.
-export const catalogParts = [...parts, ...wheelParts] as const;
+export const catalogParts = [...parts, ...wheelParts, ...bodyParts] as const;
 type CatalogPart = (typeof catalogParts)[number];
 export const partRegistry = createPartRegistry(catalogParts,
   classifications satisfies Record<CatalogPart["id"], Classification>);
@@ -129,6 +131,7 @@ export const appearance = (car?: OwnedVehicle) => {
   const hardwareWheel = wheel ? wheel.id === "gold" ? 1 : wheel.id === "snow" ? 2 : 3 : 0;
   return {
     ...style,
+    ...(car?.body && { body: car.body }),
     ...(car?.rims && { rims: car.rims }),
     heightMm: car?.tune?.height ?? 0,
     frontCompound: split ? front?.id === "front-radial" ? 1 : front ? 3 : 0 : compound,
@@ -164,6 +167,12 @@ export function stock(p: PlayerProgression, item: CatalogPart, delta: 1 | -1) {
   const canonical = catalogParts.find(t => t.id === item.id);
   if (!canonical || (delta !== 1 && delta !== -1)) throw Error("Invalid part transaction");
   item = canonical;
+  if (item.slot === bodySlot) {
+    const panel = bodyItem(item.id);
+    if (!panel || !p.vehicles.some(v => v.configuration.vehicleId === panel.vehicleId)) throw Error("Select an owned vehicle");
+    if (delta < 0) throw Error("Body designs cannot be sold");
+    if (quantity(p, item)) throw Error("Body design already owned");
+  }
   if (item.slot === wheelSlot) {
     if (delta < 0) throw Error("Wheel designs cannot be sold");
     if (quantity(p, item)) throw Error("Wheel already owned");
@@ -232,6 +241,20 @@ export function toggle(p: PlayerProgression, car: OwnedVehicle, item: Part, avai
   };
 }
 /** An unlock can be used on both axles of any car in this profile. */
+export function previewBody(car: OwnedVehicle, id: string): OwnedVehicle {
+  const item = bodyItem(id);
+  if (!item || item.vehicleId !== car.configuration.vehicleId) throw Error("Invalid body part");
+  return { ...car, body: { ...car.body, [item.slot]: item.code } };
+}
+export function equipBody(p: PlayerProgression, car: OwnedVehicle, id: string, availability = playableCatalog) {
+  const current = editableCar(p, car, availability);
+  const next = previewBody(current, id);
+  const item = bodyItem(id)!;
+  if (item.price && !p.parts.some(t => t.partId === id && t.quantity === 1)) throw Error("Unowned body part");
+  if (item.state === "fitted" && resolveBody(appearance(next)).blocked[item.slot]) throw Error("Incompatible body mount");
+  return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
+}
+
 export function equipRims(p: PlayerProgression, car: OwnedVehicle, target: WheelTarget, selection: Rim | null,
   availability = playableCatalog): PlayerProgression {
   const current = editableCar(p, car, availability);
@@ -261,12 +284,23 @@ export function applyAppearance(p: PlayerProgression, car: OwnedVehicle, draft: 
 export function restoreFactoryAppearance(p: PlayerProgression, car: OwnedVehicle, availability = playableCatalog) {
   const current = editableCar(p, car, availability);
   const installed = partRegistry.projectInstalled(current.installed).performance;
-  const next = { ...current, rims: undefined, ...(current.installed === undefined ? {} : { installed }), style: {} };
+  const next = { ...current, body: undefined, rims: undefined, ...(current.installed === undefined ? {} : { installed }), style: {} };
   return { ...p, activeVehicleId: current.id, vehicles: p.vehicles.map(v => v.id === current.id ? next : v) };
 }
 export function validateInstalled(garage: PlayerProgression) {
+  const panels = new Set<string>();
+  for (const row of garage.parts) {
+    const design = bodyItem(row.partId);
+    if (!design) continue;
+    if (!design.price || row.quantity !== 1 || panels.has(row.partId)) throw Error("Invalid body inventory");
+    panels.add(row.partId);
+  }
   for (const car of garage.vehicles) {
     assertOwnedRims(garage, car.rims);
+    for (const [key, code] of Object.entries(car.body ?? {})) {
+      const part = option(key as BodySlot, code);
+      if (part.price && !panels.has(part.id)) throw Error("Unowned body part");
+    }
     const slots = new Set<string>();
     for (const id of car.installed ?? []) {
       const item = parts.find((t) => t.id === id);

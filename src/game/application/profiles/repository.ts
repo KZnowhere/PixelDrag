@@ -266,7 +266,7 @@ export function createProfileRepository(store: ProfileStore, availability = play
           // Preserve the original atomic buy-and-fit contract. Only the canonical
           // stock delta and one valid installation of that same item are permitted.
           const car = expected.vehicles.find(v => v.id === candidate.activeVehicleId);
-          if (command.kind !== "partPurchase" || !car || part.slot === wheelSlot || car.installed?.includes(part.id) ||
+          if (command.kind !== "partPurchase" || !car || part.slot === wheelSlot || part.slot === "Body" || car.installed?.includes(part.id) ||
               JSON.stringify(parseProgression(toggle(expected, car, part, availability))) !== JSON.stringify(candidate))
             throw Error("Part transaction inventory mismatch");
         }
